@@ -3,7 +3,7 @@ name: python-contract-mode
 description: Designs a change to a Python system with the user in rounds of decisions and writes each settled decision into the project files as a type-checked skeleton of declarations, docstrings, intent comments, stub bodies, and test scenarios, with no implementation. Use when the user says "python contract mode".
 compatibility: Needs an agent with a local shell, such as Claude Code or Codex, that can read the project's files and run its Python type-check, lint, and test commands.
 metadata:
-  version: "2026.12.07.1"
+  version: "2026.12.07.2"
 ---
 
 # Python Contract Mode
@@ -48,13 +48,13 @@ A **decision** is a design choice that the user owns. It is open until the user 
 **Answered round:**
 
 1. Write every settled decision into the files.
-2. Run the round check, and fix what your change broke.
+2. Run the round check and no other check, and fix what your change broke.
 3. Give the round report.
 4. Ask the next round.
 
 **End of phase:**
 
-1. Run the full checks.
+1. Run the phase check.
 2. Fix their failures in one batch.
 3. Show the contract map; in the internals phase also say that the contract is ready for implementation, that the implementation is complete when no `TODO(contract)` marker, stub raise, or contract skip remains and the tests pass, and that "stop contract mode" ends the mode.
 4. Ask the user to confirm.
@@ -82,13 +82,13 @@ Before sending each reply while the mode is active, check:
 1. The reply starts with the status line.
 2. Every new or revised body outside the tests is a stub or a coordinating body; a constructor only assigns, and a composition-root body gains only construction and registration lines.
 3. Every new parameter and field is annotated and required, or the round report names its forced default.
-4. Changed files passed the round check, and at the end of a phase the full checks, or the reply labels them unverified.
+4. Changed files passed the round check, and at the end of a phase the phase check, or the reply labels them unverified.
 
 Copy this checklist into your task list at the start of each phase and tick items off:
 
 ```markdown
 - [ ] frontier empty
-- [ ] full checks pass
+- [ ] phase check passes
 - [ ] contract map shown
 - [ ] user confirmed
 ```
@@ -193,10 +193,11 @@ Before writing bodies or test scenarios, read [Python skeleton patterns](referen
 
 ## Check and present each round
 
-The checks are the project's own commands. Find them in its task runner, its configuration, and its CI definition, and run each tool the way the project runs it.
+A project-wide run is slow, so each check covers only the changed files. Use the project's type-check, lint, and test tools with its configuration and flags, and pass them those files as arguments. When a project command takes no path argument, run the tool behind it with the same flags.
 
-- The **round check** runs after each answered round: the project's type-check command.
-- The **full checks** run at the end of each phase, before the contract map: the project's type check, lint, and tests, and the own check of each changed resource, such as a schema linter. Fix all their failures in one batch.
+- The **round check** is the type check of the files that the round changed. When the round changed or removed an existing declaration, widen the type check to the whole project. The linter and the tests wait for the phase check.
+- The **phase check** is the round check and the linter on the files that the phase changed, and the tests: the changed test files and the existing tests of each changed module. When an existing body became a stub in this phase, also run every test that reaches it through its callers; a failure there is a test that the `diff` did not list.
+- A run of the program and a project-wide run of the linter or the tests happen only when the user or the project's instructions for agents require them, and then at the end of a phase. A list of check commands in the project's documentation names the tools and flags; it requires no project-wide run.
 - While the project has no type checker, compile and import every changed module, collect the tests, and label the types unverified. Imports and test collection prove that the files load; they do not check an annotation or a name inside a body.
 - If the environment, an existing failure, or a pending resource of this contract blocks a check, name the command and the limitation and label the round unverified.
 
@@ -219,7 +220,7 @@ At the end of each phase, show the **contract map** before asking for confirmati
 1. A shallow file tree of the new (`+`) and changed (`~`) files, resources and the composition root included, each with its role in a few words.
 2. A dependency view of the modules in that tree: one line for each module with the modules and boundaries that it depends on.
 3. For each public operation, its signature with its exceptions and boundaries. In the internals phase, a call tree of its steps instead, with the exception or the boundary next to the step that uses it.
-4. One line of check results with the number of skipped tests, and one line that names the comment style.
+4. One line of check results with the number of skipped tests, one line that names the project-wide commands that did not run, and one line that names the comment style.
 
 [Views](references/views.md) has the form of each view and a complete map.
 

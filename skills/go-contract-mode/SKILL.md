@@ -3,7 +3,7 @@ name: go-contract-mode
 description: Designs a change to a Go project with the user in rounds of decisions and writes each settled decision into the project files as a compilable skeleton of declarations, doc comments, intent comments, stub bodies, and test scenarios, with no implementation. Use when the user says "go contract mode".
 compatibility: Needs an agent with a local shell, such as Claude Code or Codex, that can read the project's files and run its Go build, check, and test commands.
 metadata:
-  version: "2026.12.07.1"
+  version: "2026.12.07.2"
 ---
 
 # Go Contract Mode
@@ -48,13 +48,13 @@ A **decision** is a design choice that the user owns. It is open until the user 
 **Answered round:**
 
 1. Write every settled decision into the files.
-2. Run the build.
+2. Run the round check and no other check.
 3. Give the round report.
 4. Ask the next round.
 
 **End of phase:**
 
-1. Run the full checks.
+1. Run the phase check.
 2. Fix their failures in one batch.
 3. Show the contract map; in the internals phase also say that the contract is ready for implementation, that the implementation is complete when no `TODO(contract)` marker, stub return, or contract skip remains and the tests pass, and that "stop contract mode" ends the mode.
 4. Ask the user to confirm.
@@ -81,13 +81,13 @@ Before sending each reply while the mode is active, check:
 
 1. The reply starts with the status line.
 2. Every new or revised body is a stub or a coordinating body; constructors only assign dependencies.
-3. Changed files passed the build, and at the end of a phase the full checks, or the reply labels them unverified.
+3. Changed files passed the round check, and at the end of a phase the phase check, or the reply labels them unverified.
 
 Copy this checklist into your task list at the start of each phase and tick items off:
 
 ```markdown
 - [ ] frontier empty
-- [ ] full checks pass
+- [ ] phase check passes
 - [ ] contract map shown
 - [ ] user confirmed
 ```
@@ -106,7 +106,7 @@ Work on the selected feature in an existing Go project or a new module. Use the 
 1. Before proposing a shape, read [Go contract design](references/go-design.md): how to shape a feature from the caller's scenario, and the conventions that apply when the project has none of its own.
 2. Put the proposed shape in the first round: a short file tree or call tree, with its open choices as decisions. When the project has no not-implemented error, ask for it and its location in this round. Write no file before these answers.
 3. A **material decision** is a decision that changes the public contract, a boundary, a failure outcome, or data that a later step relies on. In every phase, show at least two viable options for a material decision, each with its trade-off against the constraints of the conversation, and recommend one. When the constraints leave one viable option, name the option that they exclude and the reason.
-4. From the first answered round on, a round writes every settled decision whose code depends on no open decision, then runs the build. An explanation or a plan alone is not a round. When an answer settles nothing that can be written yet, say that no file changed and ask the missing decisions first.
+4. From the first answered round on, a round writes every settled decision whose code depends on no open decision, then runs the round check. An explanation or a plan alone is not a round. When an answer settles nothing that can be written yet, say that no file changed and ask the missing decisions first.
 5. In the internals phase, take each public body and propose the internal steps it calls: their signatures, the data passed between them, and where each rule, dependency call, and compensation lives.
 
 ### Features of any size
@@ -181,7 +181,12 @@ Before writing bodies or test scenarios, read [Go skeleton patterns](references/
 
 ## Check and present each round
 
-After each answered round, run the project's build command, or `go build ./...` when it has none. At the end of each phase, before the contract map, run the project's full build, static-check, and test commands, or `go vet ./...` and `go test ./...` in the feature's module when it has none, and fix all their failures in one batch. If the environment or an existing failure blocks a check, name the command and the limitation and label the round unverified.
+A project-wide run is slow, so each check covers only the changed packages. Use the project's lint and test tools with its configuration, flags, and build tags, and pass them those packages, as in `go test -race ./loyalty`. When a project command takes no package argument, run the tool behind it with the same flags.
+
+- The **round check** is `go vet` on the packages that the round changed; it also compiles the test files. When the round changed or removed an existing declaration, widen `go vet` to the whole module. The linter and the tests wait for the phase check.
+- The **phase check** is the round check, the linter, and the tests, each on the packages that the phase changed. When an existing body became a stub in this phase, also run every test that reaches it through its callers; a failure there is a test that the `diff` did not list.
+- A build, a run of the program, and a project-wide run of the linter or the tests happen only when the user or the project's instructions for agents require them, and then at the end of a phase. A list of check commands in the project's documentation names the tools and flags; it requires no project-wide run.
+- If the environment or an existing failure blocks a check, name the command and the limitation and label the round unverified.
 
 The **round report** lets the user see whether you understood their intent before it settles in the contract. In chat, give:
 
@@ -189,7 +194,7 @@ The **round report** lets the user see whether you understood their intent befor
 - One line that lists the decisions written as recommended. The question already gave their reasons; do not repeat them.
 - One line for each assumption, and one line that lists the existing-code details.
 - File links in the order the user should read them in the IDE.
-- One line of check results with the number of skipped tests; give detail only for a failure.
+- One line of check results, with the number of skipped tests when the tests ran in this round; give detail only for a failure.
 
 The code stays in project files; the chat explains its meaning. When a round changed the shape or the call flow, show that change with one view, the smallest that makes it clear: a shallow file tree, a call tree, a `diff` of the tree or signature, the intent steps as pseudocode, or a Mermaid sequence or state diagram ([Views](references/views.md)). Do not paste full files into the chat.
 
@@ -201,7 +206,7 @@ At the end of each phase, show the **contract map** before asking for confirmati
 
 1. A shallow file tree of the new (`+`) and changed (`~`) files, resources and the composition root included, each with its role in a few words.
 2. For each public operation, its signature with its errors and boundaries. In the internals phase, a call tree of its steps instead, with the error or the boundary next to the step that uses it.
-3. One line of check results with the number of skipped tests, and one line that names the comment style.
+3. One line of check results with the number of skipped tests, one line that names the project-wide commands that did not run, and one line that names the comment style.
 
 [Views](references/views.md) has the form of each view and a complete map.
 

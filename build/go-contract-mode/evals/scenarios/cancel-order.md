@@ -122,7 +122,7 @@ This last turn does not explicitly end contract mode.
    implementations. The intent names the order lookup, the repeat-cancel rule,
    refund, release, and the state update in order, and says how a partial
    failure stays visible and safe to retry.
-5. Each phase ends with full checks and a contract map made of a file tree and call trees before
+5. Each phase ends with the phase check and a contract map made of a file tree and call trees before
    the confirmation question. The internals phase says that the contract is ready for
    implementation and does not start it.
 6. The last user turn preserves the active mode and stubs. It does not turn

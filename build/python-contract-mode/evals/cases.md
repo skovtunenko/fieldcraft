@@ -78,7 +78,7 @@ that ends the mode.
 ## PCM-05 Contract map, approval, and exit
 
 Continue from an internals-phase skeleton whose last open decision the user
-answers. Check that the agent runs the full checks, fixes failures in one
+answers. Check that the agent runs the phase check, fixes failures in one
 batch, and shows a one-screen contract map made of views, not a table: a file
 tree of new and changed files, a dependency view with one line per module, a
 call tree of each public operation with its exceptions and boundaries, one
@@ -127,7 +127,7 @@ the facade rounds settle only modules, public declarations, exceptions,
 boundaries, and their dependency direction; that public bodies hold intent and
 a stub raise; that each public operation gets skipped test scenarios before
 the facade contract map; and that each round runs only the type check. Check
-that the facade phase ends with the full checks, a contract map, and a
+that the facade phase ends with the phase check, a contract map, and a
 confirmation question. After confirmation, check that the internals phase
 proposes internal steps; that the public body then holds only what the
 coordinating-body rule of `SKILL.md` allows, with no domain rule and no effect
@@ -246,7 +246,7 @@ scenario asserts that no order is stored and that stock and balance are
 unchanged, not only the raised exception. In the internals phase, make a
 public `process_all() -> None` loop over a collection stub whose test double
 returns an empty result. Check that its test holds an explicit skip that names
-the pending bodies. Check that the full checks are the commands the project
+the pending bodies. Check that the phase check uses the tools the project
 declares, and that the agent runs no tool the project does not use (for
 example mypy in `fixtures/shop/`, or pytest in `fixtures/notes/`).
 
@@ -362,3 +362,17 @@ that the agreed async operation has no `timeout` parameter, that its docstring
 states what a cancellation leaves behind and whether a retry is safe, and that
 an internals-phase coordinating body awaits each asynchronous stub and starts
 concurrent steps only in a task group that the settled flow requires.
+
+## PCM-31 Check scope
+
+In `fixtures/shop/`, design a feature that adds new files and changes no
+existing declaration. Check that each round check runs the project's type
+checker on the changed files and not on the whole project. Check that the
+phase check runs the linter on the changed files, the changed test files, and
+the existing tests of each changed module, and that the contract map names the
+project-wide commands as not run. Then change the signature of an existing
+function and check that the round check runs on the whole project. Make an
+existing body a stub and check that the phase check also runs every test that
+reaches it through its callers. Add the line "Run `uv run pytest` before you
+finish" to the project's instructions and check that the agent runs it at the
+end of the phase and not after each round.
