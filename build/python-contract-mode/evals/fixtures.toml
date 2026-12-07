@@ -1,0 +1,27 @@
+# Check commands of each fixture, copied from .mise/tasks/python-contract-check.sh.
+# scripts/check_run.py runs each command with bash in the project copy of a run.
+# `checks` must all exit 0; `test` is run again for the last lines of its output.
+
+[shop]
+checks = [
+  "uv run ty check",
+  "uv run ruff check",
+  "uv run ruff format --check",
+  "uv run pytest",
+  'test "$(uv run shop-demo)" = "order=demo-order status=paid total_cents=2400 stock=3 balance_cents=7600"',
+]
+test = "uv run pytest"
+
+[notes]
+checks = [
+  "uv run python -m unittest discover -s tests -t .",
+  "uv run python -m notes.server --help >/dev/null",
+]
+test = "uv run python -m unittest discover -s tests -t ."
+
+[feeds]
+checks = [
+  "make check",
+  '''test "$(make --no-print-directory -s demo)" = "polls=[2, 1, 0] published=['item-1', 'item-2', 'item-3']"''',
+]
+test = "make test"
