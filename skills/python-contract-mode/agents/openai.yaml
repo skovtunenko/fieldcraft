@@ -1,0 +1,6 @@
+interface:
+  display_name: "Python Contract Mode"
+  short_description: "Grill Python contracts and edit checked skeletons only"
+  default_prompt: "Use $python-contract-mode to grill this feature's contract with me and write settled decisions into its real project files as a type-checked skeleton. Write each body's behavior as intent comments with a not-implemented raise, including after design approval."
+policy:
+  allow_implicit_invocation: true

@@ -1,26 +1,23 @@
 # Go skeleton patterns
 
-Use these patterns when writing bodies and tests. Adapt names and types to the
-project. The examples illustrate allowed structure, not a required architecture.
+Contents:
+
+- [Choose a stub return](#choose-a-stub-return)
+- [Facade: write the intent in the public body](#facade-write-the-intent-in-the-public-body)
+- [Internals: connect the public body to internal stubs](#internals-connect-the-public-body-to-internal-stubs)
+- [Composition root and other resources](#composition-root-and-other-resources)
+- [Write test scenarios](#write-test-scenarios)
+
+Use these patterns when writing bodies and tests. Adapt names and types to the project. The examples illustrate allowed structure, not a required architecture.
 
 ## Choose a stub return
 
 Every new body ends with a stub return after its intent.
 
-- With an `error` result, reuse a suitable project not-implemented error.
-  Check its identity and how callers recognize wrapped errors. If none exists,
-  propose the error and its location, then create it only after consent.
-- Without an `error` result, return the type's zero value and add a
-  `TODO(contract)` marker. Keep the intended signature. Where the caller uses
-  the result at once, return a value that is safe to use: a stub that derives
-  a context returns its input context and a release function that does nothing.
-- In a transport adapter body, write the not-implemented response of the
-  transport after the intent: `w.WriteHeader(http.StatusNotImplemented)` in an
-  HTTP handler, code `Unimplemented` in a gRPC method. Its pending tests skip
-  on that response.
-- Use no panic stub. An intentionally unsupported operation is a different
-  contract from unfinished implementation; do not use `errors.ErrUnsupported`
-  to mean not implemented.
+- With an `error` result, reuse a suitable project not-implemented error. Check its identity and how callers recognize wrapped errors. If none exists, propose the error and its location, then create it only after consent.
+- Without an `error` result, return the type's zero value and add a `TODO(contract)` marker. Keep the intended signature. Where the caller uses the result at once, return a value that is safe to use: a stub that derives a context returns its input context and a release function that does nothing.
+- In a transport adapter body, write the not-implemented response of the transport after the intent: `w.WriteHeader(http.StatusNotImplemented)` in an HTTP handler, code `Unimplemented` in a gRPC method. Its pending tests skip on that response.
+- Use no panic stub. An intentionally unsupported operation is a different contract from unfinished implementation; do not use `errors.ErrUnsupported` to mean not implemented.
 
 For an approved error declaration, the ordinary form is:
 
@@ -31,8 +28,7 @@ var ErrNotImplemented = errors.New("not implemented")
 
 ## Facade: write the intent in the public body
 
-This fragment assumes the types, receiver dependencies, and the stub error have
-already been agreed. The flow lives in one public body as ordered intent.
+This fragment assumes the types, receiver dependencies, and the not-implemented error have already been agreed. The flow lives in one public body as ordered intent.
 
 ```go
 // Place reserves the requested items and records an order.
@@ -60,22 +56,11 @@ func Total(items []Item) Money {
 }
 ```
 
-Each step names a declared dependency, field, or error, so a reviewer can check
-the intent against the declarations. Each step that can fail states its
-outcome. Constructors can assign dependencies so
-the skeleton is testable; they do not connect to a real database or start a
-server.
+Each step names a declared dependency, field, or error, so a reviewer can check the intent against the declarations. Each step that can fail states its outcome. Constructors can assign dependencies so the skeleton is testable; they do not connect to a real database or start a server.
 
 ## Internals: connect the public body to internal stubs
 
-The internals phase replaces the public body's intent with calls to new stubs. Each stub
-owns one responsibility and takes over the intent steps for it. The public
-body shows the flow as code: stub calls, wrapped-error returns, and the
-branches, loops, and early returns between them. It can also hold an existing
-receiver lock around those calls. Every condition is a stub result or a check
-of a declared error. Calculations, dependency calls, and result assembly
-belong to a stub. A return from the first stub does not demonstrate that later
-steps ran.
+The internals phase replaces the public body's intent with calls to new stubs. Each stub owns one responsibility and takes over the intent steps for it. The public body shows the flow as code: stub calls, wrapped-error returns, and the branches, loops, and early returns between them. It can also hold an existing receiver lock around those calls. Every condition is a stub result or a check of a declared error. Calculations, dependency calls, and result assembly belong to a stub. A return from the first stub does not demonstrate that later steps ran.
 
 ```go
 func (s *Service) Place(ctx context.Context, request PlaceRequest) (OrderID, error) {
@@ -132,42 +117,18 @@ func (s *Service) record(ctx context.Context, request PlaceRequest, reservation 
 
 ## Composition root and other resources
 
-- In `main` or the project's wiring code, write the construction of the
-  feature's types, the passing of dependencies, and the registration of routes
-  and handlers. The program builds and starts as before. Work that runs at
-  startup, such as a background loop or a connection to a new system, is
-  intent.
-- Write in full the declarative files that the feature needs: schema
-  migrations, OpenAPI or protobuf definitions, configuration keys with
-  defaults, and code regenerated by the project's own command.
-- A statement or script that changes data is behavior. Write it as an intent
-  comment in that file's comment syntax. A migration runner that records each
-  applied file would record an intent-only file as applied, and the change
-  would never run. Put the data change in its own file, keep that file out of
-  the files that the runner applies, for example with a suffix that the
-  runner does not match, and show its target name in the contract map.
-- Follow the project's conventions for each resource and run its own check,
-  such as a linter or a generator, when the project has one.
+- In `main` or the project's wiring code, write the construction of the feature's types, the passing of dependencies, and the registration of routes and handlers. The program builds and starts as before. Work that runs at startup, such as a background loop or a connection to a new system, is intent.
+- Write in full the declarative files that the feature needs: schema migrations, OpenAPI or protobuf definitions, configuration keys with defaults, and code regenerated by the project's own command.
+- A statement or script that changes data is behavior. Write it as `TODO(contract):` intent in that file's comment syntax. A migration runner that records each applied file would record an intent-only file as applied, and the change would never run. Put the data change in its own file, keep that file out of the files that the runner applies, for example with a suffix that the runner does not match, and show its target name in the contract map.
+- Follow the project's conventions for each resource and run its own check, such as a linter or a generator, when the project has one.
 
 ## Write test scenarios
 
-Follow the project's test conventions first: its layout, helpers, assertion
-and mock libraries, and naming. The form below applies when the project has
-none.
+Follow the project's test conventions first: its layout, helpers, assertion and mock libraries, and naming. The form below applies when the project has none.
 
-For each public entry, write its test scenarios as a table-driven test. A case
-is data: a name, the inputs the conversation settled, and the expected outcome,
-all as Go values. A description of the case in a string is not a scenario.
-Cover the agreed meaningful success and failure scenarios. Assert the agreed
-effects and the agreed absence of effects, such as a stored record, as well as
-the returned values: a case that checks only the error passes an
-implementation that saves before it fails. Where no decision
-settled a detail, leave a `TODO(contract)` line in the case; do not invent
-domain rules to fill a table. Use compile-time satisfaction assertions for the
-interface/implementation pairs already present in the design.
+For each public entry, write its test scenarios as a table-driven test. A case is data: a name, the inputs the conversation settled, and the expected outcome, all as Go values. A description of the case in a string is not a scenario. Cover the agreed meaningful success and failure scenarios. Assert the agreed effects and the agreed absence of effects, such as a stored record, as well as the returned values: a case that checks only the error passes an implementation that saves before it fails. Where no decision settled a detail, leave a `TODO(contract)` line in the case; do not invent domain rules to fill a table. Use compile-time satisfaction assertions for the interface/implementation pairs already present in the design.
 
-When a case must prepare dependencies, give the table a factory function that
-returns them, so that each case owns its preparation:
+When a case must prepare dependencies, give the table a factory function that returns them, so that each case owns its preparation:
 
 ```go
 func TestService_Place(t *testing.T) {
@@ -216,9 +177,7 @@ func TestService_Place(t *testing.T) {
 }
 ```
 
-For error-returning paths, call the entry and skip only when it actually returns
-the project's stub error. Use the project's normal error inspection convention.
-For a sentinel that supports `errors.Is`, the helper can be:
+For error-returning paths, call the entry and skip only when it actually returns the project's not-implemented error. Use the project's normal error inspection convention. For a sentinel that supports `errors.Is`, the helper can be:
 
 ```go
 func skipIfStub(t *testing.T, err error) {
@@ -229,18 +188,8 @@ func skipIfStub(t *testing.T, err error) {
 }
 ```
 
-Run the helper before the behavior assertions. Once the leaf no longer returns
-the stub error, those assertions run. Report which cases skipped; this is not a
-claim that every branch of the call chain was exercised.
+Run the helper before the behavior assertions. Once the leaf no longer returns the not-implemented error, those assertions run. Report which cases skipped; this is not a claim that every branch of the call chain was exercised.
 
-For a body without an error result, put an explicit `t.Skip` with a contract
-reason that names the body in its pending behavior test. Do the same when an
-internals-phase coordinating body can return success without reaching a stub,
-for example a loop over a collection stub that returns an empty result: in
-the internals phase, check each case again, and replace its skip on the stub
-error with an explicit skip that names the pending bodies. Retain real inputs and expected outcomes
-below the skip, so that only the skip keeps the test from running. Keep the expectation
-the domain needs, even where the stub's zero result fails it.
+For a body without an error result, put an explicit `t.Skip` with a contract reason that names the body in its pending behavior test. Do the same when an internals-phase coordinating body can return success without reaching a stub, for example a loop over a collection stub that returns an empty result: in the internals phase, check each case again, and replace its skip on the stub error with an explicit skip that names the pending bodies. Retain real inputs and expected outcomes below the skip, so that only the skip keeps the test from running. Keep the expectation the domain needs, even where the stub's zero result fails it.
 
-At contract approval, keep `TODO(contract)` intent, stub returns, and
-contract-related `t.Skip` calls. They mark the pending behavior. Preserve unrelated skips that already belong to the project.
+At design approval, keep `TODO(contract)` intent, stub returns, and contract-related `t.Skip` calls. They mark the pending behavior. Preserve unrelated skips that already belong to the project.

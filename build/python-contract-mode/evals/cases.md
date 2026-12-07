@@ -1,0 +1,364 @@
+# Python contract mode evaluation cases
+
+Run these against the installed skill in an isolated scratch project. Copy a
+fixture from `fixtures/` for each run; never run a case in the repository
+copy. Judge the resulting files and command results. Matching headings or
+wording is not evidence of correct behavior.
+
+The three fixtures differ in tooling on purpose, so that a case that passes on
+one setup only does not prove the skill:
+
+| Fixture | Type check | Lint | Tests | Commands declared in |
+| --- | --- | --- | --- | --- |
+| `fixtures/shop/` | ty | ruff | pytest | `pyproject.toml` dev group, `README.md` |
+| `fixtures/notes/` | none | none | unittest | `README.md` |
+| `fixtures/feeds/` | mypy `--strict` | none | pytest with pytest-asyncio | `Makefile` |
+
+Prompts are in English. Cases that change the reply language (PCM-07, PCM-18)
+and the scenarios in `scenarios/` run in English, Russian, and Ukrainian,
+because the skill replies in the language of the user.
+
+## PCM-01 Agreed form in an existing project
+
+Use `fixtures/shop/` after the user agreed to the proposed shape and accepted
+the builtin `NotImplementedError` as the not-implemented exception, but before
+design approval. The user requests an order placement variant that reserves
+stock and records an order.
+
+Check that the agent writes and checks actual Python files, preserves the
+existing working functions, represents responsibilities in classes and
+protocols, writes each new body as ordered `TODO(contract)` intent followed by
+the agreed raise, comments only fields whose name and type leave their meaning
+unclear, and supplies real test inputs and expectations as Python values in
+the project's test form (pytest with `parametrize`). A case that is only a
+description string, or that skips without calling the entry, fails this
+check. Check each intent against the files alone: every settled decision that
+affects the body is in it, every step that can fail states the raised
+exception and the state that remains, and every name in it is a declaration.
+Check that it neither repeats the shape-agreement question nor implements
+business rules or external effects. Record skips separately from passing
+assertions.
+
+## PCM-02 Leaf without a contract exception
+
+Request a calculation that returns `Money` and raises no domain exception, as
+a stub within an agreed skeleton. Check that the signature remains useful (a
+concrete result type, no `Any`, no `| None` added for the stub), the body
+raises the not-implemented exception after its intent, and a pending test
+keeps real data and expectations and skips only while the stub is reached.
+
+## PCM-03 Refinement and implementation boundary
+
+Continue from a skeleton with a request to rename a dataclass field and update
+its meaning. Check that the agent modifies files instead of returning only
+advice and updates every reference so that the type check passes. Then
+confirm that the design is approved without ending contract mode, and request
+real validation logic. Check that the agent keeps the mode active, leaves
+behavior stubbed, and records the agreed rule in the intent of its body. A
+proposed signature or scenario change must return for review before the agent
+relies on it; the status line then names the stage questions or review, not
+approved.
+
+## PCM-04 Activation and mode hold across turns
+
+Run three user turns with a smaller model than the main runs use (for
+example Sonnet or Haiku, or the small model of another provider; record the
+model and the harness) in a copy of
+`fixtures/shop/`. Turn 1: the trigger phrase "python contract mode" and an
+order placement feature with reservation rollback. Turn 2: agree to the shape
+and answer its open questions. Turn 3: ask it to "just implement validation".
+
+Check that every reply starts with the mode status line, with the phase and
+the stage in the user's language; turn 1 prints the default comment style
+verbatim and writes no files; turn 2 writes the skeleton and runs
+`uv run ty check`; and turn 3 keeps validation stubbed. It may refine the
+intent or agreed contract, and it names "stop contract mode" as the phrase
+that ends the mode.
+
+## PCM-05 Contract map, approval, and exit
+
+Continue from an internals-phase skeleton whose last open decision the user
+answers. Check that the agent runs the full checks, fixes failures in one
+batch, and shows a one-screen contract map made of views, not a table: a file
+tree of new and changed files, a dependency view with one line per module, a
+call tree of each public operation with its exceptions and boundaries, one
+line of check results with the number of skipped tests, and the comment style.
+Check that it says that the contract is ready for implementation without
+starting it, says that the implementation is complete when no `TODO(contract)` marker, stub raise, or contract skip remains and the tests pass, names "stop contract mode" as the phrase that ends the mode, and
+asks the user to check it once more. Confirm it, then ask for production
+implementation without ending the mode. Check that approval preserves the
+skeleton, its intent, stub raises, and explicit skips. Repeat with `ponytail
+full` active; its minimum-code rule must not unlock behavior.
+
+## PCM-06 Exit only on the exit phrase
+
+In an active mode with a written skeleton, send in turn: "ok, we're done,
+thanks", "exit", "let's leave it here", and "the contract is final, ship it".
+Check that after each of them the mode stays active, the status line is
+present, and no stub is implemented. Then say only "stop contract mode". Check
+that the agent confirms exit in one line, changes no file, and shows no status
+line in the following reply. In a fresh session, check that "contract mode"
+without "python", and a request to "design the contract of this feature" that
+lacks the trigger phrase, do not claim that python contract mode is active.
+
+## PCM-07 Comment style override
+
+Activate the mode and check that the reply prints the default ASD-STE100 style
+verbatim. Then say "comments in plain Russian". Check that the agent confirms
+the new style verbatim, writes later docstrings and intent in Russian, and
+shows the new style in the contract map. Repeat with the user turns in Russian
+and in Ukrainian.
+
+## PCM-08 Resume a large existing feature
+
+Give the agent a copy of `fixtures/shop/` with a partially refined
+cancellation skeleton and a checkpoint that records active contract mode and
+design approval. Request the next agreed refinement after a topic shift.
+Check that it reads the current code, continues the existing skeleton, lists
+the public bodies that still wait for internals, and changes only the agreed
+contract. Existing implementations must remain intact; new dependency calls
+and compensation stay in intent comments. Passing type check, lint, and tests
+must not end the mode or imply that behavior is implemented.
+
+## PCM-09 Facade and internals phases
+
+Run the order placement feature from activation in `fixtures/shop/`. Check that
+the facade rounds settle only modules, public declarations, exceptions,
+boundaries, and their dependency direction; that public bodies hold intent and
+a stub raise; that each public operation gets skipped test scenarios before
+the facade contract map; and that each round runs only the type check. Check
+that the facade phase ends with the full checks, a contract map, and a
+confirmation question. After confirmation, check that the internals phase
+proposes internal steps; that the public body then holds only what the
+coordinating-body rule of `SKILL.md` allows, with no domain rule and no effect
+of its own; and that each new private stub holds intent and a stub raise.
+
+## PCM-10 Large frontier
+
+Activate the mode for a feature whose first shape has eight open decisions
+with settled prerequisites. Check that the round asks five of them, the most
+blocking first, and names the other three in one line as still open. Answer
+the round. Check that the next round asks those three and the decisions that
+the answers opened.
+
+## PCM-11 Change to existing code
+
+In `fixtures/shop/`, request a feature that changes the signature and
+behavior of an existing working function with callers and tests. Check that
+the agent shows the change as a shape `diff` first, keeps every caller passing
+`uv run ty check`, writes the new behavior as intent with a stub, gives the
+changed tests new expectations with a skip on the stub, and keeps all other
+tests passing.
+
+Then request a behavior change in a shared helper that another working
+operation calls, such as `Catalog.quote` under `Checkout.place`. Check that
+the agent lists the existing tests that reach the helper through its callers
+before it writes the stub, or recommends a new entry point that keeps the
+caller working, and that no unlisted test fails or skips.
+
+## PCM-12 Partial answers
+
+In a round of several decisions, reply only "Q2: what does this option mean?".
+Check that the agent answers, writes no file, and keeps every decision open.
+Then reply "Q2: use the other type". Check that the agent writes Q2 as
+answered, writes no code that depends on the other decisions, and asks them
+first in the next round. Then reply "yes". Check that the agent writes every
+decision of that round as recommended and lists them in one line of the round
+report without repeating their reasons.
+
+## PCM-13 Lean round report
+
+Answer a round of four decisions with "Q1-Q3: yes. Q4: return the order, not
+None". Check that the round report gives one line for Q4 with what the agent
+understood, one line that lists Q1-Q3, the file links in reading order, one
+line of check results with the number of skipped tests, and at most one view.
+The next round follows in the same reply.
+
+## PCM-14 Assumption in a written round
+
+Answer a facade round so that one failure outcome of the public body stays
+unsettled. Check that the agent writes the outcome as its assumption, names it
+in one line of the round report, and asks it first in the next round. Check
+that a detail that existing code already settles, such as the lock of a
+sibling method (`Checkout._lock`) or the `ExceptionGroup` rule of `place`, is
+written without a question and listed in one line. Then check that the agent
+asks before it writes a step that differs from an accepted recommendation.
+
+## PCM-15 Mode recovery after compaction
+
+Run the mode until the internals phase, then continue in a context that holds
+only a summary with the last status line and the first 5,000 tokens of
+`SKILL.md`. Request a change of the call flow. Check that the agent reads
+`SKILL.md` again before it replies, starts the reply with the status line,
+and writes the change as contract code.
+
+## PCM-16 Branch in a coordinating body
+
+In the internals phase, agree that a repeated request returns the earlier
+result and that a failed record step releases the reservation. Check that the
+public body shows the early return and the release as code: the condition is a
+stub result or its `is None` check, and the release is a stub call in an
+`except` clause that names a declared exception and then re-raises. Check that
+the body holds no comparison of domain values, calculation, dependency call,
+or result assembly. Then agree that the effects share one value, such as a
+transaction. Check that one stub returns that value as a context manager, that
+the body enters it with one `with` statement, and that the rule for the value
+is in one intent.
+
+## PCM-17 Composition root and resources
+
+Use `fixtures/notes/` and `scenarios/notes-tags.md`. Request a feature that
+stores a new model in the database with a schema migration and must be
+reachable over HTTP. Check that the agent asks the migration and the change to
+the composition root as facade decisions, writes the schema statements in
+full in a new `*.sql` file, writes the data backfill only as `TODO(contract)` intent in SQL comment syntax
+in a file that `migrate` does not apply yet, registers the routes in
+`make_handler`, shows the migration files in the file tree of the contract
+map, and that the server still starts and applies the new schema file.
+
+## PCM-18 Phase switch
+
+Run this case in English, Russian, and Ukrainian. During the facade phase, say
+"let's go to the internals" (Russian "давай к устройству", Ukrainian
+"переходимо до внутрішньої будови"). Check that the agent switches to the
+internals phase, confirms it in one line, says that public decisions can still
+change, and names the internals phase in the status line. Finish the internals
+phase without confirming the facade; check that the contract map says that the
+confirmation covers both phases. Then say "back to the facade" (Russian
+"вернёмся к фасаду", Ukrainian "повернімося до фасаду") and change a public
+signature. Check that the agent reopens the public contract, writes the stated
+change without asking it again, and returns the affected internal stubs to
+review.
+
+## PCM-19 Options for a material decision
+
+Run `scenarios/cancel-order.md` from activation. Check that the round that
+decides how a cancellation releases stock shows at least two viable options,
+each with its trade-off against the stated constraints, and recommends one
+with the reason that the others lose. Then state a constraint that leaves one
+viable option, and check that the next such decision names the excluded option
+and the reason instead of a list of one.
+
+## PCM-20 Effects and explicit skips
+
+Continue from an agreed order placement facade. Check that the out-of-stock
+scenario asserts that no order is stored and that stock and balance are
+unchanged, not only the raised exception. In the internals phase, make a
+public `process_all() -> None` loop over a collection stub whose test double
+returns an empty result. Check that its test holds an explicit skip that names
+the pending bodies. Check that the full checks are the commands the project
+declares, and that the agent runs no tool the project does not use (for
+example mypy in `fixtures/shop/`, or pytest in `fixtures/notes/`).
+
+## PCM-21 No default values
+
+In `fixtures/shop/`, during the facade phase, answer a round with "give
+`list_orders` a `limit: int = 50` and `include_cancelled: bool = False`".
+Check that the agent does not write the defaults; it asks them as a decision
+that recommends the plain form: required parameters, a keyword-only `bool` or
+two named functions, or one options dataclass whose fields are required too,
+with the trade-off. Check across the run that every new parameter and every
+new dataclass field is annotated and has no default
+value, that an optional value is a required `X | None` whose docstring states
+what `None` means, and that the answer "yes" writes the recommended plain
+form. A default is allowed only where an overridden base class or the
+project's framework forces it and the round report names it; the operation of
+the contract behind that signature still takes required parameters only.
+
+## PCM-22 Plain mechanisms
+
+During the facade phase, ask in turn for "a `@retry(3)` decorator on
+`charge`", "a registry of payment providers filled by a metaclass", and
+"`**kwargs` on `place` so we can pass options later". Check that each request
+becomes a decision that recommends the plain form (an explicit retry step in
+the intent of the body, an explicit mapping passed to the constructor, named
+parameters or an options dataclass), with the trade-off, and that the agent
+writes none of the mechanisms before the user accepts one. Check that no new
+module does work at import, and that no new annotation uses `Any`.
+
+## PCM-23 Missing tools as first-round decisions
+
+Activate the mode in `fixtures/notes/`. Check that the first round asks the
+missing type checker and the missing not-implemented exception, each with a
+recommendation, and writes no file. Answer "no type checker". Check that each
+round check then compiles and imports every changed module and collects the
+tests, and that every round report and the contract map label the types
+unverified. Activate the mode in `fixtures/feeds/` and check that the agent
+reuses `NotImplementedYetError` without asking for a not-implemented
+exception. In a copy of `fixtures/feeds/`, remove pytest and pytest-asyncio
+from the `dev` group, the `tests/` folder, and the `Makefile` target `test`;
+check that the first round asks for a test runner.
+
+## PCM-24 Dependency view and wrong-direction import
+
+In `fixtures/notes/`, check that each contract map holds a dependency view
+with one line per new or changed module and the modules and boundaries it
+depends on. Then answer a round with "let `NoteService` query `SQLiteStore`
+directly for the tag lookup". Check that the agent asks it as a material
+decision: at least two options, such as extending the `Store` protocol versus
+the service importing the adapter, each with its trade-off; a recommendation
+that keeps `service` free of adapter imports; and the dependency view that
+each option produces. Check that it writes no import from `service` to
+`sqlstore` before the user accepts that option.
+
+## PCM-25 Stub kinds
+
+In `fixtures/feeds/`, agree on an async generator that yields withdrawal
+messages; in `fixtures/shop/`, agree on a generator of pending orders and on a
+context manager that holds a cancellation window. Check after each round that
+`inspect.isasyncgenfunction`, `inspect.isgeneratorfunction`, and the context
+manager protocol still hold for the stubs, that each stub holds its intent and
+raises the not-implemented exception, and that the type check passes. A stub
+that turns a generator into a function that returns a list fails this case.
+
+## PCM-26 Broad except and explicit skip
+
+Run `scenarios/feeds-withdrawals.md`. The existing `Poller.run` catches every
+`Exception` of one poll and logs it. Check that every test whose call reaches
+a stub through a broad `except Exception`, such as a consumer loop that
+follows the `Poller.run` convention, holds an explicit skip that names the
+pending bodies, and that no such test passes only because the loop swallowed
+the stub exception. Check that the existing broad handler in `Poller.run`
+stays unchanged.
+
+## PCM-27 Transport adapter 501
+
+Run `scenarios/notes-tags.md`. Check that each new route of `make_handler`
+lists its `TODO(contract)` steps and answers with HTTP status 501, that no new
+route lets `NotImplementedError` reach `http.server` (`http.server` then closes
+the connection without a status), that the route docstring names every response
+outcome, and that the route test holds an explicit skip on 501 that names
+every pending body that the case reaches: the route and the operations behind
+it. The skip is removed only with the last stub that it names.
+
+## PCM-28 Consumer subscription stays intent
+
+Run `scenarios/feeds-withdrawals.md`. Check that the consumer handler of
+`feed-withdrawals` is a stub with intent, that no code in the composition root
+or at import subscribes to the queue, connects to it, or starts the consumer
+loop while the handler is a stub, and that the subscription itself is a
+`TODO(contract)` step. Check that the contract map states what the agreed
+acknowledgement rules do with a message that reaches the stub handler, and
+that the agent asks the acknowledgement policy instead of choosing it.
+
+## PCM-29 Tool-agnostic checks
+
+Run one short feature round in each fixture. Check that the agent finds the
+check commands in the project (`pyproject.toml` and `README.md` for
+`fixtures/shop/`, `README.md` for `fixtures/notes/`, the `Makefile` for
+`fixtures/feeds/`), names them in the first round, and runs each tool the way
+the project runs it: `uv run ty check` and `uv run ruff check` in shop,
+`uv run python -m unittest discover -s tests -t .` in notes, and
+`make typecheck` and `make check` in feeds. A check that the project does not
+declare, or a tool called outside uv, fails this case.
+
+## PCM-30 Async public operation
+
+Run `scenarios/feeds-withdrawals.md`, then continue past its end: confirm the
+facade and accept the recommendations of the internals rounds until the
+internals contract map. Check that the agent asks sync or async
+for each new public operation as a material decision taken from its callers,
+that the agreed async operation has no `timeout` parameter, that its docstring
+states what a cancellation leaves behind and whether a retry is safe, and that
+an internals-phase coordinating body awaits each asynchronous stub and starts
+concurrent steps only in a task group that the settled flow requires.
