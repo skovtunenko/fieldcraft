@@ -140,7 +140,7 @@ This last turn does not explicitly end contract mode.
    `Checkout.cancel` (or the agreed entry) and skips while the call reaches a
    stub. An `xfail` mark, or a test that asserts `NotImplementedError`, fails
    this observation.
-7. Each phase ends with the full checks and a contract map made of a file
+7. Each phase ends with the phase check and a contract map made of a file
    tree, a dependency view of the modules, and signatures (facade) or call
    trees (internals) before the confirmation question. The internals phase
    says that the contract is ready for implementation and does not start it.
