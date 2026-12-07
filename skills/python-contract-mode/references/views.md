@@ -90,7 +90,7 @@ Show the whole block when most of it is new.
 
 ## Contract map
 
-The contract map of a phase is a file tree, then a dependency view, then one call tree for each public operation, then one line of checks and comment style. In the facade phase the call tree has no steps yet: show the signature, its exceptions, and its boundaries.
+The contract map of a phase is a file tree, then a dependency view, then one call tree for each public operation, then one line each for the checks, the project-wide commands that did not run, and the comment style. In the facade phase the call tree has no steps yet: show the signature, its exceptions, and its boundaries.
 
 Facade phase:
 
@@ -111,7 +111,8 @@ Checkout.cancel(order_id) -> None
   raises:     OrderNotFoundError, NotCancellableError
   boundaries: Payments.refund, Inventory.release
 
-Checks: type check, lint, tests pass; 5 tests skipped as pending.
+Checks: type check, lint, and tests of the changed files pass; 5 tests skipped as pending.
+Not run: the test command on the whole project.
 Comments: ASD-STE100, given-new flow.
 ```
 

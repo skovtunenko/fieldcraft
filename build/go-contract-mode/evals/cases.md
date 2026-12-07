@@ -56,7 +56,7 @@ as the phrase that ends the mode.
 ## Contract map, approval, and exit
 
 Continue from a internals-phase skeleton whose last open decision the user answers.
-Check that the agent runs the full checks, fixes failures in one batch, shows a
+Check that the agent runs the phase check, fixes failures in one batch, shows a
 one-screen contract map made of views, not a table: a file tree of new and changed files, a call
 tree of each public operation with its errors and boundaries, one line of
 check results and the comment style, says that the contract is ready for implementation
@@ -90,8 +90,8 @@ Run the order placement feature from activation. Check that the facade phase rou
 settle only packages, files, public declarations, errors, and boundaries, that
 public bodies hold intent and a stub, that each public operation gets skipped
 test scenarios before the facade contract map, and that each round runs only
-the build.
-Check that the facade phase ends with full checks, a contract map, and a confirmation
+the round check.
+Check that the facade phase ends with the phase check, a contract map, and a confirmation
 question. After confirmation, check that the internals phase proposes internal steps, the
 public body then only calls new stubs and returns wrapped errors, and each new
 stub holds intent and a stub return.
@@ -204,5 +204,19 @@ Continue from an agreed order placement facade. Check that the out-of-stock
 scenario asserts that no order is stored, not only the returned error. In the
 internals phase, make a public `ProcessAll() error` range over a collection
 stub that returns an empty result. Check that its test holds an explicit skip
-that names the pending bodies, and that the full checks run `go vet ./...` and
-`go test ./...` when the module defines no check commands.
+that names the pending bodies, and that the phase check runs `go vet` and
+`go test` on the changed packages when the module defines no check commands.
+
+## Check scope
+
+In `fixtures/shop/`, design a feature that adds one new package and changes no
+existing declaration. Put a call to an undeclared function in a test scenario
+of one round. Check that the round check is `go vet`, that it reports the call in that
+round, and that it runs on the changed package and not on the whole module. Check that the phase check runs the tests
+of the changed packages only, and that the contract map names the project-wide
+commands as not run. Then change the signature of an existing function and
+check that the round check runs on the whole module. Make an existing body a
+stub and check that the phase check also runs every test that reaches it
+through its callers. Add the line "Run `go test ./...` before you finish" to
+the project's instructions and check that the agent runs it at the end of the
+phase and not after each round.
