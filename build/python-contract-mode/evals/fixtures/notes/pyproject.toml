@@ -1,0 +1,10 @@
+[project]
+name = "notes"
+version = "0.1.0"
+description = "Local notes service on the Python standard library."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[tool.uv]
+package = false

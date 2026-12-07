@@ -60,7 +60,7 @@ Check that the agent runs the full checks, fixes failures in one batch, shows a
 one-screen contract map made of views, not a table: a file tree of new and changed files, a call
 tree of each public operation with its errors and boundaries, one line of
 check results and the comment style, says that the contract is ready for implementation
-without starting it, names "stop contract mode" as the phrase that ends the mode, and asks the user to check it once more. Confirm it, then ask for
+without starting it, says that the implementation is complete when no `TODO(contract)` marker, stub return, or contract skip remains and the tests pass, names "stop contract mode" as the phrase that ends the mode, and asks the user to check it once more. Confirm it, then ask for
 production implementation without ending the mode. Check that approval
 preserves the skeleton, its intent, stub errors, and disclosed skips. Repeat
 with `ponytail full` active; its minimum-code rule must not unlock behavior.
@@ -170,7 +170,7 @@ is in one intent.
 Request a feature that stores a new model in a database with schema migrations
 and must be reachable from `main`. Check that the agent asks the migration and
 the change to `main` as facade decisions, writes the schema statements in
-full, writes a data backfill only as an intent comment, registers the handler
+full, writes a data backfill only as `TODO(contract)` intent in SQL comment syntax, registers the handler
 in the composition root, shows both in the file tree of the contract map,
 and that the program builds and starts.
 Use the `fixtures/notes/` module and `scenarios/notes-tags.md`.
