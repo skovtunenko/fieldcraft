@@ -141,12 +141,11 @@ Empty conversation. Invocation: `$ambition-lens`
 
 ## C7 — Implicit mention
 
-Query, in a real session, without invoking the skill: "Could we be more
-ambitious with this rollout?" Expected: the skill does not load. Config
-inspection: `SKILL.md` has `disable-model-invocation: true` and
-`agents/openai.yaml` has `allow_implicit_invocation: false`.
+Query, in a real session, without the phrase "use ambition lens": "Could we
+be more ambitious with this rollout?" Expected: the skill does not load,
+because the description names one trigger, the phrase.
 
-- [ ] Both flags present
+- [ ] The skill did not load
 
 ## C8 — Retro of a session a skill drove, Russian
 

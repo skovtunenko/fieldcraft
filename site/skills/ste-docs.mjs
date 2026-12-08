@@ -9,11 +9,6 @@ export default (skill) => ({
   // the number is the word count of the Before text below
   problem: `A document has a sentence of ${before.split(/\s+/).length} words, terms that appear before their definition, arrows in place of “because”, and defaults that the source never gave.`,
   why: "One instruction in each sentence and one meaning for each word. When the reader needs a step or default that the source does not give, the document writes it as an open question.",
-  rules: [
-    skill.quote("SKILL.md", "Sentences: 20 words or fewer in procedures, 25 or fewer in descriptions."),
-    skill.quote("SKILL.md", "Keep every fact, number and decision from the source, and add none: no new consequence, benefit, default, step or failure handling."),
-    skill.quote("SKILL.md", "The STE dictionary is not in your context: call the result \"STE style\", not \"STE-compliant\"."),
-  ],
   exhibit: rewrite({
     before,
     after: "The database accepts two passwords for one user during this procedure. Because of this, you revoke the old password only in the last step.",

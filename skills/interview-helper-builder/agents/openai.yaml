@@ -3,4 +3,4 @@ interface:
   short_description: "Build candidate-specific offline interview helper HTML"
   default_prompt: "Use $interview-helper-builder to turn this role and candidate context into an approved interview plan and a standalone local HTML interview helper."
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true

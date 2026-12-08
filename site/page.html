@@ -76,7 +76,7 @@
     <p class="next-step"><svg class="ico" aria-hidden="true"><use href="#i-terminal"/></svg><span>Run the command in the root of your project. The tools: the <a href="https://skills.sh/">skills CLI</a> and <a href="https://kasetto.dev/">kasetto</a>. kasetto needs <code>--project</code>, because its default scope is global.</span></p>
     <div class="context-panel">
       <h3>Evals</h3>
-      <p><code>build/&lt;name&gt;/evals/</code> holds the eval cases of each skill: the prompts and the checklist that a pass needs. Some skills also have a grader prompt or a checker script. Run a checker from its <code>evals/</code> folder:</p>
+      <p><code>build/&lt;name&gt;/evals/</code> holds the eval cases of each skill: the prompts and the checklist that a pass needs. Some skills also have a grader prompt or a checker script. A checker needs <a href="https://docs.astral.sh/uv/">uv</a>. Run it from its <code>evals/</code> folder:</p>
       <pre class="term" tabindex="0"><span class="t-cmd"><span class="t-ps">$</span> cd build/reply-contract/evals</span>
 <span class="t-cmd"><span class="t-ps">$</span> uv run check_reply.py --self-test</span></pre>
     </div>
