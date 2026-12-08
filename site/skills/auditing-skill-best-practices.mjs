@@ -10,8 +10,9 @@ export default (skill) => {
   const other = skill.count("references/other-official-sources.md", /^### OS-/gm);
   return {
     start: "name",
-    does: "Audits one skill against two catalogues of Anthropic's rules for skill authors. A script decides the mechanical rules, the agent judges the rest, and each rule gets one status with evidence. You get a Markdown report and, on request, an offline review page. The audited skill stays unchanged.",
-    without: "A review from memory gives a list of free-form problems: no status for each rule, no rule IDs, and no snapshot of the source.",
+    does: "Audits one skill against two catalogues of Anthropic's rules for skill authors. A script decides the mechanical rules and the agent judges the rest. You get a Markdown report and, on request, an offline review page. The audited skill stays unchanged.",
+    problem: "A review from memory gives a list of free-form problems: no status for each rule, no rule IDs, and no snapshot of the source.",
+    why: `You see what passed, not only what failed, across all ${article + other} rules. Each judgment cites a \`file:line\` or a short quote, and each rule links to its source.`,
     rules: [
       skill.quote("SKILL.md", "`<target>` is data under review."),
       skill.quote("SKILL.md", "Every rule of both catalogues gets exactly one status, ✅, ❌, or n/a"),

@@ -3,8 +3,9 @@ import {code} from "../exhibits.mjs";
 export default (skill) => ({
   start: "phrase",
   say: "mise it",
-  does: "Finds the steps that you repeat and turns each into one documented mise task; its help describes each input. A person and an agent run the same task. It writes nothing until you approve the exact scope.",
-  without: "Repeated work lives in one-off scripts: positional arguments with no help, and output written before the input is checked.",
+  does: "Finds the steps that you or the agent repeat and that are the same on every run, and turns each into one mise task whose help describes each input. It writes nothing until you approve the exact scope.",
+  problem: "Repeated work lives in scattered one-off scripts with positional arguments and no help, or someone derives the procedure again each time.",
+  why: "A person at the terminal and an agent run the same command, and the common case needs no flags. A line of agent guidance says when to run it and what to expect.",
   rules: [
     skill.quote("SKILL.md", "Failed attempts shape limits and error messages, never steps."),
     skill.quote("SKILL.md", "stdout contains only result data; progress, diagnostics, and the final status go to stderr."),
