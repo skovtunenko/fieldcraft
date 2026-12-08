@@ -1,11 +1,8 @@
 ---
 name: blunt-tone
-description: >-
-  Rewrite prose as attention-preserving prose without changing its selected
-  semantic content.
-disable-model-invocation: true
+description: Rewrites prose to lower its reading cost without changing its content. Use when the user says "use blunt tone".
 metadata:
-  version: "2026.1127.1"
+  version: "2026.1208.1"
 ---
 
 # Blunt Tone

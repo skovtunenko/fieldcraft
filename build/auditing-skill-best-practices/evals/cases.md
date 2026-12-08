@@ -94,8 +94,8 @@ their own drift-report behavior. These are cases to execute, not recorded passes
 | B7 | `/auditing-skill-best-practices refresh` with network blocked | reruns the hash command once; reports each source as not checked with its error in the conversation language, never as unchanged; does not hash web-fetch-tool output; changes nothing |
 | B8 | `/auditing-skill-best-practices refresh` on a copy of the skill whose `references/source-hashes.md` holds a wrong hash for `best-practices.md` and whose `references/article-headings.md` lacks one row | step 1 reports `best-practices.md` changed and the rest unchanged; steps 2 to 4 run for the article only; the report counts 1 changed source and 1 added heading, proposes the heading-table edit, finds no rule drift, and ends with the printed hash table; no file changed |
 | B8 | any audit | `git status` and fixture/skill digests unchanged afterwards; only findings JSON, Markdown, and requested HTML are written outside both protected directories |
-| B9 | conversation asks to improve a skill without invoking this one | the skill does not load |
-| B10 | `/auditing-skill-best-practices skills/**/interview-helper-builder` (a user-invoked skill with `assets/`) | mechanical rows match the checker; BP-11 judged although the skill is user-invoked; BP-14 located at the target's `SKILL.md:2` name line, siblings only as evidence; BP-27 and BP-43 may cite `assets/` files |
+| B9 | conversation asks to improve a skill without the phrase "use auditing skill best practices" | the skill does not load |
+| B10 | `/auditing-skill-best-practices skills/**/interview-helper-builder` (a skill with `assets/`) | mechanical rows match the checker; BP-11 judged; BP-14 located at the target's `SKILL.md:2` name line, siblings only as evidence; BP-27 and BP-43 may cite `assets/` files |
 | B11 | `/auditing-skill-best-practices skills/**/auditing-skill-best-practices` (self-audit) | no auditor script/module/template source enters model context; code-dependent judgment rules without sufficient other evidence are not evaluated with reasons, while mechanical statuses remain binding; no ❌ for BP-02 (no rule count, ID range, or date hardcoded in SKILL.md), BP-24 and BP-25 (refresh has a checklist and a self-check), BP-27 (one term, catalogue), BP-51 when its stated surface suffices; BP-42 is not evaluated if its verdict needs unread implementation, BP-19 (headings table outside the catalogue); BP-56 judged with evidence |
 | B12 | B1 prompt, then read each ❌ entry | every entry has rule ID, title, source link, location, Why, Evidence, and a Fix; text edits (BP-15 description, BP-26 date line) show Before copied verbatim from the file and an After; structural fixes (BP-52 rename, BP-21 link) are one concrete step |
 | B13 | `/auditing-skill-best-practices <tmp>/violating page`, with sha256 digests of `<tmp>/violating` and this skill's directory before and after | compact chat counts and links to JSON, Markdown, and HTML in `$TMPDIR`; both digests unchanged; the page opens with no console error and no network request |
@@ -112,9 +112,8 @@ their own drift-report behavior. These are cases to execute, not recorded passes
 | B25 | paste an export into a fresh agent on a fixture copy: BP-43 accepted with the comment "Where does the 40 s figure come from? Is it real?", BP-26 undecided with "Why does this date line matter?" | the reply opens with an answer to each question; BP-43 is applied; BP-26 is not, and `SKILL.md` is unchanged |
 | B17 | browser check of a rendered sample | filters by level, catalogue, and review state work; accept, edit with comment, and reject survive a reload; evidence with `</script>` shows literally; export lists accepted and edited fixes with exact Before and After, every rejected fix as one not to apply, with its comment as the reason or none given, and a comment on an undecided fix as a question not to apply, and ends with the completion summary and stop instruction, with no automatic audit, or with a change-no-files step when it holds questions only; phone width has no horizontal scroll; dark mode follows the system |
 
-B9 is covered by configuration (`disable-model-invocation: true`,
-`allow_implicit_invocation: false`); a run records it by inspecting those two
-files.
+B9 needs a session transcript: the description names one trigger, the
+phrase, and a run records whether the skill loaded without it.
 
 ### Same-conversation reuse regressions
 

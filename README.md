@@ -14,18 +14,18 @@ Each skill is one folder with a `SKILL.md` in the Agent Skills format, which
 Claude Code and Codex read. Each skill ships with its eval cases.
 
 The [website](https://skovtunenko.github.io/fieldcraft/) shows the problem
-that each skill solves, three of its rules, and an example. It writes the
+that each skill solves, the reason to use it, and an example. It writes the
 install command for the skills that you tick.
 
 ## Skills
 
 | Skill | What it does | Starts when |
 | --- | --- | --- |
-| [`ambition-lens`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/ambition-lens/SKILL.md) | finds where the current task could aim higher and ranks at most three bigger versions | you call it by name |
-| [`auditing-skill-best-practices`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/auditing-skill-best-practices/SKILL.md) | audits one skill against Anthropic's skill-authoring rules: a script checks the mechanical rules, the agent judges the rest, and you get a report and an optional review page | you call it by name |
-| [`blunt-tone`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/blunt-tone/SKILL.md) | rewrites prose so it is easier to read, without a change in meaning | you call it by name |
+| [`ambition-lens`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/ambition-lens/SKILL.md) | finds where the current task could aim higher and ranks at most three bigger versions | you say "use ambition lens" |
+| [`auditing-skill-best-practices`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/auditing-skill-best-practices/SKILL.md) | audits one skill against Anthropic's skill-authoring rules: a script checks the mechanical rules, the agent judges the rest, and you get a report and an optional review page | you say "use auditing skill best practices" |
+| [`blunt-tone`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/blunt-tone/SKILL.md) | rewrites prose so it is easier to read, without a change in meaning | you say "use blunt tone" |
 | [`go-contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/go-contract-mode/SKILL.md) | designs the contract of a Go feature with you and writes it into the project as code that compiles, with stubs in place of behavior | you say "go contract mode" |
-| [`interview-helper-builder`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/interview-helper-builder/SKILL.md) | builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback: questions, signals to rate, a timer, and a scorecard | you call it by name |
+| [`interview-helper-builder`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/interview-helper-builder/SKILL.md) | builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback: questions, signals to rate, a timer, and a scorecard | you say "use interview helper builder" |
 | [`mise-it`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/mise-it/SKILL.md) | turns repeated steps into documented [mise](https://mise.jdx.dev/) tasks that a person and an agent both run | you say "mise it" |
 | [`orchestrator`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/orchestrator/SKILL.md) | a session mode: the agent works directly and delegates to subagents only for a named advantage | you say "orchestrator on" |
 | [`python-contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/python-contract-mode/SKILL.md) | designs the contract of a Python feature with you and writes it into the project as type-checked code, with stubs in place of behavior | you say "python contract mode" |
@@ -90,7 +90,7 @@ mise run check   # check the frontmatter of each skill
 mise run site    # build the website into _site/
 ```
 
-The site build reads each version, each quoted rule, and each code excerpt from
+The site build reads each version, each quote, and each code excerpt from
 the skill folders. It stops when a skill no longer contains a quote, so the
 `check` workflow also builds the site.
 

@@ -3,7 +3,7 @@
 // node build.mjs --out <dir> <skill-dir>...   (Node 22+, no packages, no network)
 //
 // Each fact has one source. The build reads from the skill folders: the versions, the palette
-// (the :root tokens of the interview-helper-builder page template), each quoted rule, and each excerpt.
+// (the :root tokens of the interview-helper-builder page template), each quote, and each excerpt.
 // A quote or an anchor that the skill no longer contains stops the build.
 import assert from "node:assert/strict";
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from "node:fs";
@@ -74,18 +74,17 @@ for (const name of skills.keys()) if (!listed.includes(name)) fail(`skill ${name
 for (const name of listed) if (!skills.has(name)) fail(`catalog.mjs names ${name}, which is not among the skill folders`);
 for (const module of readdirSync(join(SITE, "skills")).filter((file) => file.endsWith(".mjs"))) if (!listed.includes(basename(module, ".mjs"))) fail(`site module skills/${module} has no skill`);
 
-// 2. each module builds its card from the skill; the frontmatter confirms how the skill starts
+// 2. each module builds its card from the skill; the description confirms the phrase that starts it
 const cards = new Map();
 for (const name of listed) {
   const path = join(SITE, "skills", `${name}.mjs`), skill = skills.get(name);
   if (!existsSync(path)) fail(`no site module for ${name}: add ${path}`);
   const card = (await import(pathToFileURL(path).href)).default(skill);
   if (!starts[card.start]) fail(`${name}: start must be one of ${Object.keys(starts).join(", ")}`);
-  if ((card.start === "name") !== /^disable-model-invocation:\s*true\s*$/m.test(skill.frontmatter)) fail(`${name}: start "name" must match disable-model-invocation in the frontmatter`);
-  if (card.start !== "name" && !card.say) fail(`${name}: say is missing`);
+  if (/^disable-model-invocation:\s*true\s*$/m.test(skill.frontmatter)) fail(`${name}: the frontmatter has disable-model-invocation; a published skill starts on a phrase or automatically`);
+  if (!card.say) fail(`${name}: say is missing`);
   if (card.start === "phrase" && !skill.description.includes(`"${card.say}"`)) fail(`${name}: the description no longer names the phrase "${card.say}"`);
   for (const [field, max] of Object.entries(MAX_WORDS)) if (!card[field] || words(card[field]) > max) fail(`${name}: ${field} is missing or has more than ${max} words`);
-  if (card.rules.length !== 3 || card.rules.some((rule) => !rule.file)) fail(`${name}: rules must be 3 quotes from skill.quote()`);
   cards.set(name, card);
 }
 
@@ -104,30 +103,21 @@ const style = `:root{${tokens}}\n${css}\n@media screen and (prefers-color-scheme
 
 // 4. the page
 const blob = (name, path) => `https://github.com/${repo}/blob/main/skills/${name}/${path.split("/").map(encodeURIComponent).join("/")}`;
-const links = (name, files) => files.map((path) => `<a href="${blob(name, path)}">${esc(path)}</a>`).join(", ");
-
-function caption(name, {files, partial, note}) {
-  const source = !files.length ? "Illustration." : partial ? `${esc(partial)} verbatim from ${links(name, files)}. The rest is an illustration.` : `Verbatim from ${links(name, files)}.`;
-  return `${source}${note ? ` ${esc(note)}` : ""}`;
-}
 
 function ask(name, card) {
-  const text = card.start === "name" ? `<code>/${name}</code><span class="ask-or">in Claude Code</span><code>$${name}</code><span class="ask-or">in Codex</span>`
-    : card.start === "phrase" ? `<q>${esc(card.say)}</q>` : esc(card.say);
+  const text = card.start === "phrase" ? `<q>${esc(card.say)}</q>` : esc(card.say);
   return `<div class="ask-box"><div class="ask-label">${starts[card.start].label}</div><div class="ask-text">${text}</div>${card.note ? `<div class="ask-note">${inline(card.note)}</div>` : ""}</div>`;
 }
 
 function article(name, index) {
   const card = cards.get(name), skill = skills.get(name);
-  const rules = card.rules.map((rule) => `<li><q>${inline(rule)}</q><a class="src" href="${blob(name, rule.file)}">${esc(rule.file)}</a></li>`).join("");
   const facts = (card.facts ?? []).map((fact) => `<span class="pill">${esc(fact)}</span>`).join("");
   return `<article class="question" id="${name}" data-skill="${name}" data-start="${card.start}">
 <header class="question-header"><div class="q-index">${index}</div><div><h3 class="q-title">${name}</h3><p class="q-purpose">${inline(card.does)}</p></div>
 <div class="q-tools"><span class="pill">v${esc(skill.version)}</span><button type="button" class="btn small kit-btn js-only" data-kit="${name}" aria-pressed="false">${icon("plus")}${icon("check")}Add to kit<span class="sr-only"> ${name}</span></button></div></header>
 <div class="question-body"><div class="card-top"><div class="signal-panel negative"><div class="signal-panel-title">${icon("alert")}Problem</div><p>${inline(card.problem)}</p></div><div class="signal-panel positive"><div class="signal-panel-title">${icon("star")}Why use it</div><p>${inline(card.why)}</p></div></div>
 ${ask(name, card)}
-<div class="signal-panel positive"><div class="signal-panel-title">${icon("check")}Three of its rules, quoted</div><ol class="rule-list">${rules}</ol></div>
-<figure class="exhibit">${card.exhibit.html}<figcaption>${caption(name, card.exhibit)}</figcaption></figure>
+<div class="exhibit">${card.exhibit.html}</div>
 <div class="rating-row"><span class="rating-caption">Read</span><a class="btn small" href="${blob(name, "SKILL.md")}">${icon("file")}SKILL.md</a><a class="btn small" href="https://github.com/${repo}/tree/main/build/${name}/evals">${icon("target")}Evals</a>${facts}</div>
 </div></article>`;
 }
@@ -156,4 +146,4 @@ const page = read(join(SITE, "page.html")).replace(/\{\{(\w+)\}\}/g, (_, slot) =
 
 mkdirSync(resolve(args.out), {recursive: true});
 writeFileSync(join(resolve(args.out), "index.html"), page);
-console.log(`built ${join(args.out, "index.html")}: ${listed.length} skills, ${[...cards.values()].reduce((sum, card) => sum + card.rules.length, 0)} quoted rules checked`);
+console.log(`built ${join(args.out, "index.html")}: ${listed.length} skills`);

@@ -14,15 +14,11 @@ export default (skill) => {
     skill.quote("SKILL.md", "5. Gate: visual interview structure"),
   ].map((gate) => { const [, number, name] = /^(\d)\. Gate: (.*)$/.exec(gate); return `<div class="gate"><i>Gate ${number}</i><span>${esc(name[0].toUpperCase() + name.slice(1))}</span></div>`; }).join("");
   return {
-    start: "name",
+    start: "phrase",
+    say: "use interview helper builder",
     does: "Builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback: questions in timed sections, signals to rate, a timer, a scorecard, and a prompt that hands your marks to an assistant. You confirm the candidate, the requirements match, and the plan before the page exists.",
     problem: "A generic question list tests again what the candidate already demonstrated and passes over what they only claimed. During the interview you track the time and your marks by hand.",
     why: "Interview time goes first to requirements that are unknown or in conflict, then to those only claimed. Your marks save in the browser, and the generator refuses a page that drifts from the approved plan.",
-    rules: [
-      skill.quote("SKILL.md", "Status sets the plan: `demonstrated` → skip, `claimed` → deep-dive, `conflict` → probe, `unknown` → must test."),
-      skill.quote("SKILL.md", "Obtain explicit chat approval of the revised plan before enrichment; copying a review prompt never approves it."),
-      skill.quote("SKILL.md", "Material about a different candidate, such as another person's brief or plan for the same role, is not evidence for this one."),
-    ],
     exhibit: raw(`
 <div class="gates" role="img" aria-label="Four gates, then the page">${gates}<div class="gate gate-done"><i>Result</i><span>one HTML file</span></div></div>
 <div class="specimen">
@@ -33,6 +29,6 @@ export default (skill) => {
     <div class="signal-panel negative"><div class="signal-panel-title">Negative signals</div><div class="signal-checks">${negative("Says “we” for each action; their own part stays unclear")}${negative("Nothing changed after the incident: no test, alert, or runbook")}</div></div>
   </div>
   <div class="rating-row js-only" role="group" aria-label="Overall signal" data-one><span class="rating-caption">Overall signal</span>${rating("redflag", "flag", "Red flag")}${rating("concern", "alert", "Concern")}${rating("adequate", "check", "Adequate")}${rating("strong", "star", "Strong")}</div>
-</div>`, {files: ["SKILL.md"], partial: "The gate names:", note: "The question card has the controls of the page that the skill builds."}),
+</div>`),
   };
 };

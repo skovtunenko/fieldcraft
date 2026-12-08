@@ -11,9 +11,8 @@ export const groups = [
   {title: "Skill audits and interviews", skills: ["auditing-skill-best-practices", "interview-helper-builder"]},
 ];
 
-// How a skill starts. `name` skills have disable-model-invocation in their frontmatter; build.mjs checks it.
+// How a skill starts.
 export const starts = {
-  name: {pill: "you call it", label: "Starts when you call it by name"},
   phrase: {pill: "you say a phrase", label: "Starts when you say"},
   auto: {pill: "automatic", label: "Applies"},
 };
