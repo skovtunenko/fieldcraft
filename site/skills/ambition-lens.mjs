@@ -3,7 +3,8 @@ import {chat} from "../exhibits.mjs";
 export default (skill) => ({
   start: "name",
   does: "Reads the conversation, finds evidence that the task could aim higher, and ranks at most three bigger versions. Each is tagged with one lens, Speed, Altitude, Depth, or Range, and names a first step. Nothing starts until you pick one.",
-  without: "“How could this be more ambitious?” gets advice that fits any project and uses nothing that happened in the conversation.",
+  problem: "“How could this be more ambitious?” gets advice that fits any project and uses nothing that happened in the conversation.",
+  why: "Each proposal starts from one piece of evidence in your own conversation: a result with its numbers, a decision, a constraint, or a dead end. A lens with no evidence produces no proposal.",
   rules: [
     skill.quote("SKILL.md", "This skill proposes; the user picks."),
     skill.quote("SKILL.md", "Present at most three candidates, ranked by value for effort, best first"),

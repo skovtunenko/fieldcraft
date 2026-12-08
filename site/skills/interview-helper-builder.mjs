@@ -15,8 +15,9 @@ export default (skill) => {
   ].map((gate) => { const [, number, name] = /^(\d)\. Gate: (.*)$/.exec(gate); return `<div class="gate"><i>Gate ${number}</i><span>${esc(name[0].toUpperCase() + name.slice(1))}</span></div>`; }).join("");
   return {
     start: "name",
-    does: "Builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback: questions in timed sections, signals to rate, a timer, a scorecard, and a prompt that hands your marks to an assistant. You confirm the candidate and the questions, and you approve the plan, before the page exists.",
-    without: "A recorded incident: an agent skipped the gates, copied the whole plan of another candidate, and saved it as approved with no approval from a person.",
+    does: "Builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback: questions in timed sections, signals to rate, a timer, a scorecard, and a prompt that hands your marks to an assistant. You confirm the candidate, the requirements match, and the plan before the page exists.",
+    problem: "A generic question list tests again what the candidate already demonstrated and passes over what they only claimed. During the interview you track the time and your marks by hand.",
+    why: "Interview time goes first to requirements that are unknown or in conflict, then to those only claimed. Your marks save in the browser, and the generator refuses a page that drifts from the approved plan.",
     rules: [
       skill.quote("SKILL.md", "Status sets the plan: `demonstrated` → skip, `claimed` → deep-dive, `conflict` → probe, `unknown` → must test."),
       skill.quote("SKILL.md", "Obtain explicit chat approval of the revised plan before enrichment; copying a review prompt never approves it."),

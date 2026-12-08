@@ -13,9 +13,9 @@ talks to you.
 Each skill is one folder with a `SKILL.md` in the Agent Skills format, which
 Claude Code and Codex read. Each skill ships with its eval cases.
 
-The [website](https://skovtunenko.github.io/fieldcraft/) shows three rules and
-an example of each skill, and it writes the install command for the skills that
-you tick.
+The [website](https://skovtunenko.github.io/fieldcraft/) shows the problem
+that each skill solves, three of its rules, and an example. It writes the
+install command for the skills that you tick.
 
 ## Skills
 

@@ -14,7 +14,7 @@ import {groups, repo, starts} from "./catalog.mjs";
 import {esc, icon, inline} from "./exhibits.mjs";
 
 const SITE = import.meta.dirname;
-const MAX_WORDS = {does: 60, without: 30};
+const MAX_WORDS = {does: 60, problem: 30, why: 35};
 const COUNT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
 const fail = (message) => { console.error(`build: ${message}`); process.exit(1); };
@@ -84,7 +84,7 @@ for (const name of listed) {
   if ((card.start === "name") !== /^disable-model-invocation:\s*true\s*$/m.test(skill.frontmatter)) fail(`${name}: start "name" must match disable-model-invocation in the frontmatter`);
   if (card.start !== "name" && !card.say) fail(`${name}: say is missing`);
   if (card.start === "phrase" && !skill.description.includes(`"${card.say}"`)) fail(`${name}: the description no longer names the phrase "${card.say}"`);
-  for (const [field, max] of Object.entries(MAX_WORDS)) if (words(card[field]) > max) fail(`${name}: ${field} has ${words(card[field])} words, the limit is ${max}`);
+  for (const [field, max] of Object.entries(MAX_WORDS)) if (!card[field] || words(card[field]) > max) fail(`${name}: ${field} is missing or has more than ${max} words`);
   if (card.rules.length !== 3 || card.rules.some((rule) => !rule.file)) fail(`${name}: rules must be 3 quotes from skill.quote()`);
   cards.set(name, card);
 }
@@ -124,7 +124,8 @@ function article(name, index) {
   return `<article class="question" id="${name}" data-skill="${name}" data-start="${card.start}">
 <header class="question-header"><div class="q-index">${index}</div><div><h3 class="q-title">${name}</h3><p class="q-purpose">${inline(card.does)}</p></div>
 <div class="q-tools"><span class="pill">v${esc(skill.version)}</span><button type="button" class="btn small kit-btn js-only" data-kit="${name}" aria-pressed="false">${icon("plus")}${icon("check")}Add to kit<span class="sr-only"> ${name}</span></button></div></header>
-<div class="question-body"><div class="card-top">${ask(name, card)}<div class="signal-panel negative"><div class="signal-panel-title">${icon("alert")}Without it</div><p>${inline(card.without)}</p></div></div>
+<div class="question-body"><div class="card-top"><div class="signal-panel negative"><div class="signal-panel-title">${icon("alert")}Problem</div><p>${inline(card.problem)}</p></div><div class="signal-panel positive"><div class="signal-panel-title">${icon("star")}Why use it</div><p>${inline(card.why)}</p></div></div>
+${ask(name, card)}
 <div class="signal-panel positive"><div class="signal-panel-title">${icon("check")}Three of its rules, quoted</div><ol class="rule-list">${rules}</ol></div>
 <figure class="exhibit">${card.exhibit.html}<figcaption>${caption(name, card.exhibit)}</figcaption></figure>
 <div class="rating-row"><span class="rating-caption">Read</span><a class="btn small" href="${blob(name, "SKILL.md")}">${icon("file")}SKILL.md</a><a class="btn small" href="https://github.com/${repo}/tree/main/build/${name}/evals">${icon("target")}Evals</a>${facts}</div>

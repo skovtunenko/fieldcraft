@@ -138,9 +138,8 @@ aside{position:sticky;top:calc(var(--header-height) + 16px);align-self:start;max
 .kit-btn .ico:nth-of-type(2),.kit-btn[aria-pressed=true] .ico:nth-of-type(1){display:none}
 .kit-btn[aria-pressed=true] .ico:nth-of-type(2){display:inline}
 .question-body{padding:22px}
-/* a card reads top to bottom: how it starts beside what goes wrong without it, then the rules, then the exhibit */
-.card-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px 28px;align-items:center;margin-bottom:14px}
-.card-top .ask-box{margin:0;padding:0;border:0}
+/* a card reads top to bottom: the problem beside the reason to use the skill, how it starts, the rules, the exhibit */
+.card-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:16px}
 .question-body>.signal-panel{margin-bottom:18px}
 .ask-box{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--line)}
 .ask-label{margin-bottom:6px;color:var(--warn);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
@@ -155,7 +154,7 @@ aside{position:sticky;top:calc(var(--header-height) + 16px);align-self:start;max
 .signal-panel-title{display:flex;align-items:center;gap:6px;margin-bottom:9px;font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
 .signal-panel.positive .signal-panel-title{color:var(--good)}
 .signal-panel.negative .signal-panel-title{color:var(--bad)}
-.signal-panel.negative>p{font-size:15px;line-height:1.55}
+.card-top .signal-panel>p{font-size:15px;line-height:1.55}
 /* Each rule is a paper slip with a numbered disc, like an entry of the template's Background block. */
 .rule-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;counter-reset:rule}
 .rule-list li{position:relative;padding:8px 10px 9px 37px;display:grid;gap:4px;justify-items:start;align-content:space-between;font-size:14px;line-height:1.5;background:var(--slip-white);border:1px solid color-mix(in srgb,var(--good) 30%,transparent);border-radius:12px}
@@ -258,23 +257,39 @@ aside{position:sticky;top:calc(var(--header-height) + 16px);align-self:start;max
 
 /* 10. Widths */
 @media(max-width:1080px){.layout{grid-template-columns:1fr}
-aside{position:static;max-height:none}
-.nav-list{display:flex;flex-wrap:wrap;gap:6px}
-.nav-group{flex-basis:100%}}
+/* below the bar the list is one row that scrolls sideways, so the first card is on the first screen */
+aside{position:static;max-height:none;padding:6px;border-radius:16px}
+.side-card{padding:0;margin:0;border:0}
+.side-card h3,.nav-group{display:none}
+.nav-list{display:flex;gap:6px;padding:3px;overflow-x:auto;scrollbar-width:none}
+.nav-link{flex:none}
+.nav-link.nav-final{margin-top:0}}
 @media(max-width:1180px){.rule-list{grid-template-columns:1fr}}
 @media(max-width:900px){.signal-grid,.rewrite,.card-top{grid-template-columns:1fr}
 .question-header{grid-template-columns:auto minmax(0,1fr)}
 .q-tools{grid-column:1/-1;justify-content:flex-start;max-width:none}}
 @media(max-width:720px){.topbar{position:static}
-.topbar-inner{padding:9px 16px}
-.view-seg{flex-wrap:wrap;border-radius:17px}
-.view-seg .btn{flex:1 1 auto}
-.layout{padding:16px;gap:16px}
+/* a phone bar holds the name, Install, and the source; the filters and the theme switch stay on wide screens */
+.topbar-inner{padding:9px 16px;align-items:center;gap:6px 8px}
+.title-wrap{display:contents}
+.brand{order:1;flex:1 1 auto}
+.tools{order:2;gap:6px}
+.subtitle{order:3;flex-basis:100%}
+.tcap,.tools .tgroup.js-only{display:none}
+.gh-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.layout{padding:12px;gap:12px}
 .section-header{grid-template-columns:auto minmax(0,1fr);padding:14px 12px;gap:10px}
 .section-title h2{font-size:22px}
-.section-body{padding:12px}
-.question-header{padding:12px}
-.question-body{padding:14px}
+.section-body{padding:8px}
+.section{margin-bottom:16px;border-radius:18px}
+/* the text of a card uses the full width: the index sits beside the name only */
+.question-header{padding:12px;gap:8px 10px}
+.question-header>div:nth-child(2){display:contents}
+.q-title{align-self:center;margin:0}
+.q-purpose{grid-column:1/-1;margin-top:0}
+.question-body{padding:12px}
+.signal-panel{padding:11px 12px}
+.sheet,.term{padding:12px;font-size:12px}
 .ask-text{font-size:21px}
 .turn{grid-template-columns:1fr;gap:3px}
 .turn-who{padding-top:0;text-align:left}
