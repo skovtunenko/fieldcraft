@@ -1,5 +1,6 @@
 # Fieldcraft
 
+[![website](https://img.shields.io/badge/website-skovtunenko.github.io%2Ffieldcraft-5d7048)](https://skovtunenko.github.io/fieldcraft/)
 [![check](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml/badge.svg)](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml)
 [![release](https://img.shields.io/github/v/release/skovtunenko/fieldcraft?sort=date)](https://github.com/skovtunenko/fieldcraft/releases/latest)
 [![license](https://img.shields.io/github/license/skovtunenko/fieldcraft)](https://github.com/skovtunenko/fieldcraft/blob/main/LICENSE)
@@ -12,19 +13,23 @@ talks to you.
 Each skill is one folder with a `SKILL.md` in the Agent Skills format, which
 Claude Code and Codex read. Each skill ships with its eval cases.
 
+The [website](https://skovtunenko.github.io/fieldcraft/) shows three rules and
+an example of each skill, and it writes the install command for the skills that
+you tick.
+
 ## Skills
 
 | Skill | What it does | Starts when |
 | --- | --- | --- |
 | [`ambition-lens`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/ambition-lens/SKILL.md) | finds where the current task could aim higher and ranks at most three bigger versions | you call it by name |
 | [`auditing-skill-best-practices`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/auditing-skill-best-practices/SKILL.md) | audits one skill against Anthropic's skill-authoring rules: a script checks the mechanical rules, the agent judges the rest, and you get a report and an optional review page | you call it by name |
-| [`blunt-tone`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/blunt-tone/SKILL.md) | rewrites prose so it is cheaper to read, without a change in meaning | you call it by name |
+| [`blunt-tone`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/blunt-tone/SKILL.md) | rewrites prose so it is easier to read, without a change in meaning | you call it by name |
 | [`go-contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/go-contract-mode/SKILL.md) | designs the contract of a Go feature with you and writes it into the project as code that compiles, with stubs in place of behavior | you say "go contract mode" |
 | [`interview-helper-builder`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/interview-helper-builder/SKILL.md) | builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback: questions, signals to rate, a timer, and a scorecard | you call it by name |
 | [`mise-it`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/mise-it/SKILL.md) | turns repeated steps into documented [mise](https://mise.jdx.dev/) tasks that a person and an agent both run | you say "mise it" |
 | [`orchestrator`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/orchestrator/SKILL.md) | a session mode: the agent works directly and delegates to subagents only for a named advantage | you say "orchestrator on" |
 | [`python-contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/python-contract-mode/SKILL.md) | designs the contract of a Python feature with you and writes it into the project as type-checked code, with stubs in place of behavior | you say "python contract mode" |
-| [`reply-contract`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/reply-contract/SKILL.md) | ends each reply with a numbered list of what the agent needs from you and a fixed status line | every reply |
+| [`reply-contract`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/reply-contract/SKILL.md) | ends each reply with a fixed status line and numbers each ask | every reply |
 | [`ste-docs`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/ste-docs/SKILL.md) | writes design docs, RFCs, ADRs, and specs in ASD-STE100 Simplified Technical English | you ask for such a document |
 | [`uv-only`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/uv-only/SKILL.md) | runs all Python work through [uv](https://docs.astral.sh/uv/): scripts, tools, dependencies, CI | a task touches Python |
 
@@ -51,9 +56,9 @@ By hand: copy `skills/<name>` into the skills folder of your agent.
 
 ## Evals
 
-`build/<name>/evals/` holds the eval cases of each skill: prompts, the boxes
-that a pass needs, grader prompts, and fixtures. Some skills also have
-checker or test scripts; they need [uv](https://docs.astral.sh/uv/), and some
+`build/<name>/evals/` holds the eval cases of each skill: prompts and the boxes
+that a pass needs. Some skills also have grader prompts, fixtures, or
+checker and test scripts; the scripts need [uv](https://docs.astral.sh/uv/), and some
 also need Node.js. Run a script from its `evals/` folder:
 
 ```bash
@@ -61,15 +66,15 @@ also need Node.js. Run a script from its `evals/` folder:
 (cd build/interview-helper-builder/evals && bash scripts/test_generator.sh)
 ```
 
-Each `cases.md` starts with how to run its cases. Keep run results outside
-the repository.
+Keep run results outside the repository.
 
 ## Repository layout
 
 ```text
 skills/<name>/        the skill: SKILL.md, agents/, references/, assets/
 build/<name>/evals/   eval cases, grader prompts, fixtures, test scripts
-.mise/tasks/          the check task
+site/                 the website: build.mjs, the page, one card file for each skill
+.mise/tasks/          the check task and the site task
 ```
 
 This repository receives releases from a private source repository. A
@@ -78,11 +83,16 @@ version in `metadata.version` of its `SKILL.md`.
 
 ## Development
 
-The task needs [mise](https://mise.jdx.dev/).
+The tasks need [mise](https://mise.jdx.dev/).
 
 ```bash
 mise run check   # check the frontmatter of each skill
+mise run site    # build the website into _site/
 ```
+
+The site build reads each version, each quoted rule, and each code excerpt from
+the skill folders. It stops when a skill no longer contains a quote, so the
+`check` workflow also builds the site.
 
 ## Feedback
 
