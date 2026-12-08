@@ -1,0 +1,10 @@
+# Website build output (mise run site)
+_site/
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
