@@ -7,7 +7,8 @@ export default (skill) => ({
   say: "when the agent writes or edits such a document",
   does: "Writes design docs, RFCs, ADRs, and specs in ASD-STE100 Simplified Technical English: short sentences, each term defined at or before its first use, each logical link written as a word. Chat replies keep their usual style.",
   // the number is the word count of the Before text below
-  without: `A document has a sentence of ${before.split(/\s+/).length} words, terms that appear before their definition, arrows in place of “because”, and defaults that the source never gave.`,
+  problem: `A document has a sentence of ${before.split(/\s+/).length} words, terms that appear before their definition, arrows in place of “because”, and defaults that the source never gave.`,
+  why: "One instruction in each sentence and one meaning for each word. When the reader needs a step or default that the source does not give, the document writes it as an open question.",
   rules: [
     skill.quote("SKILL.md", "Sentences: 20 words or fewer in procedures, 25 or fewer in descriptions."),
     skill.quote("SKILL.md", "Keep every fact, number and decision from the source, and add none: no new consequence, benefit, default, step or failure handling."),
