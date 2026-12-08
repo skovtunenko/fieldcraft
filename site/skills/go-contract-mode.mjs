@@ -8,7 +8,7 @@ export default (skill) => ({
   without: "The agent writes the implementation at once. You review a long diff to find the decisions that it made for you.",
   rules: [
     skill.quote("SKILL.md", "A round asks at most five decisions, the most blocking first; name the rest of the frontier in one line as still open."),
-    skill.quote("SKILL.md", "The mode holds for every reply and every change to the project, in any file and for a feature of any size, until the user says \"stop contract mode\"."),
+    skill.quote("SKILL.md", "The user's review attention is the scarce resource: a contract is short to review, and an implementation is not."),
     skill.quote("references/go-skeleton.md", "Use no panic stub."),
   ],
   exhibit: code(skill.excerpt("references/go-skeleton.md", "// Place reserves the requested items", "}"),

@@ -20,8 +20,8 @@
     return [`git clone https://github.com/${repo}`, "# the skills folder of your agent: .claude/skills for Claude Code, .agents/skills for Codex", "SKILLS_DIR=.claude/skills", 'mkdir -p "$SKILLS_DIR"',
       ...(picks.length ? picks : ["*"]).map((name) => `cp -R ${folder}/skills/${name} "$SKILLS_DIR"`)].join("\n");
   }
-  const hint = (count) => count ? `${count} of ${names.length} picked`
-    : tool === "skills" ? "no picks: the CLI shows the list" : tool === "kasetto" ? `no picks: adds all ${names.length} skills` : `no picks: copies all ${names.length} skills`;
+  const hint = (count) => count ? ""
+    : tool === "skills" ? "no picks: the CLI asks which skills to add" : tool === "kasetto" ? `no picks: adds all ${names.length} skills` : `no picks: copies all ${names.length} skills`;
 
   function render() {
     const picks = names.filter((name) => kit.has(name));

@@ -29,12 +29,12 @@ you tick.
 | [`mise-it`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/mise-it/SKILL.md) | turns repeated steps into documented [mise](https://mise.jdx.dev/) tasks that a person and an agent both run | you say "mise it" |
 | [`orchestrator`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/orchestrator/SKILL.md) | a session mode: the agent works directly and delegates to subagents only for a named advantage | you say "orchestrator on" |
 | [`python-contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/python-contract-mode/SKILL.md) | designs the contract of a Python feature with you and writes it into the project as type-checked code, with stubs in place of behavior | you say "python contract mode" |
-| [`reply-contract`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/reply-contract/SKILL.md) | ends each reply with a fixed status line and numbers each ask | every reply |
-| [`ste-docs`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/ste-docs/SKILL.md) | writes design docs, RFCs, ADRs, and specs in ASD-STE100 Simplified Technical English | you ask for such a document |
+| [`reply-contract`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/reply-contract/SKILL.md) | ends each reply with a fixed status line and numbers each ask | the agent writes any reply |
+| [`ste-docs`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/ste-docs/SKILL.md) | writes design docs, RFCs, ADRs, and specs in ASD-STE100 Simplified Technical English | the agent writes or edits such a document |
 | [`uv-only`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/uv-only/SKILL.md) | runs all Python work through [uv](https://docs.astral.sh/uv/): scripts, tools, dependencies, CI | a task touches Python |
 
-`uv-only` also starts on the Russian and Ukrainian phrases "только uv" and
-"лише uv".
+`uv-only` also starts on the Russian phrases "только uv" and "через uv", and
+on the Ukrainian phrases "лише uv" and "тільки uv".
 
 ## Install
 
@@ -56,8 +56,8 @@ By hand: copy `skills/<name>` into the skills folder of your agent.
 
 ## Evals
 
-`build/<name>/evals/` holds the eval cases of each skill: prompts and the boxes
-that a pass needs. Some skills also have grader prompts, fixtures, or
+`build/<name>/evals/` holds the eval cases of each skill: the prompts and the
+checklist that a pass needs. Some skills also have grader prompts, fixtures, or
 checker and test scripts; the scripts need [uv](https://docs.astral.sh/uv/), and some
 also need Node.js. Run a script from its `evals/` folder:
 

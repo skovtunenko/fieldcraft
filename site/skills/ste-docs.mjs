@@ -4,8 +4,8 @@ const before = "Create the new password in the secret manager and point the app 
 
 export default (skill) => ({
   start: "auto",
-  say: "when you ask for such a document",
-  does: "Writes design docs, RFCs, ADRs, and specs in ASD-STE100 Simplified Technical English: short sentences, each term defined before its use, each logical link written as a word. Chat replies keep their usual style.",
+  say: "when the agent writes or edits such a document",
+  does: "Writes design docs, RFCs, ADRs, and specs in ASD-STE100 Simplified Technical English: short sentences, each term defined at or before its first use, each logical link written as a word. Chat replies keep their usual style.",
   // the number is the word count of the Before text below
   without: `A document has a sentence of ${before.split(/\s+/).length} words, terms that appear before their definition, arrows in place of “because”, and defaults that the source never gave.`,
   rules: [
@@ -15,7 +15,7 @@ export default (skill) => ({
   ],
   exhibit: rewrite({
     before,
-    after: "During this procedure, the database accepts two passwords for one user.",
+    after: "The database accepts two passwords for one user during this procedure. Because of this, you revoke the old password only in the last step.",
     steps: [
       "Create the new password in the secret manager.",
       "Point the app config at the new secret version.",

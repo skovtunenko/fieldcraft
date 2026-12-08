@@ -16,7 +16,7 @@ export default (skill) => {
     ],
     exhibit: rewrite({
       before: "Ten integrations. One click. Everything about our billing changed. Your invoice didn't. Migration runs in the background and finishes within 24 hours.",
-      after: "Ten integrations, one click. Our billing changed; your invoice did not. Migration runs in the background and finishes within 24 hours.",
+      after: "Ten integrations, one click. Our billing changed, but your invoice did not. Migration runs in the background and finishes within 24 hours.",
       extra: `<div class="forms"><div class="forms-title">${forms.length} named forms that it scans for, from <code>SKILL.md</code>. The example above is a setup-reversal.</div>${chips}</div>`,
       note: "The input is a case of the skill's eval set.",
     }),

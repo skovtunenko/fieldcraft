@@ -5,10 +5,10 @@ export const repo = "skovtunenko/fieldcraft";
 
 export const groups = [
   {title: "Replies and documents", skills: ["reply-contract", "blunt-tone", "ste-docs"]},
-  {title: "Contract before code", skills: ["go-contract-mode", "python-contract-mode"]},
+  {title: "Contract before implementation", skills: ["go-contract-mode", "python-contract-mode"]},
   {title: "How a session runs", skills: ["orchestrator", "ambition-lens"]},
   {title: "Python and task tooling", skills: ["uv-only", "mise-it"]},
-  {title: "Decisions with evidence", skills: ["auditing-skill-best-practices", "interview-helper-builder"]},
+  {title: "Skill audits and interviews", skills: ["auditing-skill-best-practices", "interview-helper-builder"]},
 ];
 
 // How a skill starts. `name` skills have disable-model-invocation in their frontmatter; build.mjs checks it.

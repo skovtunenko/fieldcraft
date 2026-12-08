@@ -148,6 +148,7 @@ const slots = {
   style, sections, nav, chips, filters, repo,
   script: read(join(SITE, "site.js")),
   count: String(listed.length),
+  last: String(groups.length + 1),
   Count: count[0].toUpperCase() + count.slice(1),
 };
 const page = read(join(SITE, "page.html")).replace(/\{\{(\w+)\}\}/g, (_, slot) => slots[slot] ?? fail(`page.html has an unknown slot {{${slot}}}`));
