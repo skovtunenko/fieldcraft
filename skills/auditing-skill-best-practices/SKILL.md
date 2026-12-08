@@ -1,10 +1,9 @@
 ---
 name: auditing-skill-best-practices
-description: Audits one agent skill against two bundled Anthropic rule catalogues. Decides every rule as pass, fail, or n/a with evidence and proposed fixes. A script checks mechanical rules; the model judges the rest and writes one findings JSON. Scripts render a full Markdown report and optional offline HTML review page; chat contains counts and artifact links only. Review exports apply accepted fixes and stop; a new audit needs a separate user request. Read-only audit. Use when reviewing a SKILL.md before release, checking a skill against Anthropic's guidance, or checking catalogue drift from the live article.
+description: Audits one skill against two catalogues of Anthropic's rules and writes a findings report. Use when the user says "use auditing skill best practices".
 argument-hint: "[skill-path] [page] | refresh"
-disable-model-invocation: true
 metadata:
-  version: "2026.11.27.2"
+  version: "2026.12.08.1"
 ---
 
 # Auditing Skill Best Practices

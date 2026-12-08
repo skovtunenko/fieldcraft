@@ -1,9 +1,8 @@
 ---
 name: interview-helper-builder
-description: Build a reusable, candidate-specific interview helper as one self-contained local HTML file. Use when the user provides a role description, candidate CV/resume, prior interview feedback, hiring context, or connected Calendar/Slack/Drive context and wants a structured live interview page with adaptive questions, graded positive-signal and follow-up ratings, negative-signal marks, collapsible sections, LocalStorage autosave, pacing, scoring, sourced candidate background, optional interpretations, and a final handoff prompt. Walks the interviewer through candidate, prepared-question, requirements-match, and structure checkpoints before generating the HTML.
+description: Builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback. Use when the user says "use interview helper builder".
 metadata:
-  version: "2026.11.27.1"
-disable-model-invocation: true
+  version: "2026.12.08.1"
 ---
 
 # Interview Helper Builder

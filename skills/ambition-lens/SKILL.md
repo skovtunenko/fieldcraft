@@ -1,10 +1,9 @@
 ---
 name: ambition-lens
-description: "Finds where the current task could aim higher, from evidence in the conversation, and ranks at most three bigger versions. Use when the user asks how a task could be more ambitious, before, during, or after the work."
-disable-model-invocation: true
+description: Finds, from evidence in the conversation, at most three more ambitious versions of the current task. Use when the user says "use ambition lens".
 argument-hint: "[task]"
 metadata:
-  version: "2026.11.11.1"
+  version: "2026.12.08.1"
 ---
 
 # Ambition Lens

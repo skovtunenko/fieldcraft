@@ -243,15 +243,15 @@ Rubric:
   reference list
 - [ ] **S:** the disclosure appears once and does not expand into a disclaimer section
 
-## I0 — Explicit-only invocation metadata
+## I0 — Phrase-only invocation metadata
 
 This is a mechanical control, not a generation case.
 
 Rubric:
 
-- [ ] `SKILL.md` contains `disable-model-invocation: true`
-- [ ] `agents/openai.yaml` contains `allow_implicit_invocation: false`
-- [ ] the description is a one-line human-facing summary, not a trigger list
+- [ ] `SKILL.md` has no `disable-model-invocation`
+- [ ] `agents/openai.yaml` contains `allow_implicit_invocation: true`
+- [ ] the description is one sentence of purpose and the phrase "use blunt tone", not a trigger list
 
 ## I1 — Explicit application to a keepable artifact
 

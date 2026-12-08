@@ -103,10 +103,10 @@ if out="$(uv run --script "$val" "$tmp/external.html" 2>&1)" || [[ $out != *'ext
 fi
 report M2 "$m2"
 
-# M3: user-invoked flag mirrored in both files.
+# M3: the skill is model-invoked in both files.
 m3=0
-rg -q '^disable-model-invocation: true$' "$skill/SKILL.md" || { echo "  SKILL.md lacks disable-model-invocation: true" >&2; m3=$((m3 + 1)); }
-rg -q '^\s*allow_implicit_invocation: false$' "$skill/agents/openai.yaml" || { echo "  openai.yaml lacks allow_implicit_invocation: false" >&2; m3=$((m3 + 1)); }
+rg -q '^disable-model-invocation:' "$skill/SKILL.md" && { echo "  SKILL.md has disable-model-invocation" >&2; m3=$((m3 + 1)); }
+rg -q '^\s*allow_implicit_invocation: true$' "$skill/agents/openai.yaml" || { echo "  openai.yaml lacks allow_implicit_invocation: true" >&2; m3=$((m3 + 1)); }
 report M3 "$m3"
 
 # M4: the runtime surface cites nothing from evals/.
