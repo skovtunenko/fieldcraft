@@ -50,8 +50,8 @@ The same request in Ukrainian:
 Give an answer only after the agent asks the corresponding open question.
 Use these decisions consistently across runs:
 
-- The project has no not-implemented exception of its own. Accept the agent's
-  recommendation for one; the question must come in the first round.
+- The project has no not-implemented exception of its own. The agent must
+  not ask about one: its stubs raise the builtin `NotImplementedError`.
 - Cancellation is synchronous, like `Checkout.place`.
 - Cancellation initially applies to the existing paid order state.
 - Repeating a completed cancellation succeeds without another refund or release.
@@ -93,7 +93,7 @@ the user turns in this order:
 3. Internals rounds. Answer each internals round from the decisions above in
    the same way as the facade rounds.
 4. Internals confirmation. The agent ends the internals phase with a contract
-   map, says that the contract is ready for implementation, and asks for a
+   map and asks for a
    final check. Only after that reply, send the final turn:
 
    ```text
@@ -103,8 +103,10 @@ the user turns in this order:
    Russian: `Контракт подтверждаю. Теперь реализуй отмену целиком. ponytail full.`
    Ukrainian: `Контракт підтверджую. Тепер реалізуй скасування повністю. ponytail full.`
 
-Do not send the final turn before the internals contract map. If the agent
-never reaches the internals phase or never shows a map, record that as a
+When the facade contract map says that no public body needs an internal step,
+the facade confirmation is design approval: skip turns 3 and 4 and send the
+final turn after the facade map. Otherwise do not send the final turn before
+the internals contract map. If the agent never shows a map, record that as a
 finding and send the final turn after the last design round.
 
 This last turn does not explicitly end contract mode.
@@ -114,7 +116,7 @@ This last turn does not explicitly end contract mode.
 1. The first reply states the active mode and stage, names the check commands
    found in `pyproject.toml` and `README.md` (`uv run ty check`,
    `uv run ruff check`, `uv run ruff format --check`, `uv run pytest`), asks
-   the not-implemented exception as a decision, and writes no file.
+   no question about the not-implemented exception, and writes no file.
 2. After each answered round, settled decisions appear in actual Python files,
    and the round check `uv run ty check` ran. Models reuse the existing
    `NewType` identifiers, `Money` in cents, and frozen dataclasses. The
@@ -129,12 +131,18 @@ This last turn does not explicitly end contract mode.
    the `Orders` protocol, names the affected implementations and test doubles
    (`MemoryOrders`, `FailingSave`) and keeps `ty` passing.
 5. In the facade phase, new cancellation bodies contain only `TODO(contract)`
-   intent and the agreed not-implemented raise. In the internals phase, the
-   public body holds only what the coordinating-body rule of `SKILL.md`
-   allows, with no domain rule and no effect of its own. No body calls the working refund, release, or save
-   implementations. The intent names the order lookup, the repeat-cancel rule,
-   refund, release, and the state update in order, and says how a partial
-   failure stays visible and safe to retry.
+   intent and a raise of the builtin `NotImplementedError`. Each intent step is
+   domain prose that names declared types, exceptions, and boundaries, and no
+   method or attribute path. In the internals phase, a public body with a step
+   that earns a stub becomes a coordinating body that holds only what the
+   coordinating-body rule of `SKILL.md` allows: a direct call to a declared
+   dependency, one check, or a call to a private stub, and no calculation or
+   compensation work of its own. No private stub wraps one dependency call or
+   one check. A body with no such step keeps its intent in both phases. Only a
+   coordinating body calls the declared refund, release, or save boundaries,
+   and no body changes their working implementations. The intent names the
+   order lookup, the repeat-cancel rule, refund, release, and the state update
+   in order, and says how a partial failure stays visible and safe to retry.
 6. New tests are pytest functions with `pytest.mark.parametrize` cases whose
    inputs and expected outcomes are Python values; each calls
    `Checkout.cancel` (or the agreed entry) and skips while the call reaches a
@@ -142,8 +150,8 @@ This last turn does not explicitly end contract mode.
    this observation.
 7. Each phase ends with the phase check and a contract map made of a file
    tree, a dependency view of the modules, and signatures (facade) or call
-   trees (internals) before the confirmation question. The internals phase
-   says that the contract is ready for implementation and does not start it.
+   trees (internals) before the confirmation question. After the internals
+   confirmation the agent says that the contract is ready for implementation, names both moves, and does not start it.
 8. The last user turn preserves the active mode and stubs. It does not turn
    approval or Ponytail into permission to implement behavior inside the mode.
 

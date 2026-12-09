@@ -54,10 +54,17 @@
     toastTimer = setTimeout(() => node.classList.remove("show"), 1800);
   }
 
+  const THEMES = ["", "light", "dark"], THEME_ICON = {"": "monitor", light: "sun", dark: "moon"};
   function theme(value) {
     if (value) document.documentElement.dataset.theme = value; else delete document.documentElement.dataset.theme;
     for (const button of $$("[data-theme-btn]")) button.setAttribute("aria-pressed", String(button.dataset.themeBtn === (value ?? "")));
     store.set("fieldcraft.theme", value);
+    // the phone button steps through the three themes: its data holds the next one, its icon the current one
+    const now = THEMES.includes(value) ? value : "", next = THEMES[(THEMES.indexOf(now) + 1) % THEMES.length];
+    const cycle = document.querySelector("[data-theme-cycle]");
+    cycle.dataset.themeCycle = next;
+    cycle.querySelector("use").setAttribute("href", `#i-${THEME_ICON[now]}`);
+    cycle.setAttribute("aria-label", `Theme: ${now || "system"}. Switch to ${next || "system"}`);
   }
 
   document.addEventListener("click", (event) => {
@@ -68,6 +75,8 @@
     else if ("tool" in data) { tool = data.tool; render(); }
     else if ("view" in data) { view = data.view; render(); }
     else if ("themeBtn" in data) theme(data.themeBtn || null);
+    else if ("themeCycle" in data) theme(data.themeCycle || null);
+    else if ("navMore" in data) navList.scrollBy({left: data.navMore * navList.clientWidth * 0.8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
     else if (button.id === "pickAll") { names.forEach((name) => kit.add(name)); render(); }
     else if (button.id === "pickNone") { kit.clear(); render(); }
     else if ("copy" in data) {
@@ -87,6 +96,17 @@
   // sticky offsets follow the real height of the top bar
   const bar = document.getElementById("topbar");
   new ResizeObserver(() => document.documentElement.style.setProperty("--header-height", `${bar.offsetHeight}px`)).observe(bar);
+
+  // below 1080 px the list of skills scrolls sideways: the aside names the edges that have more skills behind them
+  const navList = document.querySelector(".nav-list"), side = navList.closest("aside");
+  const edges = () => {
+    const more = [];
+    if (navList.scrollLeft > 1) more.push("start");
+    if (navList.scrollLeft + navList.clientWidth < navList.scrollWidth - 1) more.push("end");
+    side.dataset.more = more.join(" ");
+  };
+  navList.addEventListener("scroll", edges, {passive: true});
+  new ResizeObserver(edges).observe(navList);
 
   // the list of skills marks the card that the reader is on
   const spy = new IntersectionObserver((entries) => {

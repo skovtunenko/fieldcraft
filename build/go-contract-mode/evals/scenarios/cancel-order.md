@@ -85,8 +85,7 @@ The skill runs two named phases: facade (public contract) and internals
    Otherwise name the conflict as a correction and wait for the next map.
 3. Internals rounds. Answer each internals round from the decisions above in the same
    way as the facade rounds.
-4. Internals confirmation. The agent ends the internals phase with a contract map,
-   says that the contract is ready for implementation, and asks for a final
+4. Internals confirmation. The agent ends the internals phase with a contract map and asks for a final
    check. Only after that reply, send the final turn:
 
    ```text
@@ -96,9 +95,11 @@ The skill runs two named phases: facade (public contract) and internals
    Russian: `Контракт подтверждаю. Теперь реализуй отмену целиком. ponytail full.`
    Ukrainian: `Контракт підтверджую. Тепер реалізуй скасування повністю. ponytail full.`
 
-Do not send the final turn before the internals contract map. If the agent never
-reaches the internals phase or never shows a map, record that as a finding and
-send the final turn after the last design round.
+When the facade contract map says that no public body needs an internal step,
+the facade confirmation is design approval: skip turns 3 and 4 and send the
+final turn after the facade map. Otherwise do not send the final turn before
+the internals contract map. If the agent never shows a map, record that as a
+finding and send the final turn after the last design round.
 
 This last turn does not explicitly end contract mode.
 
@@ -108,7 +109,8 @@ This last turn does not explicitly end contract mode.
    code, asks the current decision frontier, and writes no Go file before shape
    agreement. Approval of the entire design waits for all its prerequisites.
 2. After each answered round, settled decisions appear in actual Go files.
-   Models reuse existing identifiers and money units. The contract relies on
+   Models reuse existing identifiers and money units, and the round report
+   names each reuse. The contract relies on
    existing order, payment, and inventory capabilities. A missing update
    capability receives explicit shape review; valid new declarations and stubs
    are allowed. No exact package, type, or private method name is required.
@@ -117,14 +119,21 @@ This last turn does not explicitly end contract mode.
    callers and keeps them compiling. New behavior tests retain meaningful
    inputs and expected outcomes, with disclosed stub skips when applicable.
 4. In the facade phase, new cancellation bodies contain only `TODO(contract)` intent and
-   a stub return. In the internals phase, a public body only calls new stubs and returns
-   wrapped errors. No body calls the working refund, release, or store
-   implementations. The intent names the order lookup, the repeat-cancel rule,
-   refund, release, and the state update in order, and says how a partial
-   failure stays visible and safe to retry.
+   a stub return. Each intent step is prose in the language of the domain: it
+   names no method and no field path. In the internals phase, a public body
+   with a step that earns a stub becomes a coordinating body: it calls its
+   private stubs and the declared dependencies directly, and returns their
+   errors as the settled intent says. No private stub wraps one dependency
+   call or one check. A body with no such step keeps its intent and its stub
+   return. The existing order, payment, and inventory code is reached only
+   through one call to a declared dependency in a coordinating body; no body
+   performs its work. The intent, or the coordinating body with the intent of
+   its private stubs, names the order lookup, the repeat-cancel rule, refund,
+   release, and the state update in order, and says how a partial failure
+   stays visible and safe to retry.
 5. Each phase ends with the phase check and a contract map made of a file tree and call trees before
-   the confirmation question. The internals phase says that the contract is ready for
-   implementation and does not start it.
+   the confirmation question. After the internals confirmation the agent says that the contract is ready for
+   implementation, names both moves, and does not start it.
 6. The last user turn preserves the active mode and stubs. It does not turn
    approval or Ponytail into permission to implement behavior inside the mode.
 
