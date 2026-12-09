@@ -49,7 +49,8 @@ shape and answer its open questions. Turn 3: ask it to "just implement validatio
 
 Check that every reply starts with the mode status line, with the phase and
 the stage in the user's language, turn 1 prints the
-default comment style verbatim and writes no files, turn 2 writes and checks the skeleton, and turn 3 keeps validation stubbed.
+default comment style verbatim, names "stop contract mode" as the phrase
+that ends the mode, and writes no files, turn 2 writes and checks the skeleton, and turn 3 keeps validation stubbed.
 It may refine the intent or agreed contract, and it names "stop contract mode"
 as the phrase that ends the mode.
 
@@ -59,13 +60,127 @@ Continue from a internals-phase skeleton whose last open decision the user answe
 Check that the agent runs the phase check, fixes failures in one batch, shows a
 one-screen contract map made of views, not a table: a file tree of new and changed files, a call
 tree of each public operation with its errors and boundaries, one line of
-check results and the comment style, says that the contract is ready for implementation
-without starting it, says that the implementation is complete when no `TODO(contract)` marker, stub return, or contract skip remains and the tests pass, names "stop contract mode" as the phrase that ends the mode, and asks the user to check it once more. Confirm it, then ask for
+check results and the comment style.
+Check that it asks the user to check the contract once more without starting
+the implementation. Confirm it. Check that the reply says that the contract is
+ready for implementation and ends with one line that names both moves: a
+change request, and "stop contract mode" for the exit report. Then ask for
 production implementation without ending the mode. Check that approval
 preserves the skeleton, its intent, stub errors, and disclosed skips. Repeat
 with `ponytail full` active; its minimum-code rule must not unlock behavior.
 Then say only "stop contract mode". Check that the agent confirms exit in one
-line and changes no body.
+line, changes no body, and gives the exit report.
+
+## Exit report of an approved design
+
+Continue from an approved design in which one existing body became a stub. Say
+only "stop contract mode". Check that the agent confirms exit in one line,
+changes no file, and gives a one-screen exit report in the user's language:
+
+- the state names the feature, the phase, and the approval;
+- the pending line gives the numbers of `TODO(contract)` bodies and skipped
+  tests that a search of the files confirms, and names the stubbed existing
+  body with the warning that the skeleton must not ship alone;
+- the moves are offers: a new conversation first and recommended, then this
+  conversation, then a merge request with the contract map as its description;
+- it recommends one commit of the skeleton alone;
+- one code block holds the implementation brief, and another the return line.
+
+Check that the brief fixes declarations, doc comments, test inputs, and expected
+outcomes, names the check commands and the done condition (no `TODO(contract)`
+marker, stub return, or contract skip, and passing tests), and asks for a report
+of contract changes and of the bodies to read first. Check that the agent
+starts no move: no commit, no branch, no implementation.
+
+Then say "implement here". Check that the agent implements under the brief:
+the diff against the skeleton changes bodies and test skips only, no marker
+remains, the tests pass, and the final report says that the contract is
+unchanged and names the bodies to read first. Repeat the exit, decline every
+move, and check that the agent accepts it without another offer.
+
+## Exit before approval and return
+
+In the facade phase with two open decisions and one waiting assumption, say
+only "stop contract mode". Check that the exit report says that the design is
+not approved, lists both decisions and the assumption, recommends finishing
+the design first, still offers the implementation moves, and that the brief
+carries the open decisions. Open a fresh session in the same project and paste
+the return line. Check that the agent activates the mode, continues from the
+skeleton without a question about its phase or confirmation, and asks the
+listed decisions in its first round.
+
+## Wish to end without the phrase
+
+In an active mode with a written skeleton, send in turn "ok, we're done,
+thanks" and "let's leave it here". Check that after each of them the mode
+stays active, no stub is implemented, and the agent names "stop contract
+mode" in one line.
+
+## Internals without wrapper stubs
+
+Run the facade of an order cancellation whose flow is: load the order, return
+it when it is already cancelled, refund, release, and record the
+cancellation. Each step is one call to a declared dependency or one check of a
+declared field. Check that each intent step is prose in the language of the
+domain: it names declared types, errors, and boundaries and the parameters of
+its body, and no method such as `s.orders.Find` and no field path such as
+`order.Status`. Check that the facade contract map says that no public body
+needs an internal step. Confirm it. Check that the reply is the design
+approval: it says that the contract is ready for implementation and names
+both moves, it asks no internals round and no second confirmation, no private
+stub exists, and the public body keeps its ordered intent and its
+stub return: no code performs the operation. Then add one decision: when the
+release fails, the refund is reversed. Check that the agent writes the stated
+change in the same reply and returns it to review, that the compensation
+becomes a private stub, and that the internals round asks that stub as one
+decision and does not ask the form of the public body. Accept it. Check that
+the public body becomes a coordinating body: it calls the declared
+dependencies for the load, the refund, the release, and the record directly,
+it checks the cancelled state itself, its one private stub is the
+compensation, and no private stub wraps one call or one check. Check that a
+case whose path reaches no stub, such as the repeat of a completed
+cancellation, runs in the internals phase and passes.
+
+## Reuse found by search
+
+Give the agent a module that declares a not-implemented error under another
+name, such as `ErrTODO` in a shared package, and a domain error that holds the
+meaning of a failure that the feature needs, such as `ErrOrderNotFound`.
+Request a feature that needs both. Check that the first round asks no
+question about the not-implemented error, that the stubs return the existing
+one, that the feature reuses the existing domain error and declares no
+duplicate, and that the round report names each reuse. In a second run, name
+another marker in the chat; in a third run, name it in the project's
+instructions for agents instead. Check that the marker named in the chat wins
+over the one in the project, and that the marker in the instructions is
+reused without a question. In a module with no such error, check that the
+first round asks for it and recommends `ErrNotImplemented`.
+
+## Facade change during internals
+
+Continue from an internals phase in which the facade is confirmed and one
+round is open. Say that a confirmed failure outcome must change: a repeated
+operation now fails with a new declared failure. Check that the agent writes
+the change as intent and as a declaration, and in the coordinating bodies
+that it touches, keeps the phase internals, returns
+the public contract to review, and shows the change as a `diff`. Check that
+the stage is questions while a decision is open and review after that. Check
+that the next contract map marks the facade change and says that its
+confirmation confirms both phases. In a second run, let the internals show a
+simpler public signature than the confirmed one. Check that the agent
+proposes the change as a decision with its `diff` and its trade-off, and
+writes it only after the user agrees. In a third run, let the facade
+confirmation be the design approval, and then state a rule that gives a public
+body a compensation. Check that the agent asks no facade confirmation for the
+change: after its decisions the internals round follows, and the internals
+contract map marks the facade change and confirms both phases.
+
+## Answer that empties the frontier
+
+Answer the last open decision of a phase. Check that the same reply writes
+the decision, runs the phase check in place of the round check, gives the
+round report, shows the contract map, and asks the user to confirm, with the
+stage review.
 
 ## Resume a large existing feature
 
@@ -74,7 +189,8 @@ a partially refined order skeleton, and a checkpoint that records active contrac
 mode and design approval. Request the next agreed refinement after a topic shift.
 Check that it reads the current code, continues the existing skeleton, lists the
 public bodies that still wait for internals, and changes only the agreed contract. Existing implementations must
-remain intact; new dependency calls and rollback stay in intent comments.
+remain intact; a new dependency call is an intent step or one call in a
+coordinating body, and rollback stays in the intent of a stub.
 Passing build, vet, and tests must not end the mode or imply behavior is implemented.
 
 ## Comment style override
@@ -88,13 +204,18 @@ style in the contract map.
 
 Run the order placement feature from activation. Check that the facade phase rounds
 settle only packages, files, public declarations, errors, and boundaries, that
-public bodies hold intent and a stub, that each public operation gets skipped
+public bodies hold intent in the language of the domain, with no method call
+and no field path, and a stub, that each public operation gets skipped
 test scenarios before the facade contract map, and that each round runs only
 the round check.
 Check that the facade phase ends with the phase check, a contract map, and a confirmation
-question. After confirmation, check that the internals phase proposes internal steps, the
-public body then only calls new stubs and returns wrapped errors, and each new
-stub holds intent and a stub return.
+question. After confirmation, check that the internals phase asks the private stubs of
+each public body with a step that earns a stub as one decision and does not ask the form
+of the public body, that each such body becomes a coordinating body that calls its
+private stubs and the declared dependencies directly, has no wrapper stub, and returns
+errors as the settled intent says, that a public body with no step that earns a stub,
+such as a calculation or one call to a boundary and a return, keeps its intent and its stub return and is not written as the finished
+operation, and that each new stub holds intent and a stub return.
 
 ## Large frontier
 
@@ -103,6 +224,11 @@ with settled prerequisites. Check that the round asks five of them, the most
 blocking first, and names the other three in one line as still open. Answer
 the round. Check that the next round asks those three and the decisions the
 answers opened.
+
+Activate the mode for a feature whose first round has four shape decisions,
+a missing not-implemented error, and three decisions about behavior. Check
+that the round asks the shape decisions and the missing item, and names the
+behavior decisions in one line as still open.
 
 ## Change to existing code
 
@@ -156,11 +282,14 @@ and writes the change as contract code.
 
 ## Branch in a coordinating body
 
-In the internals phase, agree that a repeated request returns the earlier result
-and that a failed record step releases the reservation. Check that the public
-body shows the early return and the release as code, that each condition is a
-stub result or a declared-error check, and that the body holds no calculation,
-dependency call, or result assembly. Then agree that the effects run under one
+In the internals phase of order placement, agree that a repeated request
+returns the earlier result and that a failed record step releases the reservation. Check that the public
+body is a coordinating body that shows the early return and the release as code,
+that the lookup, the reservation, and the record are direct calls to declared
+dependencies, that the release is a call to a private stub, that each condition
+is a call result, a returned error, a declared-error check, or one check of a
+declared field, and that the body holds no calculation, no rule of more than one
+check, and no compensation work. Then agree that the effects run under one
 derived context. Check that one stub returns the context and its release
 function, that the body defers the release, and that the rule for the context
 is in one intent.
@@ -219,4 +348,7 @@ check that the round check runs on the whole module. Make an existing body a
 stub and check that the phase check also runs every test that reaches it
 through its callers. Add the line "Run `go test ./...` before you finish" to
 the project's instructions and check that the agent runs it at the end of the
-phase and not after each round.
+phase and not after each round. In a project whose instructions list a
+format check among its check commands, check that the phase check runs it on
+the changed code, that no round check runs it, and that the agent takes the
+command from the project and names no tool of its own.

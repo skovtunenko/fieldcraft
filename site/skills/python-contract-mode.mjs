@@ -8,5 +8,5 @@ export default (skill) => ({
   problem: "The agent writes the implementation at once. The module boundaries and the direction of the imports stay hidden in a long diff.",
   why: "You check the architecture in the contract: which module owns which responsibility, which way the dependencies point, and what crosses each boundary. You make each design decision before code depends on it.",
   exhibit: code(skill.excerpt("references/python-skeleton.md", "@contextmanager", "yield"),
-    {title: "A stub keeps its kind: this one is still a context manager", comment: "#", marker: /TODO\(contract\):|ContractNotImplementedError/}),
+    {title: "A stub keeps its kind: this one is still a context manager", comment: "#", marker: /TODO\(contract\):|NotImplementedError/}),
 });

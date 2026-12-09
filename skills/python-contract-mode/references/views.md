@@ -29,14 +29,16 @@ shop.__main__   → shop.http, shop.checkout, shop.sqlstore
 shop.orders     → (nothing in the project)
 ```
 
-A **call tree** shows which steps an operation calls, in order. Put the exception or the boundary next to the step that uses it:
+A **call tree** shows which steps an operation calls, in order. A step is a call to a boundary, a check, or a private stub; mark a private stub with `*`. Put the exception or the boundary next to the step that uses it:
 
 ```text
 Checkout.cancel(order_id) -> None
-  _load_order         → OrderNotFoundError
-  _check_cancellable  → NotCancellableError
-  _compensate         → Payments.refund, Inventory.release
-  _mark_cancelled
+  Orders.find           → OrderNotFoundError
+  order shipped?        → NotCancellableError
+  Payments.refund
+  Inventory.release
+  * _undo_refund        → Payments.charge   # compensation
+  Orders.mark_cancelled
 ```
 
 **Pseudocode** shows the logic of one body, in domain terms:
@@ -74,11 +76,11 @@ A **diff** shows a change to a shape that already exists. Use the diff of the vi
 
 ```diff
  Checkout.cancel(order_id) -> None
-   _load_order
-+  _check_cancellable  → NotCancellableError
-   _compensate
--  _mark_cancelled
-+  _mark_cancelled     → OrderConflictError
+   Orders.find
++  order shipped?          → NotCancellableError
+   Payments.refund
+-  Orders.mark_cancelled
++  Orders.mark_cancelled   → OrderConflictError
 ```
 
 ```diff
@@ -116,4 +118,4 @@ Not run: the test command on the whole project.
 Comments: ASD-STE100, given-new flow.
 ```
 
-Internals phase: the same map, with the steps under each operation as in the call tree above.
+Internals phase: the same map, with the steps under each operation as in the call tree above. An operation whose body kept its intent keeps the facade view. When the confirmation of the map confirms both phases, add the line `Confirms: facade and internals.`

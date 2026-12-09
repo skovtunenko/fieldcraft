@@ -39,9 +39,9 @@ Declare an interface in the package that consumes it, next to the code that call
 ```go
 // Inventory supplies stock reservation for ordering.
 type Inventory interface {
-    // Reserve reserves the requested product units.
-    // It returns ErrOutOfStock when stock is insufficient.
-    Reserve(ctx context.Context, items []Item) error
+	// Reserve reserves the requested product units.
+	// It returns ErrOutOfStock when stock is insufficient.
+	Reserve(ctx context.Context, items []Item) error
 }
 ```
 
