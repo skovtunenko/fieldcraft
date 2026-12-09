@@ -20,14 +20,16 @@ shop/
     └── + 0007_cancel.sql        # orders.cancelled_at
 ```
 
-A **call tree** shows which steps an operation calls, in order. Put the error or the boundary next to the step that uses it:
+A **call tree** shows which steps an operation calls, in order. A step is a call to a boundary, a check, or a private stub; mark a private stub with `*`. Put the error or the boundary next to the step that uses it:
 
 ```text
 Checkout.Cancel(ctx, OrderID) error
-  loadOrder          → ErrOrderNotFound
-  checkCancellable   → ErrNotCancellable
-  compensate         → Payments.Refund, Inventory.Release
-  markCancelled
+  Orders.Find          → ErrOrderNotFound
+  order shipped?       → ErrNotCancellable
+  Payments.Refund
+  Inventory.Release
+  * undoRefund         → Payments.Charge   # compensation
+  Orders.MarkCancelled
 ```
 
 **Pseudocode** shows the logic of one body, in domain terms:
@@ -65,11 +67,11 @@ A **diff** shows a change to a shape that already exists. Use the diff of the vi
 
 ```diff
  Checkout.Cancel(ctx, OrderID) error
-   loadOrder
-+  checkCancellable   → ErrNotCancellable
-   compensate
--  markCancelled
-+  markCancelled      → ErrConflict
+   Orders.Find
++  order shipped?         → ErrNotCancellable
+   Payments.Refund
+-  Orders.MarkCancelled
++  Orders.MarkCancelled   → ErrConflict
 ```
 
 ```diff
@@ -104,4 +106,4 @@ Not run: `go test ./...` on the whole module.
 Comments: ASD-STE100, given-new flow.
 ```
 
-Internals phase: the same map, with the steps under each operation as in the call tree above.
+Internals phase: the same map, with the steps under each operation as in the call tree above. An operation whose body kept its intent keeps the facade view. When the confirmation of the map confirms both phases, add the line `Confirms: facade and internals.`

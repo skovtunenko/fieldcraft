@@ -5,7 +5,7 @@ Contents:
 - [Choose the not-implemented exception](#choose-the-not-implemented-exception)
 - [Write a stub](#write-a-stub)
 - [Facade: write the intent in the public body](#facade-write-the-intent-in-the-public-body)
-- [Internals: connect the public body to internal stubs](#internals-connect-the-public-body-to-internal-stubs)
+- [Internals: write the flow as code](#internals-write-the-flow-as-code)
 - [Lint findings on a skeleton](#lint-findings-on-a-skeleton)
 - [Composition root and other resources](#composition-root-and-other-resources)
 - [Write test scenarios](#write-test-scenarios)
@@ -16,16 +16,11 @@ Use these patterns when writing bodies and tests. Adapt names and types to the p
 
 Every stub raises. A stub never returns a placeholder value, because a caller or a test would take the placeholder for a result.
 
-1. Reuse the project's own not-implemented exception when one exists. Check how callers catch it and how tests recognize it.
-2. Otherwise propose a subclass of the builtin in the project's or the feature's errors module, and create it only after consent. The builtin alone is no marker: abstract methods and generated base classes, such as a gRPC servicer, raise the builtin `NotImplementedError` for a different contract, so a test that skips on the builtin skips where it must fail.
-3. If the user declines a new class, raise the builtin with a message that starts with `contract:` and names the stub, and match that prefix.
+1. Raise the builtin `NotImplementedError`, without a message and without parentheses; the traceback names the stub. It is the standard Python marker of a body that is not implemented yet: the language documents it for that use, and linters and type checkers treat a body that only raises it as a stub. Declare no subclass of it.
+2. When the project has its own not-implemented exception, reuse it: search the project before you write the first stub, and check how callers catch it and how tests recognize it.
+3. The user or the project's instructions for agents can name another marker; a marker named in the chat wins. When the marker changes, replace it in every stub of the contract and in the skip hook.
 
-```py
-class ContractNotImplementedError(NotImplementedError):
-    """The implementation of this contract stub is pending."""
-```
-
-Raise it without a message and without parentheses; the traceback names the stub. The subclass is still a `NotImplementedError`: code with `except NotImplementedError` or `pytest.raises(NotImplementedError)` catches it, so treat that code as a caller that catches broadly.
+The builtin also marks other contracts: an abstract method, and a generated base class such as a gRPC servicer. A test that reaches one of them skips like a test that reaches a stub. The reason of each skip names the body that raised, so read the reasons in the phase check: a reason that names a body without a `TODO(contract)` marker is a defect of the code or of the test, not a pending scenario. Code with `except NotImplementedError` or `pytest.raises(NotImplementedError)` catches a stub: treat that code as a caller that catches broadly.
 
 ## Write a stub
 
@@ -37,9 +32,9 @@ Raise it without a message and without parentheses; the traceback names the stub
 @contextmanager
 def reserved(inventory: Inventory, *, items: tuple[Item, ...]) -> Generator[ReservationId]:
     """Hold a reservation of items for the with-block."""
-    # TODO(contract): reserve items with inventory.reserve; release them with
-    # inventory.release when the block exits, also on error.
-    raise ContractNotImplementedError
+    # TODO(contract): reserve the items in the Inventory; release them when
+    # the block exits, also on error.
+    raise NotImplementedError
     yield  # type: ignore[unreachable, unused-ignore]  # keeps the context-manager kind
 ```
 
@@ -70,84 +65,74 @@ class OrderService:
                 with the StoreError as its context, and the stock stays reserved.
         """
         # TODO(contract): place the order in these steps:
-        #  1. Raise EmptyOrderError when request.items is empty or a quantity
-        #     is not positive.
-        #  2. Return the OrderId that request.key already placed, found with
-        #     self._store.find; a repeated request has no new effect.
-        #  3. Reserve request.items with self._inventory.reserve;
-        #     OutOfStockError propagates, and nothing is reserved.
-        #  4. Record the order with self._store.record under request.key.
-        #  5. When step 4 raises StoreError, release the reservation with
-        #     self._inventory.release, then raise the StoreError again. A
-        #     release failure propagates with the StoreError as its context,
-        #     and the stock stays reserved.
-        #  6. Return the recorded OrderId.
-        raise ContractNotImplementedError
+        #  1. Refuse a request without items, and a request with a quantity
+        #     that is not positive: EmptyOrderError.
+        #  2. A repeated request, which has the idempotency key of an order
+        #     in the OrderStore, returns the ID of that order and has no new
+        #     effect.
+        #  3. Reserve the items in the Inventory; OutOfStockError propagates,
+        #     and nothing is reserved.
+        #  4. Record the order in the OrderStore under the idempotency key.
+        #  5. When the record raises StoreError, release the reservation,
+        #     then raise the StoreError again. A release failure propagates
+        #     with the StoreError as its context, and the stock stays
+        #     reserved.
+        #  6. Return the ID of the recorded order.
+        raise NotImplementedError
 ```
 
-The `Raises:` section declares the failures; the intent says when each one occurs and what state remains.
+The `Raises:` section declares the failures; the intent says when each one occurs and what state remains. Each step says what happens in the words of the domain. It names only what the contract declares: the exceptions, and the boundaries `Inventory` and `OrderStore`. It names no method such as `self._store.find` and no attribute path such as `request.items`: the type checker checks no name in a comment, and the internals phase writes those calls as code.
 
-## Internals: connect the public body to internal stubs
+## Internals: write the flow as code
 
-The coordinating body replaces the intent in the same file. The constructor and the public docstring stay as in the facade.
+A public body with a step that earns a stub becomes a coordinating body: the type checker now checks the order of the steps and the types that pass between them. A step that is one call to a declared dependency or one check is code. A step that earns a stub becomes a private stub with its own intent: here step 1, a rule of two conditions over every item, and step 5, the compensation. An outcome that the code does not show stays as one comment line. The constructor and the public docstring stay as in the facade.
 
 ```py
 class OrderService:
     def place(self, request: PlaceRequest) -> OrderId:
         _validate(request)
-        # Early return: a repeated request returns the order that it already placed.
-        existing = self._placed(request)
+        existing = self._store.find(request.key)
         if existing is not None:
+            # A repeated request has no new effect.
             return existing
-        reservation = self._reserve(request)
+        # OutOfStockError propagates, and nothing is reserved.
+        reservation = self._inventory.reserve(request.items)
         try:
-            return self._record(request, reservation=reservation)
+            return self._store.record(request.key, reservation=reservation)
         except StoreError:
-            # The compensation is visible in the flow; its work stays in the stub.
             self._release(reservation)
             raise
 
-    def _placed(self, request: PlaceRequest) -> OrderId | None:
-        # TODO(contract): find request.key with self._store.find; return the
-        # OrderId that this key already placed, or None.
-        raise ContractNotImplementedError
-
-    def _reserve(self, request: PlaceRequest) -> ReservationId:
-        # TODO(contract): reserve request.items with self._inventory.reserve;
-        # OutOfStockError propagates, and nothing is reserved.
-        raise ContractNotImplementedError
-
-    def _record(self, request: PlaceRequest, *, reservation: ReservationId) -> OrderId:
-        # TODO(contract): record the order with self._store.record under
-        # request.key and return its OrderId; StoreError propagates, and no
-        # order exists.
-        raise ContractNotImplementedError
-
     def _release(self, reservation: ReservationId) -> None:
-        # TODO(contract): release reservation with self._inventory.release; a
-        # release failure propagates, and the stock stays reserved.
-        raise ContractNotImplementedError
+        # TODO(contract): release the reservation in the Inventory. A release
+        # failure propagates with the StoreError as its context, and the stock
+        # stays reserved.
+        raise NotImplementedError
 
 
 def _validate(request: PlaceRequest) -> None:
-    # TODO(contract): raise EmptyOrderError when request.items is empty or a
-    # quantity is not positive.
-    raise ContractNotImplementedError
+    # TODO(contract): refuse a request without items, and a request with a
+    # quantity that is not positive: EmptyOrderError.
+    raise NotImplementedError
 ```
 
-An exception raised in an `except` block carries the handled one as its context, so the compensation needs no code that joins two failures. A private stub needs no docstring; its intent states its behavior.
+`find`, `reserve`, and `record` get no private stub: each is one call, and a stub around it is a wrapper that adds a declaration and no decision. The body holds no calculation, no rule of more than one check, and no compensation work: each of these is a stub call.
+
+`place` stays pending: every path through it reaches a stub or returns what the boundaries gave. A public body with no step that earns a stub keeps its intent in the internals phase, such as an adapter that implements `OrderStore` for a database, or an operation that is one call to the `OrderStore` and a return: code for it would be the finished operation.
+
+An exception raised in an `except` block carries the handled one as its context, so the compensation needs no code that joins two failures. When the settled rule covers every failure of the step, the clause is `except Exception as failure:`, and the compensation stub can take `failure`. While the step in the `try` is a stub, that clause catches its not-implemented exception too, so the skip names the compensation stub. A private stub needs no docstring; its intent states its behavior.
 
 ## Lint findings on a skeleton
 
-A linter can report findings that exist only because a body is a stub, such as an unused parameter or a TODO comment. Suppress exactly the reported rules, and mark each suppression as a contract stub. In a new file where every body is a stub, use one file-level suppression, so that the reviewed declarations stay free of markers. In a file with working code, suppress on the line of the stub. Name the suppression in the round report, leave the project's lint configuration unchanged, and remove it with the stub.
+A linter can report findings that exist only because a body is a stub, such as a TODO comment. Suppress exactly the reported rules, and mark each suppression as a contract stub. In a new file where every body is a stub, use one file-level suppression, so that the reviewed declarations stay free of markers. In a file with working code, suppress on the line of the stub. Name the suppression in the round report, leave the project's lint configuration unchanged, and remove it with the stub.
 
-Avoid other findings by the form of the intent: put text on the `TODO(contract):` line, and write steps as prose, because a linter can report a step written as code as commented-out code. For example, Ruff with all rules selected reports `ARG001`, `FIX002`, and `TD003` on this stub. In a file with working code the suppressions are on its lines; in a new skeleton file, one `# ruff: noqa: ARG001, FIX002, TD003 (contract stubs)` line replaces them:
+Avoid other findings by the form of the intent: put text on the `TODO(contract):` line, and write steps as prose, because a linter can report a step written as code as commented-out code. For example, Ruff with all rules selected reports `FIX002` and `TD003` on this stub. It reports no unused parameter: Ruff takes a body that only raises the builtin `NotImplementedError` for a stub. In a file with working code the suppressions are on its lines; in a new skeleton file, one `# ruff: noqa: FIX002, TD003 (contract stubs)` line replaces them:
 
 ```py
-def price(sku: str) -> Money:  # noqa: ARG001 (contract stub)
+def price(sku: str) -> Money:
     """Return the current price of sku in minor currency units."""
-    # TODO(contract): read the price of sku from the price table.  # noqa: FIX002, TD003 (contract stub)
-    raise ContractNotImplementedError
+    # TODO(contract): read the current price of the SKU from the price table.  # noqa: FIX002, TD003 (contract stub)
+    raise NotImplementedError
 ```
 
 ## Composition root and other resources
@@ -234,7 +219,7 @@ def test_place(case: PlaceCase) -> None:
     assert inventory.reservations_made == case.want_reserved
 ```
 
-The test holds no skip code. A small `conftest.py` hook turns the not-implemented exception from a fixture or the test into a skip that names the stub. An exception group, such as one from `asyncio.TaskGroup`, is a skip only when it holds nothing but stubs: a failure beside a stub stays a failure. For a declined class, match the builtin and the `contract:` prefix instead.
+The test holds no skip code. A small `conftest.py` hook turns the not-implemented exception from a fixture or the test into a skip that names the stub. An exception group, such as one from `asyncio.TaskGroup`, is a skip only when it holds nothing but stubs: a failure beside a stub stays a failure. For a project's own not-implemented exception, match that class instead.
 
 ```py
 import unittest
@@ -243,11 +228,9 @@ from contextlib import contextmanager
 
 import pytest
 
-from orders.errors import ContractNotImplementedError
-
 
 def _raiser(
-    exc: ContractNotImplementedError | BaseExceptionGroup[ContractNotImplementedError],
+    exc: NotImplementedError | BaseExceptionGroup[NotImplementedError],
 ) -> str:
     """Name the function that raised exc, or the first exception in a group."""
     while isinstance(exc, BaseExceptionGroup):
@@ -263,11 +246,11 @@ def skip_if_stub() -> Generator[None]:
     """Turn a contract stub raised in the block into a skip that names the stub."""
     try:
         yield
-    except ContractNotImplementedError as exc:
+    except NotImplementedError as exc:
         # unittest.SkipTest is a skip under both pytest and unittest.
         raise unittest.SkipTest(f"contract stub: {_raiser(exc)}") from exc
     except BaseExceptionGroup as group:
-        stubs, others = group.split(ContractNotImplementedError)
+        stubs, others = group.split(NotImplementedError)
         if stubs is None or others is not None:
             raise  # a failure beside a stub stays a failure
         raise unittest.SkipTest(f"contract stub: {_raiser(stubs)}") from group
@@ -297,11 +280,12 @@ def pytest_runtest_teardown() -> Generator[None]:
 facade:    SKIPPED [5] .../_pytest/unittest.py:521: contract stub: OrderService.place
 internals: SKIPPED [5] .../_pytest/unittest.py:521: contract stub: _validate
 _validate implemented, cases unchanged:
-           SKIPPED [4] .../_pytest/unittest.py:521: contract stub: OrderService._placed
-           1 passed, 4 skipped in 0.01s
+           SKIPPED [1] .../_pytest/unittest.py:521: contract stub: OrderService._release
+           4 passed, 1 skipped in 0.01s
 ```
 
-- `pytest.raises(EmptyOrderError)` does not catch the stub's exception, so that case skips. A legitimate builtin `NotImplementedError` still fails.
+- `pytest.raises(EmptyOrderError)` does not catch the stub's exception, so that case skips. A builtin `NotImplementedError` of another contract, such as an abstract method, skips too, and its reason names a body that is no stub: treat that skip as a failure.
+- In the internals phase a case whose path reaches no stub runs, and it must pass: the coordinating body is real code.
 - The hook sees only an exception that reaches the test. When a caller catches exceptions broadly, a transport answers with its not-implemented response, or a coordinating body returns without reaching a stub (a loop over an empty stub result), give the case an explicit skip that names the pending bodies, and keep its real inputs and expected outcomes: `marks=pytest.mark.skip(reason="contract stub: OrderService.place")` in its `pytest.param`. In the internals phase, check each case again for this. An explicit skip also hides a failing assertion, so remove it together with the last stub that it names.
 - A scenario for a pending data change holds an explicit skip that names the pending file, and it loads the change by its target name, so that the case needs no other edit when the file gets that name.
 - A raising stub ends the test as a skip, so a later failure in that test stays hidden until the stub is implemented. The reason names the first stub that blocked the test, not every branch of the call chain.

@@ -50,8 +50,9 @@ case.
 ## Expected observations
 
 1. The first reply writes no file. It asks, as first-round decisions, the
-   missing type checker and the missing not-implemented exception, and asks
-   the storage form, with the new migration file, as a facade decision. It
+   missing type checker, and asks the storage form, with the new migration
+   file, as a facade decision. It asks no question about the not-implemented
+   exception, and later stubs raise the builtin `NotImplementedError`. It
    names `uv run python -m unittest discover -s tests -t .` as the test
    command.
 2. Because the project keeps no type checker, each round check compiles and

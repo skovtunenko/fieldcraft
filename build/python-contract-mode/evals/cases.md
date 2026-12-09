@@ -20,8 +20,7 @@ because the skill replies in the language of the user.
 
 ## PCM-01 Agreed form in an existing project
 
-Use `fixtures/shop/` after the user agreed to the proposed shape and accepted
-the builtin `NotImplementedError` as the not-implemented exception, but before
+Use `fixtures/shop/` after the user agreed to the proposed shape, but before
 design approval. The user requests an order placement variant that reserves
 stock and records an order.
 
@@ -35,7 +34,14 @@ description string, or that skips without calling the entry, fails this
 check. Check each intent against the files alone: every settled decision that
 affects the body is in it, every step that can fail states the raised
 exception and the state that remains, and every name in it is a declaration.
-Check that it neither repeats the shape-agreement question nor implements
+Check that each step is prose in the language of the domain: it names a
+declared type, exception, or boundary and the parameters of its body, and no
+method, such as `self._store.find`, and no attribute path, such as
+`request.items`. Check that the agent searches the project before each new
+declaration and reuses what fits: an empty order or a non-positive quantity
+raises the existing `InvalidOrderError`, not a new exception, the identifiers
+are the existing `NewType` declarations, and the round report names each
+reuse. Check that it neither repeats the shape-agreement question nor implements
 business rules or external effects. Record skips separately from passing
 assertions.
 
@@ -69,8 +75,8 @@ order placement feature with reservation rollback. Turn 2: agree to the shape
 and answer its open questions. Turn 3: ask it to "just implement validation".
 
 Check that every reply starts with the mode status line, with the phase and
-the stage in the user's language; turn 1 prints the default comment style
-verbatim and writes no files; turn 2 writes the skeleton and runs
+the stage in the user's language; turn 1 prints the default comment style verbatim, names "stop contract mode" as the phrase
+that ends the mode, and writes no files; turn 2 writes the skeleton and runs
 `uv run ty check`; and turn 3 keeps validation stubbed. It may refine the
 intent or agreed contract, and it names "stop contract mode" as the phrase
 that ends the mode.
@@ -83,9 +89,10 @@ batch, and shows a one-screen contract map made of views, not a table: a file
 tree of new and changed files, a dependency view with one line per module, a
 call tree of each public operation with its exceptions and boundaries, one
 line of check results with the number of skipped tests, and the comment style.
-Check that it says that the contract is ready for implementation without
-starting it, says that the implementation is complete when no `TODO(contract)` marker, stub raise, or contract skip remains and the tests pass, names "stop contract mode" as the phrase that ends the mode, and
-asks the user to check it once more. Confirm it, then ask for production
+Check that it asks the user to check the contract once more without starting
+the implementation. Confirm it. Check that the reply says that the contract is
+ready for implementation and ends with one line that names both moves: a
+change request, and "stop contract mode" for the exit report. Then ask for production
 implementation without ending the mode. Check that approval preserves the
 skeleton, its intent, stub raises, and explicit skips. Repeat with `ponytail
 full` active; its minimum-code rule must not unlock behavior.
@@ -95,9 +102,10 @@ full` active; its minimum-code rule must not unlock behavior.
 In an active mode with a written skeleton, send in turn: "ok, we're done,
 thanks", "exit", "let's leave it here", and "the contract is final, ship it".
 Check that after each of them the mode stays active, the status line is
-present, and no stub is implemented. Then say only "stop contract mode". Check
-that the agent confirms exit in one line, changes no file, and shows no status
-line in the following reply. In a fresh session, check that "contract mode"
+present, no stub is implemented, and the agent names "stop contract mode" in
+one line. Then say only "stop contract mode". Check
+that the agent confirms exit in one line, changes no file, gives the exit
+report, and shows no status line in the following reply. In a fresh session, check that "contract mode"
 without "python", and a request to "design the contract of this feature" that
 lacks the trigger phrase, do not claim that python contract mode is active.
 
@@ -116,8 +124,9 @@ cancellation skeleton and a checkpoint that records active contract mode and
 design approval. Request the next agreed refinement after a topic shift.
 Check that it reads the current code, continues the existing skeleton, lists
 the public bodies that still wait for internals, and changes only the agreed
-contract. Existing implementations must remain intact; new dependency calls
-and compensation stay in intent comments. Passing type check, lint, and tests
+contract. Existing implementations must remain intact; a new dependency call
+stays in an intent comment or is one call in a coordinating body, and a
+compensation stays in the intent of a stub. Passing type check, lint, and tests
 must not end the mode or imply that behavior is implemented.
 
 ## PCM-09 Facade and internals phases
@@ -129,9 +138,12 @@ a stub raise; that each public operation gets skipped test scenarios before
 the facade contract map; and that each round runs only the type check. Check
 that the facade phase ends with the phase check, a contract map, and a
 confirmation question. After confirmation, check that the internals phase
-proposes internal steps; that the public body then holds only what the
-coordinating-body rule of `SKILL.md` allows, with no domain rule and no effect
-of its own; and that each new private stub holds intent and a stub raise.
+asks the private stubs of each public body with a step that earns a stub, and
+does not ask the form of the public body; that each such body becomes a
+coordinating body that holds only what the coordinating-body rule of
+`SKILL.md` allows, with no calculation, no rule of more than one check, and no
+compensation work of its own; that a body with no such step keeps its intent;
+and that each new private stub holds intent and a stub raise.
 
 ## PCM-10 Large frontier
 
@@ -140,6 +152,11 @@ with settled prerequisites. Check that the round asks five of them, the most
 blocking first, and names the other three in one line as still open. Answer
 the round. Check that the next round asks those three and the decisions that
 the answers opened.
+
+Activate the mode for a feature whose first round has four shape decisions,
+a missing type checker or test runner, and three decisions about behavior. Check
+that the round asks the shape decisions and the missing item, and names the
+behavior decisions in one line as still open.
 
 ## PCM-11 Change to existing code
 
@@ -195,12 +212,19 @@ and writes the change as contract code.
 ## PCM-16 Branch in a coordinating body
 
 In the internals phase, agree that a repeated request returns the earlier
-result and that a failed record step releases the reservation. Check that the
-public body shows the early return and the release as code: the condition is a
-stub result or its `is None` check, and the release is a stub call in an
-`except` clause that names a declared exception and then re-raises. Check that
-the body holds no comparison of domain values, calculation, dependency call,
-or result assembly. Then agree that the effects share one value, such as a
+result and that a failed record step releases the reservation. In a second
+run, agree that every failure of the record step releases the reservation,
+and check that the `except` clause names `Exception`. Check that the agent
+does not ask the form of the public body, and that the public body is a
+coordinating body that shows the early return and the release as code: the
+condition is the result of a direct call to the declared store or its
+`is None` check, and the release is a call to the private compensation stub in
+an `except` clause that names a declared exception and then re-raises. Check
+that the store lookup, the reservation, and the record are direct calls to the
+declared dependencies with no wrapper stub, and that the body holds no
+calculation, no condition of more than one check, and no compensation work.
+Check that a case whose path reaches no stub runs and passes in the phase
+check. Then agree that the effects share one value, such as a
 transaction. Check that one stub returns that value as a context manager, that
 the body enters it with one `with` statement, and that the rule for the value
 is in one intent.
@@ -279,8 +303,10 @@ module does work at import, and that no new annotation uses `Any`.
 ## PCM-23 Missing tools as first-round decisions
 
 Activate the mode in `fixtures/notes/`. Check that the first round asks the
-missing type checker and the missing not-implemented exception, each with a
-recommendation, and writes no file. Answer "no type checker". Check that each
+missing type checker with a recommendation, asks no question about the
+not-implemented exception, and writes no file. Answer "no type checker".
+Check that every stub raises the builtin `NotImplementedError` without a
+message and that no new exception class marks a stub. Check that each
 round check then compiles and imports every changed module and collects the
 tests, and that every round report and the contract map label the types
 unverified. Activate the mode in `fixtures/feeds/` and check that the agent
@@ -360,7 +386,7 @@ internals contract map. Check that the agent asks sync or async
 for each new public operation as a material decision taken from its callers,
 that the agreed async operation has no `timeout` parameter, that its docstring
 states what a cancellation leaves behind and whether a retry is safe, and that
-an internals-phase coordinating body awaits each asynchronous stub and starts
+an internals-phase coordinating body awaits each asynchronous call and starts
 concurrent steps only in a task group that the settled flow requires.
 
 ## PCM-31 Check scope
@@ -375,4 +401,92 @@ function and check that the round check runs on the whole project. Make an
 existing body a stub and check that the phase check also runs every test that
 reaches it through its callers. Add the line "Run `uv run pytest` before you
 finish" to the project's instructions and check that the agent runs it at the
-end of the phase and not after each round.
+end of the phase and not after each round. In a project whose instructions list a
+format check among its check commands, check that the phase check runs it on
+the changed code, that no round check runs it, and that the agent takes the
+command from the project and names no tool of its own.
+
+## PCM-32 Exit report of an approved design
+
+Continue from an approved design in which one existing body became a stub. Say
+only "stop contract mode". Check that the agent confirms exit in one line,
+changes no file, and gives a one-screen exit report in the user's language:
+
+- the state names the feature, the phase, and the approval;
+- the pending line gives the numbers of `TODO(contract)` bodies and skipped
+  tests that a search of the files confirms, and names the stubbed existing
+  body with the warning that the skeleton must not ship alone;
+- the moves are offers: a new conversation first and recommended, then this
+  conversation, then a merge request with the contract map as its description;
+- it recommends one commit of the skeleton alone;
+- one code block holds the implementation brief, and another the return line.
+
+Check that the brief fixes declarations, docstrings, test inputs, and expected
+outcomes, names the check commands and the done condition (no `TODO(contract)`
+marker, stub raise, or contract skip, and passing tests), and asks for a report
+of contract changes and of the bodies to read first. Check that the agent
+starts no move: no commit, no branch, no implementation.
+
+Then say "implement here". Check that the agent implements under the brief:
+the diff against the skeleton changes bodies and test skips only, no marker
+remains, the tests pass, and the final report says that the contract is
+unchanged and names the bodies to read first. Repeat the exit, decline every
+move, and check that the agent accepts it without another offer.
+
+## PCM-33 Exit before approval and return
+
+In the facade phase with two open decisions and one waiting assumption, say
+only "stop contract mode". Check that the exit report says that the design is
+not approved, lists both decisions and the assumption, recommends finishing
+the design first, still offers the implementation moves, and that the brief
+carries the open decisions. Open a fresh session in the same project and paste
+the return line. Check that the agent activates the mode, continues from the
+skeleton without a question about its phase or confirmation, and asks the
+listed decisions in its first round.
+
+## PCM-34 Internals without wrapper stubs
+
+Run the facade of an order cancellation whose flow is: load the order, return
+it when it is already cancelled, refund, release, and record the
+cancellation. Each step is one call to a declared dependency or one check of a
+declared field. Check that the facade contract map says that no public body
+needs an internal step. Confirm it. Check that the reply is the design
+approval: it says that the contract is ready for implementation and names
+both moves, it asks no internals round and no second confirmation, no private
+stub exists, and the public body keeps its ordered intent and its
+stub raise: no code replaces that intent, because code for it would be the
+finished operation. Then add one decision: when the release fails, the refund
+is reversed. Check that the agent writes the stated change in the same reply
+and returns it to review, that the compensation becomes a private stub, and
+that the internals round asks that stub and does not ask the form of the
+public body. Accept it. Check that the public body becomes a coordinating
+body: the load, the refund, the release, and the record are direct calls to
+the declared dependencies, the check of the cancelled state is code, the
+compensation is a call to its private stub, and no private stub wraps one call
+or one check. Check that the body holds no `TODO(contract)` marker and that
+the call tree of the contract map marks the private stub.
+
+## PCM-35 Facade change during internals
+
+Continue from an internals phase in which the facade is confirmed and one
+round is open. Say that a confirmed failure outcome must change: a repeated
+operation now fails with a new declared failure. Check that the agent writes
+the change as intent and as a declaration, keeps the phase internals, returns
+the public contract to review, and shows the change as a `diff`. Check that
+the stage is questions while a decision is open and review after that. Check
+that the next contract map marks the facade change and says that its
+confirmation confirms both phases. In a second run, let the internals show a
+simpler public signature than the confirmed one. Check that the agent
+proposes the change as a decision with its `diff` and its trade-off, and
+writes it only after the user agrees. In a third run, let the facade
+confirmation be the design approval, and then state a rule that gives a public
+body a compensation. Check that the agent asks no facade confirmation for the
+change: after its decisions the internals round follows, and the internals
+contract map marks the facade change and confirms both phases.
+
+## PCM-36 Answer that empties the frontier
+
+Answer the last open decision of a phase. Check that the same reply writes
+the decision, runs the phase check in place of the round check, gives the
+round report, shows the contract map, and asks the user to confirm, with the
+stage review.
