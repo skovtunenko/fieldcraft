@@ -3,6 +3,9 @@
 
 export const repo = "skovtunenko/fieldcraft";
 
+// The SkillFlow playground: a card links its skill's flow there, with the flow's text in the address.
+export const playground = "https://skovtunenko.github.io/skillflow/play/";
+
 export const groups = [
   {title: "Replies and documents", skills: ["reply-contract", "blunt-tone", "ste-docs"]},
   {title: "Contract before implementation", skills: ["contract-mode", "go-contract-mode", "python-contract-mode"]},
