@@ -3,7 +3,7 @@ name: contract-mode
 description: Designs a change to a software project in any programming language with the user in rounds of decisions and writes each settled decision into the project files as a statically checked skeleton of declarations, doc comments, intent comments, stub bodies, and test scenarios, with no implementation. Use when the user says "use contract mode".
 compatibility: Needs an agent with a local shell that can read the project's files and run its static-check, lint, and test commands.
 metadata:
-  version: "2026.12.11.4"
+  version: "2026.12.11.5"
 ---
 
 # Contract Mode
@@ -125,7 +125,7 @@ Work on the selected feature in an existing project or a new one. The project ha
 
 ## Design with the user, then write the code
 
-1. Before proposing a shape, read [Contract design](references/design.md): how to shape a feature from the caller's scenario, and the conventions that apply when the project has none of its own. When the main language of the project has a file in this list, read that file too: it holds the rules of the mode that go against the habits of that language. [Python](references/python.md).
+1. Before proposing a shape, read [Contract design](references/design.md): how to shape a feature from the caller's scenario, and the conventions that apply when the project has none of its own. When the main language of the project has a file in this list, read that file too: it holds the rules of the mode that go against the habits of that language. [Python](references/python.md), [Go](references/go.md).
 2. Put the proposed shape in the first round: a short file tree of every new and changed file, test files and the skip helper included, the dependency direction of its modules, and a call tree where the flow is an open choice, in the form that [Views](references/views.md) gives, with its open choices as decisions. Name the check commands that the project defines, in its task runner, build file, or documentation, each as the project writes it. Where you will run the tool behind such a command on the changed code, name that command line too. When the project has no static check or no test runner, ask for each in this round; a tool that the project must add is a new dependency. Write the first file after the shape agreement, and after the decisions on a missing tool and a missing marker are settled.
 3. Settle the not-implemented marker before the first stub. Take the first source that gives one, and ask no question about it: a marker that the user names in the chat; a marker that the project's instructions for agents name; the project's own marker; the error that the language itself provides for a body that is not implemented yet, when a caller and a test can recognize it and it does not end the program. When no source gives one, ask for the marker and its location as a first-round decision, and recommend one named error of the project that callers and tests can recognize. Reuse an existing marker unchanged. [Skeleton patterns](references/skeleton.md) has the conditions that a marker must meet.
 4. A **material decision** is a decision that changes the public contract, a boundary, a dependency direction, a failure outcome, or data that a later step relies on. In every phase, show at least two viable options for a material decision, each with its trade-off against the constraints of the conversation, and recommend one. When the constraints leave one viable option, name the option that they exclude and the reason.

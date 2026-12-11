@@ -1,0 +1,85 @@
+skillflow 1.0 skill-version="2026.12.10.1"
+
+context {
+	input task "the Python task"
+
+	output result "the task done with every Python command routed through uv or uvx"
+
+	invariant ref="Contract" "uv resolves every interpreter, tool, and package; an interpreter that the host or OS mandates is a named scope exception."
+	invariant "The skill changes PATH only on the user's request, and it calls the interceptors active only after a check passes."
+}
+
+// ? A request to activate or verify the interceptors without `initialize uv-only` has no fixed path (SKILL.md:9, SKILL.md:127, interceptors.md:19)
+decide mode "Did the user say `initialize uv-only`?" by=llm {
+	when yes ref="Initialize" {
+		step check by=code file="scripts/initialize-interceptors.sh" "Run `check`; on a cache write error, run it again with a workspace cache." {
+			output check-result "pass, or the reason why the interceptors are not active"
+			catch "The check fails: the interceptors are not active, then continue."
+		}
+
+		// ? When `check` fails because uv is missing, an install cannot help; the skill gives no exit (initialize-interceptors.sh:43, SKILL.md:29)
+		decide initialized "Did the check pass?" by=llm {
+			when yes {
+				end "report already initialized"
+			}
+		}
+
+		step ask-scope by=llm "Ask where the interceptors go." {
+			input scope "project: `<workspace>/.uv-only`, uncommitted; or user: `${XDG_DATA_HOME:-$HOME/.local/share}/agent-shims`"
+		}
+
+		step install by=code file="scripts/initialize-interceptors.sh" "Run `install <absolute-target>`. It copies only missing files." {
+			output interceptors "the five command files in the target folder"
+
+			// ? The skill does not say what follows a refusal (interceptors.md:51)
+			catch "The target is not absolute, is too broad, or holds a conflicting file." {
+				end "report the refusal"
+			}
+		}
+
+		gate path-change "Does the user permit the PATH change?" "The skill shows how it puts the target first in PATH in the native configuration."
+
+		// ? The skill gives no exit when the user refuses the PATH change (interceptors.md:56)
+		step activate by=llm "Put the target first in PATH, and keep the existing configuration." {
+			output path-config "the PATH entry in the shell or harness configuration"
+		}
+
+		// ? The skill does not say who reloads the shell or harness, or what follows a failed second check (interceptors.md:58)
+		step recheck by=code file="scripts/initialize-interceptors.sh" "After a reload of the shell or harness, run `check` again." {
+			catch "The check fails." {
+				end "report no success"
+			}
+		}
+
+		end "report the interceptors active"
+	}
+}
+
+// ? The skill says to report a missing uv or uvx, but not whether the flow stops (SKILL.md:28)
+step prepare by=llm ref="Sandbox cache" "In a sandbox, inspect the uv cache, configuration, and writable roots. When the cache is not writable, set `UV_CACHE_DIR` for this run." {
+	catch "uv or uvx is absent." {
+		end "report the blocker"
+	}
+}
+
+step work by=llm "Do the task with `uv run`, `uvx`, and uv subcommands. Read command-map.md for other toolchains, Docker, and CI." {
+	output result
+
+	catch """
+		- A cache permission error: use the workspace cache, then continue.
+		- `Failed to fetch` from PyPI: run again with both hosts allowed, then end the reply with the allowlist note.
+		""" {
+		output result
+	}
+}
+
+decide permanent "Did the user ask for a permanent cache fix?" by=llm "The request can come at any time; it is shown once, here." {
+	when yes {
+		step persist-cache by=llm "Write the cache path to the task environment or uv configuration. Then verify it from the real directory and a subfolder, and report which commands it covers." {
+			output cache-config "the persistent cache setting in the project"
+		}
+	}
+}
+
+// ? The skill runs this check "before execution or delivery"; the flow puts it before delivery only (SKILL.md:121)
+step self-check by=llm ref="Self-check" "Verify that uv resolves every command, tool, package, and entrypoint. Report each boundary that uv cannot satisfy."
