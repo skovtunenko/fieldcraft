@@ -7,14 +7,17 @@
 // A quote or an anchor that the skill no longer contains stops the build.
 import assert from "node:assert/strict";
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from "node:fs";
-import {basename, join, resolve} from "node:path";
+import {basename, join, resolve, sep} from "node:path";
 import {pathToFileURL} from "node:url";
 import {parseArgs} from "node:util";
-import {groups, repo, starts} from "./catalog.mjs";
+import {deflateRawSync} from "node:zlib";
+import {groups, playground, repo, starts} from "./catalog.mjs";
 import {esc, icon, inline} from "./exhibits.mjs";
 
 const SITE = import.meta.dirname;
 const MAX_WORDS = {does: 60, problem: 30, why: 35};
+// characters: SkillFlow's Copy link refuses a longer link, as some browsers and chats cut it
+const LINK_LIMIT = 32_000;
 const COUNT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
 const fail = (message) => { console.error(`build: ${message}`); process.exit(1); };
@@ -40,8 +43,11 @@ function skillAt(dir) {
   const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(file("SKILL.md"))?.[1] ?? fail(`${at("SKILL.md")} has no frontmatter`);
   const version = /^metadata:\n(?:[ \t]+.*\n)*?[ \t]+version:\s*"([^"]+)"/m.exec(`${frontmatter}\n`)?.[1] ?? fail(`${at("SKILL.md")} has no metadata.version`);
   const description = /^description:[ \t]*(.*(?:\n[ \t]+.*)*)/m.exec(frontmatter)?.[1] ?? fail(`${at("SKILL.md")} has no description`);
+  // the flow of a skill sits in the build folder that mirrors its skill folder: skills/<path>/ → build/<path>/flow.kdl
+  const cut = dir.lastIndexOf(`${sep}skills${sep}`), flowPath = cut < 0 ? null : join(dir.slice(0, cut), "build", dir.slice(cut + 8), "flow.kdl");
   return {
     name, version, frontmatter, description, read: file,
+    flow: flowPath && existsSync(flowPath) ? read(flowPath) : null,
     fail: (message) => fail(`${name}: ${message}`),
     /** `text`, after a check that `path` contains it character for character. The result is a string that also names its file. */
     quote(path, text) {
@@ -109,6 +115,14 @@ function ask(name, card) {
   return `<div class="ask-box"><div class="ask-label">${starts[card.start].label}</div><div class="ask-text">${text}</div>${card.note ? `<div class="ask-note">${inline(card.note)}</div>` : ""}</div>`;
 }
 
+/** The playground address that holds the skill's flow (SkillFlow's #kdl= address: deflate-raw, base64url); "" for a skill with no flow. */
+function flowLink(skill) {
+  if (skill.flow === null) return "";
+  const link = `${playground}#kdl=${deflateRawSync(skill.flow).toString("base64url")}`;
+  if (link.length > LINK_LIMIT) skill.fail(`the link to its flow has ${link.length} characters, more than ${LINK_LIMIT}`);
+  return `<a class="btn small" href="${link}">${icon("monitor")}Flow<span class="sr-only"> of ${skill.name} in the SkillFlow playground</span></a>`;
+}
+
 function article(name, index) {
   const card = cards.get(name), skill = skills.get(name);
   const facts = (card.facts ?? []).map((fact) => `<span class="pill">${esc(fact)}</span>`).join("");
@@ -118,7 +132,7 @@ function article(name, index) {
 <div class="question-body"><div class="card-top"><div class="signal-panel negative"><div class="signal-panel-title">${icon("alert")}Problem</div><p>${inline(card.problem)}</p></div><div class="signal-panel positive"><div class="signal-panel-title">${icon("star")}Why use it</div><p>${inline(card.why)}</p></div></div>
 ${ask(name, card)}
 <div class="exhibit">${card.exhibit.html}</div>
-<div class="rating-row"><span class="rating-caption">Read</span><a class="btn small" href="${blob(name, "SKILL.md")}">${icon("file")}SKILL.md</a><a class="btn small" href="https://github.com/${repo}/tree/main/build/${name}/evals">${icon("target")}Evals</a>${facts}</div>
+<div class="rating-row"><span class="rating-caption">Read</span><a class="btn small" href="${blob(name, "SKILL.md")}">${icon("file")}SKILL.md</a><a class="btn small" href="https://github.com/${repo}/tree/main/build/${name}/evals">${icon("target")}Evals</a>${flowLink(skill)}${facts}</div>
 </div></article>`;
 }
 

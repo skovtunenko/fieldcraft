@@ -1,0 +1,176 @@
+skillflow 1.0 skill-version="2026.12.08.1"
+
+context "The skill builds a candidate-specific interview plan with the interviewer and renders the approved plan into one offline HTML helper." {
+	input sources "Role description, CV, prior feedback, remarks, and prepared questions in any file form; connected sources only on request."
+	input mode-request "The invocation: help, a build request, or both."
+	input output-location "The artifact folder: the named folder, else the host's output directory, else the working directory."
+
+	output approved-plan "The approved draft with an approval record."
+	output spec "The complete enriched interview spec."
+	output helper-html "The standalone live interview page."
+	output gitignore "The .gitignore rules for temporary files, only inside a Git working tree."
+
+	invariant "The agent asks one gate per message, in the user's language, and waits for the answer."
+	invariant "A gate is skipped only when the user's own statements already meet its criterion, and the agent names it. Every other skip needs the interviewer's yes."
+	invariant "A structured form answer confirms only the fields that the form showed."
+	invariant "The agent uses connected Calendar, Slack, or Drive sources only when the user asks for them or refers to them."
+	invariant "Inferred decisions and logistics need the interviewer's confirmation; readable evidence does not. The agent asks about sources only for an unreadable part, a contradiction, or an open decision."
+	invariant "Material about a different candidate is not evidence. The agent uses it only as the interviewer asks, or as a guess that gate 1 confirms."
+	invariant "Inside a Git working tree, the agent registers each temporary file in .gitignore before its first write. It reports a file that Git already tracks and never untracks it."
+	invariant "Every review round reuses the same paths. The agent makes no numbered revisions and no backup copies."
+	invariant "Only explicit chat approval approves the structure; review feedback never does. The final HTML is made only after approval."
+	invariant "After approval, a plan change needs a new approval record. A Background correction updates the same spec and page and keeps the questions."
+	invariant "The agent writes nothing into the skill folder and installs no Python packages."
+	invariant "The agent reads no template or generated HTML, and edits the template only on an explicit request."
+}
+
+decide mode "Help, build, or both?" by=llm ref="Modes" {
+	when help ref="Help" {
+		step explain-help by=llm ref="Usage help" "Explain the skill from references/usage-help.md and ask for no interview data."
+		end "The help request is answered; any draft and approvals stay."
+	}
+
+	when help-and-build {
+		step explain-help-brief by=llm "Explain briefly, then continue Build from the confirmed state."
+	}
+
+	when build ref="Build" "Build starts at gate 1 without an explanation."
+}
+
+phase candidate-gate ref="Gate: candidate and role" "Gate 1 confirms the candidate card and the role reading." {
+	step draft-card by=llm "Before the first question, draft the card and the role reading from the conversation, the files, and the named sources." {
+		tools calendar slack drive
+		output card "The candidate card, with a Missing list."
+		output role-understanding "The agent's reading of the role."
+
+		// ? The skill does not say what happens when a named connected source is unavailable (SKILL.md:37, SKILL.md:39).
+		catch "A connected source is unavailable: its facts go under Missing, then the flow continues."
+	}
+
+	// ? The skill allows source questions at any time; this decide sits where the sources are first read (SKILL.md:39, references/candidate-insights.md:74).
+	decide clarify-sources "Is a source unreadable, contradictory, or unable to settle a decision?" by=llm {
+		when yes {
+			step clarify by=llm "Ask the interviewer about that part of the sources."
+		}
+	}
+
+	gate confirm-card "Are the card and the role understanding correct, and what fills the gaps?" "The interviewer always confirms the role understanding; optional fields accept none or unknown."
+}
+
+phase prepared-questions-gate ref="Gate: prepared questions" "Gate 2 collects the interviewer's own questions." {
+	step show-portrait by=llm ref="Chat summary" "Open gate 2 with a short candidate portrait, also when the gate is skipped. The portrait informs and needs no approval." {
+		output portrait "A short professional portrait from evidence only."
+	}
+
+	step prepared-questions by=llm "Ask for the interviewer's own questions, notes, or topics; the interviewer may ask to generate them." {
+		input prepared-questions "The interviewer's own questions, notes, or topics."
+	}
+
+	decide owners-named "Does a prepared question name an owner?" by=llm {
+		when yes {
+			step name-panel by=llm "Ask who is in the room; a block of an absent owner drops out." {
+				input panel "Which panel member owns which prepared block."
+			}
+		}
+
+		when no "No question names an owner, so every prepared block stays." {
+			output panel
+		}
+	}
+}
+
+phase requirements-gate ref="Gate: requirements match" "Gate 3 matches the role's requirements against the evidence." {
+	step build-matrix by=llm "Give each requirement sourced evidence and a status; the status sets how the interview treats it." {
+		output matrix "Each requirement with its evidence, source, and status."
+	}
+
+	gate confirm-matrix "Is the requirements match correct?" "Apply each correction and show the matrix again."
+}
+
+phase strategy ref="Build the interview strategy" "Step 4 builds the interview strategy and starts the draft." {
+	step build-strategy by=llm "Follow references/interview-design.md: set priorities, place each prepared question, write questions for uncovered rows, and derive score dimensions." {
+		output strategy "Priorities, question placement, and score dimensions."
+	}
+
+	step check-runtime by=code "Before the first script call, check for uv, else for Python 3.9 or newer." {
+		catch "Neither runtime works." {
+			end "Ask the user to install uv or Python 3.9 or newer."
+		}
+	}
+
+	// ? The skill does not say who fixes a conflicting nested .gitignore rule (references/plan-review.md:51).
+	// ? The skill names no next step for a bad path or unavailable Git (references/plan-review.md:40, references/plan-review.md:43, scripts/review_plan.py:361).
+	// ? No step removes the temporary files or their rules after the run (references/plan-review.md:54).
+	step register-draft by=code file="scripts/review_plan.py" ref="Temporary files" "Register the draft path with `ignore` before its first write." {
+		output gitignore
+
+		catch "When a nested rule overrides the path, fix that rule and run `ignore` again. For a bad path or no Git, the skill names no next step." {
+			output gitignore
+		}
+	}
+
+	step write-draft by=llm ref="Draft" "Write the draft JSON in the final spec's shape, with stable IDs and known fields only." {
+		output draft "The draft plan in the shape of the final spec."
+	}
+}
+
+phase structure-gate ref="Gate: visual interview structure" "Step 5 gets the interviewer's approval of the timeboxed structure." {
+	decide structure-supplied "Did the interviewer supply the whole timeboxed structure for the full duration?" by=llm "A partial structure or a request for visual review runs the review." {
+		when supplied {
+			step place-supplied by=llm "Place the questions into the supplied structure and keep it as the approved draft, without a review."
+		}
+
+		when not-supplied {
+			step fill-structure by=llm "Place every question in timeboxed sections and link each section to its requirements."
+
+			// ? On a damaged review template the skill says to reinstall, but not who acts or whether the flow ends (scripts/review_plan.py:304).
+			step render-review by=code file="scripts/review_plan.py" ref="Render and collect comments" "Render the draft into the review page, open it, and ask the interviewer to paste its review prompt into chat." {
+				output review-html "The visual review page of the draft."
+				catch "Fix the draft or the output path, then render again; on a damaged template, reinstall the skill."
+			}
+
+			// ? The skip question is only an example with no fixed place, but its yes counts as approval (SKILL.md:32, SKILL.md:159).
+			gate approve-structure "Do you approve the revised interview structure?" ref="Apply requests and continue" "Each round applies the pasted prompt to the same draft, resolves the comments, and renders the same page again. A yes to a skip question also approves."
+		}
+	}
+
+	step save-approved by=llm "Save the unchanged draft with an approval record that quotes the interviewer's approving words." {
+		output approved-plan
+	}
+}
+
+phase enrichment ref="Create the interview spec" "Step 6 enriches the approved draft into the complete spec." {
+	step enrich-spec by=llm "Follow references/spec-schema.md: add follow-ups, signals, cues, the briefing, and the profile, and keep the approved questions. Without professional sources, omit the profile." {
+		output spec
+	}
+}
+
+phase generate-validate "Steps 7 and 8 generate the page from the spec and check it." {
+	// ? The skill names no next step when the template or the skill version cannot be read (scripts/generate_interview_helper.py:344, scripts/generate_interview_helper.py:380, scripts/generate_interview_helper.py:407).
+	step generate by=code file="scripts/generate_interview_helper.py" ref="Generate the HTML deterministically" "Validate timeboxes and the approved candidate, role, and plan; render the page and print its approval record." {
+		output helper-html
+		output check-results "The lines that the generator and the validator print."
+
+		catch """
+			- No complete approval record: go back to the structure gate.
+			- The spec drifts from the copy or breaks the schema: fix the spec, never the copy, then generate again.
+			- The template or the skill version is unreadable: no next step.
+			""" {
+			output helper-html
+		}
+	}
+
+	step validate-html by=code file="scripts/validate_interview_helper.py" ref="Validate before sharing" "Check the embedded spec, Background, career coverage, the static HTML, and the JavaScript." {
+		catch "Fix every listed error, generate the page again, and validate again."
+	}
+
+	step verify-render by=llm "Check the career inventory against the sources, then open Background in a browser preview." {
+		tools browser-preview
+		catch "No browser: state that rendering was not verified, then continue."
+	}
+}
+
+step deliver by=llm ref="Return only the useful deliverable" "Open the page, give a file link, quote the approval record, and report each check separately. After a skipped review, also list the new questions." {
+	tools host-preview
+	catch "No host preview: give the file link alone, then end normally."
+}
