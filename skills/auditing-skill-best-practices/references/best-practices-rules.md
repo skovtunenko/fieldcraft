@@ -23,7 +23,7 @@ capture of the article the catalogue was distilled from (see Snapshot).
 - Source: <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>
   (raw Markdown: the same URL with `.md` appended)
 - Title: Skill authoring best practices (Anthropic)
-- Snapshot date: 2026-11-10
+- Snapshot date: 2026-12-11
 - Version marker on the page: none
 - Rules: 56 (BP-01 to BP-56); 12 mechanical, 44 judgment; levels: 11 must,
   39 should, 6 consider

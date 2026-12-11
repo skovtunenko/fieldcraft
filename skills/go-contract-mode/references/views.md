@@ -20,6 +20,14 @@ shop/
     └── + 0007_cancel.sql        # orders.cancelled_at
 ```
 
+A **dependency view** shows which way the imports point: one line for each package, with the packages and boundary interfaces that it depends on. A boundary interface is written with the package that declares it. The user checks the architecture here: a package that imports the wrong side shows as a line.
+
+```text
+shop          → Payments (boundary), Inventory (boundary)
+shop/httpapi  → shop
+cmd/shop      → shop, shop/httpapi, shop/sqlstore
+```
+
 A **call tree** shows which steps an operation calls, in order. A step is a call to a boundary, a check, or a private stub; mark a private stub with `*`. Put the error or the boundary next to the step that uses it:
 
 ```text
@@ -63,7 +71,7 @@ stateDiagram-v2
     cancelled --> cancelled: Cancel (no effect)
 ```
 
-A **diff** shows a change to a shape that already exists. Use the diff of the view that fits: the file tree, the call tree, a signature, or pseudocode.
+A **diff** shows a change to a shape that already exists. Use the diff of the view that fits: the file tree, the dependency view, the call tree, a signature, or pseudocode.
 
 ```diff
  Checkout.Cancel(ctx, OrderID) error
@@ -83,9 +91,9 @@ Show the whole block when most of it is new.
 
 ## Contract map
 
-The contract map of a phase is a file tree, then one call tree for each public operation, then one line each for the checks, the project-wide commands that did not run, and the comment style. In the facade phase the call tree has no steps yet: show the signature, its errors, and its boundaries.
+The contract map of a phase is a file tree, then a dependency view, then one call tree for each public operation, then one line each for the checks, the project-wide commands that did not run, and the comment style. In the specification phase the call tree has no steps yet: show the signature, its errors, and its boundaries.
 
-Facade phase:
+Specification phase:
 
 ```text
 shop/
@@ -97,6 +105,9 @@ shop/
 └── cmd/shop/
     └── ~ main.go                # passes Payments and Inventory to Checkout
 
+shop      → Payments (boundary), Inventory (boundary)
+cmd/shop  → shop
+
 Checkout.Cancel(ctx, OrderID) error
   errors:     ErrOrderNotFound, ErrNotCancellable
   boundaries: Payments.Refund, Inventory.Release
@@ -106,4 +117,4 @@ Not run: `go test ./...` on the whole module.
 Comments: ASD-STE100, given-new flow.
 ```
 
-Internals phase: the same map, with the steps under each operation as in the call tree above. An operation whose body kept its intent keeps the facade view. When the confirmation of the map confirms both phases, add the line `Confirms: facade and internals.`
+Decomposition phase: the same map, with the steps under each operation as in the call tree above. An operation whose body kept its intent keeps its signature view from the specification phase. When the confirmation of the map confirms both phases, add the line `Confirms both phases: specification and decomposition.`

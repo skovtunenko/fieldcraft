@@ -4,12 +4,11 @@ description: >-
   Route all Python execution, CLI tools, environments, versions, and dependency
   work through uv/uvx, including commands, generated artifacts, docs, CI,
   Docker, and delegated instructions. Use whenever a task touches Python,
-  migrates from another Python toolchain, or explicitly requires uv-only,
-  no-system-Python, "только uv", "через uv", "лише uv", or "тільки uv"; also use
-  when the user asks to initialize, install, activate, or verify the uv-only
-  interceptors.
+  migrates from another Python toolchain, or when the user asks to use only
+  uv; also use when the user asks to initialize, install, activate, or verify
+  the uv-only interceptors.
 metadata:
-  version: "2026.11.27.1"
+  version: "2026.12.10.1"
 ---
 
 # uv Only

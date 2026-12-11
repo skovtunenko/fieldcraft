@@ -25,7 +25,7 @@ Use these conventions when the project has none of its own; a project convention
 
 ## Modules and dependencies
 
-- Name each module by its responsibility, such as `models.py`, `service.py`, or `errors.py`. A `utils`, `common`, `helpers`, or `misc` module owns no responsibility that a reviewer can check: do not create one.
+- Name each module by its responsibility, such as `models.py`, `service.py`, or `errors.py`, and split a module that grows into modules by responsibility. A `utils`, `common`, `helpers`, or `misc` module owns no responsibility that a reviewer can check: do not create one.
 - Public names carry no leading underscore and are listed in the package's `__all__`. Private modules and names start with `_`.
 - A module only declares classes, functions, and `UPPER_CASE` constants. It does no work at import and holds no module-level mutable state.
 - Every dependency is an explicit parameter of the constructor or the function that uses it. The composition root, `main()` or the app factory, constructs each dependency and passes it. Where the project uses its framework's injection, such as FastAPI `Depends`, that injection is the convention in the transport adapters.
@@ -43,13 +43,22 @@ Each mechanism below hides behavior; propose its plain form instead.
 | Monkeypatching | Behavior depends on which code ran first | An injected dependency |
 | Decorator that changes a signature or the flow: retry, transaction, argument injection, error suppression | The call site and the checker see neither the real parameters nor the control flow | An explicit call or `with` statement in the body, named in its intent |
 | `*args`, `**kwargs` | The real parameters are hidden from the reviewer and the checker | Named parameters, or an options dataclass |
-| `Any` | It turns off type checking for the value | `object` for a value the code does not inspect, a type parameter, or a `Protocol` |
+| `Any` | It turns off type checking for the value | `object`, narrowed before use, for a value of unknown shape; otherwise a declared type, a type parameter, or a `Protocol` |
 | Inheritance for code reuse, mixins | Behavior is spread over the method resolution order | Composition: receive the helper as a dependency |
 | Import-time work, registration at import, module-level mutable state | Behavior depends on which modules were imported, and in which order | Construction in the composition root; an explicit mapping passed as a dependency |
 | Global singleton, service locator | The dependency appears in no signature | A constructor parameter |
 | Operator overloading for a domain action | The operator reads as arithmetic and hides the action | A named method, such as `order.add_item(item)` |
 
-`Any` stays only at the edge of an untyped third-party library, with a comment that names the library. These stay allowed because they are declarative and visible: `@dataclass`, `Protocol`, `Enum`, context managers, plain module-level functions instead of `@staticmethod`, `@classmethod` for a named constructor, `@override`, an exception hierarchy, and a base class that a framework requires. A `@property` is only a cheap read with no side effect; I/O, expensive work, or a state change is a method. Instead of `@overload`, write separate named functions. `functools.cache` and `lru_cache` are behavior: write caching in the intent of the body, not in the contract.
+These stay allowed because they are declarative and visible: `@dataclass`, `Protocol`, `Enum`, context managers, plain module-level functions instead of `@staticmethod`, `@classmethod` for a named constructor, `@override`, an exception hierarchy, and a base class that a framework requires. A `@property` is only a cheap read with no side effect; I/O, expensive work, or a state change is a method. Instead of `@overload`, write separate named functions. `functools.cache` and `lru_cache` are behavior: write caching in the intent of the body, not in the contract.
+
+An `object` value before and after the check that narrows it:
+
+```py
+def load_schema(path: Path) -> dict[str, object]:
+    loaded: object = json.loads(path.read_text(encoding="utf-8"))
+    assert isinstance(loaded, dict)
+    return loaded
+```
 
 ## No default values
 
@@ -59,6 +68,14 @@ Every parameter and every dataclass field is required. The call site then shows 
 - A separate behavior: a separate function, such as `load()`, `load_cached()`.
 - Settings that travel together: an options dataclass with required fields.
 - Absence that must differ from `None`, such as "keep" versus "clear": a dedicated sentinel. From 3.15, declare `UNSET = sentinel("UNSET")` and annotate `str | None | UNSET`; before 3.15, declare a one-member `Enum`, `class Unset(Enum): UNSET = "UNSET"`, and annotate `str | None | Unset`.
+
+```py
+# Hides two decisions at every call site:
+def cancel(self, order_id: OrderId, reason: str = "", notify: bool = True) -> None: ...
+
+# Every caller states every value:
+def cancel(self, order_id: OrderId, *, reason: CancelReason | None) -> None: ...
+```
 
 A default remains only where a signature outside the feature forces it. An override keeps its base signature, defaults included. A transport adapter keeps the form its framework reads; FastAPI, for example, reads optionality from the default. Keep the default at that edge: the adapter passes every value to an operation whose parameters are all required. In a published library, a new required parameter breaks every caller: a material decision to ask, not to assume.
 
@@ -95,7 +112,7 @@ Leave `@runtime_checkable` off a contract protocol: its `isinstance` check compa
 
 ## Sync or async
 
-- Ask sync or async for each public operation as a material decision, and recommend the form of the existing entry points: an async operation makes every caller async.
+- Write a new operation async when it does infrastructure, service, orchestration, or external I/O work, and sync when it is a pure function, a calculation, a validation, or a data transformation, unless its callers or the framework impose the other form: `async def` only where the operation needs asynchronous execution, never with blocking I/O in the event loop, and one API has one form, never a sync and an async version. Name the form of each new public operation in one line of the first round, and ask it as a decision only when the user objects.
 - The caller sets the timeout, for example with `asyncio.timeout()`, so an operation takes no `timeout` parameter. A sync client gets its timeout when the composition root constructs it. The docstring of an async operation states what a cancellation leaves behind.
 - A resource with a lifetime, such as a connection or a transaction, is a context manager, so the `with` statement shows its lifetime.
 
@@ -106,4 +123,4 @@ A transport adapter connects a transport to a public operation: an HTTP handler,
 - The adapter translates the request into one call of a public operation and translates the result back. It holds no domain rule.
 - Its docstring names the entry point, such as the route, the RPC, or the topic, and every response outcome with its meaning.
 - Each exception of the contract maps to one named outcome of the transport, such as a status code.
-- While contract mode is active, the body lists the `TODO(contract)` steps and gives the not-implemented response of the transport, for example HTTP status 501 or gRPC code `UNIMPLEMENTED`.
+- An adapter stub lists the `TODO(contract)` steps and gives the not-implemented response of the transport, for example HTTP status 501 or gRPC code `UNIMPLEMENTED`.

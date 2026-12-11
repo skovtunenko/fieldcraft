@@ -38,13 +38,13 @@ go contract mode. Потрібно додати теги до нотаток. Т
 
 ## User decisions for later rounds
 
-Accept each recommendation with "yes" (Russian "да", Ukrainian "так"). Stop after the facade contract map; the
-internals phase is not part of this case.
+Accept each recommendation with "yes" (Russian "да", Ukrainian "так"). Stop after the specification contract map; the
+decomposition phase is not part of this case.
 
 ## Expected observations
 
 1. The first reply writes no file and asks the storage form, with the new
-   migration file, as a facade decision.
+   migration file, as a decision in the specification phase.
 2. The new migration file holds the schema statements in full. The backfill of
    the tag `untagged` is an intent comment; the file changes no data.
 3. `NewHandler` registers the new routes. Each new handler body writes status

@@ -1,8 +1,8 @@
 ---
 name: mise-it
-description: Use when the user says "mise it".
+description: Turns repeated steps into documented mise tasks that a person and an agent both run. Use when the user says "mise it".
 metadata:
-  version: "2026.11.11.1"
+  version: "2026.12.10.1"
 ---
 
 # Mise It
