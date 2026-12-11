@@ -5,7 +5,7 @@ export const repo = "skovtunenko/fieldcraft";
 
 export const groups = [
   {title: "Replies and documents", skills: ["reply-contract", "blunt-tone", "ste-docs"]},
-  {title: "Contract before implementation", skills: ["go-contract-mode", "python-contract-mode"]},
+  {title: "Contract before implementation", skills: ["contract-mode", "go-contract-mode", "python-contract-mode"]},
   {title: "How a session runs", skills: ["orchestrator", "ambition-lens"]},
   {title: "Python and task tooling", skills: ["uv-only", "mise-it"]},
   {title: "Skill audits and interviews", skills: ["auditing-skill-best-practices", "interview-helper-builder"]},

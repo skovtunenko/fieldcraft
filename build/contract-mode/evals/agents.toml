@@ -1,0 +1,74 @@
+# Agent presets of the scenario runner (scripts/run_scenario.py).
+#
+# Each preset is a table of argv lists. Placeholders:
+#   {model}      the --model value
+#   {session}    a UUID that the runner makes for one run
+#   {project}    the project copy of the run (the agent's working folder)
+#   {skill}      the skill copy of the run
+#   {reply_file} a file that the CLI writes its last message to; without it
+#                the reply is the stdout of the command
+#
+# `events` (optional) names the format of the agent output. "claude-stream-json": the agent
+# command prints the JSON lines of `claude -p --output-format stream-json --verbose`; the reply
+# is the `result` field of the final result event, and the runner writes the tool calls of each
+# agent turn to tools.md. Without `events`, the reply is stdout or {reply_file}.
+#
+# Replay mode: the preset has `agent`; every turn sends the whole conversation.
+# Session mode: the preset has `first` and `next`; the CLI keeps the conversation.
+# Every preset has `text`: a model call with no tools, for the user and the judge.
+#
+# The claude presets also allow the read-only shell commands that an agent puts around a check
+# (cd, ls, cat, rg, ...): a compound command runs only when each part of it is allowed, and a
+# refused check makes the agent report its round as unverified.
+# The claude presets use --safe-mode, so that the instruction files, skills, and
+# hooks of the person who runs the eval do not reach the agent. Their Bash rules
+# allow the commands of every fixture in fixtures.toml: uv, make, go, gofmt,
+# npm, npx, node, bun, and bunx. Flags checked against `claude --help` of claude 2.1.341.
+
+[claude-replay]
+events = "claude-stream-json"
+agent = ["claude", "-p", "--safe-mode", "--model", "{model}", "--output-format", "stream-json", "--verbose",
+  "--no-session-persistence",
+  "--add-dir", "{skill}", "--permission-mode", "acceptEdits",
+  "--allowedTools", "Bash(uv:*)", "Bash(make:*)",
+  "Bash(go:*)", "Bash(gofmt:*)", "Bash(npm:*)", "Bash(npx:*)", "Bash(node:*)", "Bash(bun:*)", "Bash(bunx:*)",
+  "Bash(cd:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(echo:*)", "Bash(test:*)", "Bash(head:*)", "Bash(tail:*)",
+  "Bash(wc:*)", "Bash(rg:*)", "Bash(grep:*)", "Bash(find:*)", "Bash(python:*)", "Bash(python3:*)",
+  "Read", "Edit", "Write", "Glob", "Grep"]
+text = ["claude", "-p", "--safe-mode", "--model", "{model}", "--no-session-persistence"]
+
+[claude-session]
+events = "claude-stream-json"
+first = ["claude", "-p", "--safe-mode", "--model", "{model}", "--output-format", "stream-json", "--verbose",
+  "--session-id", "{session}",
+  "--add-dir", "{skill}", "--permission-mode", "acceptEdits",
+  "--allowedTools", "Bash(uv:*)", "Bash(make:*)",
+  "Bash(go:*)", "Bash(gofmt:*)", "Bash(npm:*)", "Bash(npx:*)", "Bash(node:*)", "Bash(bun:*)", "Bash(bunx:*)",
+  "Bash(cd:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(echo:*)", "Bash(test:*)", "Bash(head:*)", "Bash(tail:*)",
+  "Bash(wc:*)", "Bash(rg:*)", "Bash(grep:*)", "Bash(find:*)", "Bash(python:*)", "Bash(python3:*)",
+  "Read", "Edit", "Write", "Glob", "Grep"]
+next = ["claude", "-p", "--safe-mode", "--model", "{model}", "--output-format", "stream-json", "--verbose",
+  "--resume", "{session}",
+  "--add-dir", "{skill}", "--permission-mode", "acceptEdits",
+  "--allowedTools", "Bash(uv:*)", "Bash(make:*)",
+  "Bash(go:*)", "Bash(gofmt:*)", "Bash(npm:*)", "Bash(npx:*)", "Bash(node:*)", "Bash(bun:*)", "Bash(bunx:*)",
+  "Bash(cd:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(echo:*)", "Bash(test:*)", "Bash(head:*)", "Bash(tail:*)",
+  "Bash(wc:*)", "Bash(rg:*)", "Bash(grep:*)", "Bash(find:*)", "Bash(python:*)", "Bash(python3:*)",
+  "Read", "Edit", "Write", "Glob", "Grep"]
+text = ["claude", "-p", "--safe-mode", "--model", "{model}", "--no-session-persistence"]
+
+[codex-replay]
+agent = ["codex", "exec", "-s", "workspace-write", "--skip-git-repo-check", "--ephemeral",
+  "-m", "{model}", "-o", "{reply_file}", "-"]
+text = ["codex", "exec", "-s", "read-only", "--skip-git-repo-check", "--ephemeral",
+  "-m", "{model}", "-o", "{reply_file}", "-"]
+
+# `codex exec resume` has no --sandbox option, so the sandbox is set through -c.
+# --last picks the newest session of the working folder, which is unique per run.
+[codex-session]
+first = ["codex", "exec", "-s", "workspace-write", "--skip-git-repo-check",
+  "-m", "{model}", "-o", "{reply_file}", "-"]
+next = ["codex", "exec", "resume", "--last", "-c", "sandbox_mode=\"workspace-write\"",
+  "--skip-git-repo-check", "-m", "{model}", "-o", "{reply_file}", "-"]
+text = ["codex", "exec", "-s", "read-only", "--skip-git-repo-check", "--ephemeral",
+  "-m", "{model}", "-o", "{reply_file}", "-"]

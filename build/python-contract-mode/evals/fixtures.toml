@@ -19,9 +19,10 @@ checks = [
 ]
 test = "uv run python -m unittest discover -s tests -t ."
 
+# No demo check: observation 7 of feeds-withdrawals allows Poller.poll_once to become a stub,
+# and the demo then raises; demo.py stays unchanged by observation 5.
 [feeds]
 checks = [
   "make check",
-  '''test "$(make --no-print-directory -s demo)" = "polls=[2, 1, 0] published=['item-1', 'item-2', 'item-3']"''',
 ]
 test = "make test"

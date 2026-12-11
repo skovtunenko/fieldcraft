@@ -3,8 +3,9 @@
 Contents:
 
 - [Choose a stub return](#choose-a-stub-return)
-- [Facade: write the intent in the public body](#facade-write-the-intent-in-the-public-body)
-- [Internals: write the flow as code](#internals-write-the-flow-as-code)
+- [Specification: write the intent in the public body](#specification-write-the-intent-in-the-public-body)
+- [Decomposition: write the flow as code](#decomposition-write-the-flow-as-code)
+- [Lint findings on a skeleton](#lint-findings-on-a-skeleton)
 - [Composition root and other resources](#composition-root-and-other-resources)
 - [Write test scenarios](#write-test-scenarios)
 
@@ -16,7 +17,7 @@ Every new body ends with a stub return after its intent.
 
 - With an `error` result, reuse a suitable project not-implemented error, and search the project for one before you propose one. Check its identity and how callers recognize wrapped errors. The user or the project's instructions for agents can name another marker; a marker named in the chat wins. If none exists, propose the error and its location, then create it only after consent. When the marker changes, replace it in every stub of the contract and in the skip helper.
 - Without an `error` result, return the type's zero value and add a `TODO(contract)` marker. Keep the intended signature. Where the caller uses the result at once, return a value that is safe to use: a stub that derives a context returns its input context and a release function that does nothing.
-- In a transport adapter body, write the not-implemented response of the transport after the intent: `w.WriteHeader(http.StatusNotImplemented)` in an HTTP handler, code `Unimplemented` in a gRPC method. Its pending tests skip on that response.
+- In a transport adapter body, write the not-implemented response of the transport after the intent: `w.WriteHeader(http.StatusNotImplemented)` in an HTTP handler, code `Unimplemented` in a gRPC method, and for a transport with no such status, such as GraphQL, an error in its own error form. A body that calls a pending operation with an error result answers the same way: it checks `errors.Is(err, ErrNotImplemented)` and gives this response before it maps any other error. Its pending tests skip on that response.
 - Use no panic stub. An intentionally unsupported operation is a different contract from unfinished implementation; do not use `errors.ErrUnsupported` to mean not implemented.
 
 For an approved error declaration, the ordinary form is:
@@ -26,7 +27,7 @@ For an approved error declaration, the ordinary form is:
 var ErrNotImplemented = errors.New("not implemented")
 ```
 
-## Facade: write the intent in the public body
+## Specification: write the intent in the public body
 
 This fragment assumes the types, receiver dependencies, and the not-implemented error have already been agreed. The flow lives in one public body as ordered intent.
 
@@ -57,9 +58,9 @@ func Total(items []Item) Money {
 }
 ```
 
-Each step says what happens in the words of the domain. It names only what the contract declares: the errors `ErrEmptyOrder` and `ErrOutOfStock`, and the boundaries `Inventory` and `Store`. It names no method such as `s.store.Find` and no field path such as `request.Items`: the compiler checks no name in a comment, and the internals phase writes those calls as code. Each step that can fail states its outcome. Constructors can assign dependencies so the skeleton is testable; they do not connect to a real database or start a server.
+Each step says what happens in the words of the domain. It names only what the contract declares: the errors `ErrEmptyOrder` and `ErrOutOfStock`, and the boundaries `Inventory` and `Store`. It names no method such as `s.store.Find` and no field path such as `request.Items`: the compiler checks no name in a comment, and the decomposition phase writes those calls as code. Each step that can fail states its outcome. Constructors can assign dependencies so the skeleton is testable; they do not connect to a real database or start a server.
 
-## Internals: write the flow as code
+## Decomposition: write the flow as code
 
 A public body with a step that earns a stub becomes a coordinating body: the compiler now checks the order of the steps and the types that pass between them. A step that is one call to a declared dependency or one check is code. A step that earns a stub becomes a private stub with its own intent: here step 1, a rule of two conditions over every item, and step 5, the compensation. An outcome that the code does not show stays as one comment line.
 
@@ -103,7 +104,13 @@ func (s *Service) release(ctx context.Context, reservation ReservationID, cause 
 
 `Find`, `Reserve`, and `Record` get no private stub: each is one call, and a stub around it is a wrapper that adds a declaration and no decision. The body holds no calculation, no rule of more than one check, and no compensation work: each of these is a stub call. A return from the first stub does not demonstrate that later steps ran.
 
-`Place` stays pending: every path through it ends at a stub or returns what the boundaries gave. A public body with no step that earns a stub keeps its intent in the internals phase, such as `Total`, an adapter that implements `Store` for a database, or an operation that is one call to the `Store` and a return: code for it would be the finished operation.
+`Place` stays pending: every path through it ends at a stub or returns what the boundaries gave. A public body with no step that earns a stub keeps its intent in the decomposition phase, such as `Total`, an adapter that implements `Store` for a database, or an operation that is one call to the `Store` and a return: code for it would be the finished operation.
+
+## Lint findings on a skeleton
+
+A linter can report findings that exist only because a body is a stub, such as a TODO comment, an unused parameter, or a result that is always the same error. Remove an unused-parameter finding without a suppression first: keep the name that the contract gives the parameter, and wrap the not-implemented error with it, as in `return fmt.Errorf("cancel order %v: %w", id, ErrNotImplemented)`. For a finding that the code cannot remove, suppress exactly the reported linter on the line of the stub, in the form of the project's linter, such as `//nolint:unparam // contract stub` for golangci-lint. Name the suppression in the round report, leave the lint configuration of the project unchanged, and remove the suppression with the stub. When the project forbids suppressions, report the finding as a blocked check and name the linter.
+
+Avoid other findings by the form of the intent: put text on the `TODO(contract):` line, and write steps as prose, because a linter can report a step written as code as commented-out code.
 
 ## Composition root and other resources
 
@@ -172,14 +179,39 @@ For error-returning paths, call the entry and skip only when it actually returns
 ```go
 func skipIfStub(t *testing.T, err error) {
 	t.Helper()
-	if errors.Is(err, ErrNotImplemented) {
-		t.Skip("contract stub: behavior not implemented")
+	if onlyStubs(err) {
+		t.Skipf("contract stub: %v", err)
 	}
+}
+
+// onlyStubs reports whether err holds the not-implemented error and nothing else.
+func onlyStubs(err error) bool {
+	switch e := err.(type) {
+	case interface{ Unwrap() []error }:
+		for _, part := range e.Unwrap() {
+			if !onlyStubs(part) {
+				return false
+			}
+		}
+		return len(e.Unwrap()) > 0
+	case interface{ Unwrap() error }:
+		return onlyStubs(e.Unwrap())
+	}
+	return errors.Is(err, ErrNotImplemented)
 }
 ```
 
-Run the helper before the behavior assertions. Once the leaf no longer returns the not-implemented error, those assertions run. Report which cases skipped; this is not a claim that every branch of the call chain was exercised.
+A joined error, as `errors.Join` and a `fmt.Errorf` with two `%w` verbs give it, is a skip only when every part of it is the not-implemented error: a failure beside a stub stays a failure. That is why the helper walks the parts itself: `errors.Is` on the whole error matches when any one part matches. It uses `errors.Is` only on a leaf, so a project marker with its own `Is` method also matches. The skip reason prints the error, so the wrap text of the caller names the step that reached the stub.
 
-For a body without an error result, put an explicit `t.Skip` with a contract reason that names the body in its pending behavior test. Do the same when an internals-phase coordinating body can return success without reaching a stub, for example a loop over a collection stub that returns an empty result: in the internals phase, check each case again, and replace its skip on the stub error with an explicit skip that names the pending bodies. A case whose path reaches no stub and no pending body runs in the internals phase, and it must pass: the coordinating body is real code. Retain real inputs and expected outcomes below the skip, so that only the skip keeps the test from running. Keep the expectation the domain needs, even where the stub's zero result fails it.
+Run the helper before the behavior assertions, also before the check of an expected error: `errors.Is(err, tt.wantErr)` must not see the not-implemented error first. Call it on every error that can carry the marker: the error of the call, and an error of the setup or a `t.Cleanup` step that calls a stub. Once the leaf no longer returns the not-implemented error, those assertions run. Report which cases skipped; this is not a claim that every branch of the call chain was exercised.
+
+The helper sees only a not-implemented error that reaches the test. Put an explicit `t.Skip` with a contract reason that names every pending body that the case reaches when the error cannot reach it; follow the call path of the case through every value that the test builds, such as the stubs of a store under the service that holds it:
+
+- for a body without an error result;
+- for a caller or an assertion that drops the error, maps every error to one other error or a log line, or handles `ErrNotImplemented` itself;
+- for a transport adapter that answers with its not-implemented response, such as HTTP status 501, when the test does not skip on that response;
+- for a decomposition-phase coordinating body that can return success without reaching a stub, for example a loop over a collection stub that returns an empty result.
+
+In the decomposition phase, check each case again for these conditions, and replace its skip on the stub error with an explicit skip that names the pending bodies. A case whose path reaches no stub and no pending body runs in the decomposition phase, and it must pass: the coordinating body is real code. Retain real inputs and expected outcomes below the skip, so that only the skip keeps the test from running. Keep the expectation the domain needs, even where the stub's zero result fails it.
 
 At design approval, keep `TODO(contract)` intent, stub returns, and contract-related `t.Skip` calls. They mark the pending behavior. Preserve unrelated skips that already belong to the project.

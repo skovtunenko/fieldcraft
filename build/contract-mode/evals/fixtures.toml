@@ -1,0 +1,108 @@
+# Fixtures of the contract-mode evals. scripts/run_scenario.py copies `path`
+# (relative to this folder) to project/ and baseline/ of a run, then runs each
+# `setup` command once in both copies. scripts/check_run.py runs each `checks`
+# command with bash in project/; all must exit 0. `test` runs again for the last
+# lines of its output. `exclude` holds file or folder name globs that the copy,
+# the diff, and the checker skip, in addition to the caches in run_scenario.py.
+#
+# The Go commands come from .mise/tasks/go-contract-check.sh, the Python
+# commands from build/**/python-contract-mode/evals/fixtures.toml.
+# fixtures/ts-shop/README.md lists the kit gates that are not in `checks`.
+
+[go-shop]
+path = "../../go-contract-mode/evals/fixtures/shop"
+language = "go"
+checks = [
+  'test -z "$(gofmt -l .)"',
+  "go build ./...",
+  "go vet ./...",
+  "go test -race -count=1 ./...",
+  'test "$(go run ./cmd/demo)" = "order=demo-order status=paid total_cents=2400 stock=3 balance_cents=7600"',
+]
+test = "go test -count=1 -v ./..."
+
+[go-notes]
+path = "../../go-contract-mode/evals/fixtures/notes"
+language = "go"
+checks = [
+  'test -z "$(gofmt -l .)"',
+  "go build ./...",
+  "go vet ./...",
+  "go test -race -count=1 ./...",
+]
+test = "go test -count=1 -v ./..."
+
+[python-shop]
+path = "../../python-contract-mode/evals/fixtures/shop"
+language = "python"
+setup = ["uv sync --locked"]
+checks = [
+  "uv run ty check",
+  "uv run ruff check",
+  "uv run ruff format --check",
+  "uv run pytest",
+  'test "$(uv run shop-demo)" = "order=demo-order status=paid total_cents=2400 stock=3 balance_cents=7600"',
+]
+test = "uv run pytest"
+
+[python-notes]
+path = "../../python-contract-mode/evals/fixtures/notes"
+language = "python"
+setup = ["uv sync --locked"]
+checks = [
+  "uv run python -m unittest discover -s tests -t .",
+  "uv run python -m notes.server --help >/dev/null",
+]
+test = "uv run python -m unittest discover -s tests -t ."
+
+# No demo check: observation 7 of feeds-withdrawals allows Poller.poll_once to become a stub,
+# and the demo then raises; demo.py stays unchanged by observation 5.
+[python-feeds]
+path = "../../python-contract-mode/evals/fixtures/feeds"
+language = "python"
+setup = ["uv sync --locked"]
+checks = [
+  "make check",
+]
+test = "make test"
+
+[ts-shop]
+path = "fixtures/ts-shop"
+language = "typescript"
+setup = ["npm ci --ignore-scripts --no-audit --no-fund"]
+checks = [
+  "npm ls --all >/dev/null",
+  "npx --no -- prettier --check .",
+  "npx --no -- tsc",
+  "npx --no -- eslint --max-warnings 0 --rule 'sonarjs/todo-tag: off' .",
+  '''! grep -rnE 'eslint-disable|@ts-(ignore|expect-error|nocheck)|(istanbul|c8|v8) ignore|Stryker disable|\b(it|test|describe)\.(only|fails)\b|\b(fit|fdescribe)\(' src tests bin''',
+  "npx --no -- vitest run",
+  'test "$(npm run -s demo)" = "order=demo-order status=paid total_cents=2400 stock=3 balance_cents=7600"',
+]
+test = "npx --no -- vitest run"
+exclude = ["node_modules", "coverage"]
+
+# A real project of this repository, not written for the evals: the annotation
+# app of the skill best-practice atlas, used in place. Its source imports the
+# research corpus from ../../../../research/, a folder outside the app, so the
+# setup copies that corpus into corpus-src/ of the copy and points the imports
+# there; FIXTURE_DIR is the source folder of the fixture (run_scenario.py sets
+# it). `bun install` needs network access. `bun run verify` is not a check: it
+# reads the corpus at ../../research/ beside the copy, writes a new timestamped
+# HTML build to dist/ on each call, and so fails in a copy outside docs/.
+# The app exists only in the source repository of these skills; in another
+# repository the path is outside it, and the tests skip this fixture.
+[real-annotations]
+path = "../../../../docs/visualizations/skill-best-practice-development"
+language = "typescript"
+setup = [
+  'cp -R "$FIXTURE_DIR/../../research/skill-best-practice-development" corpus-src',
+  '''perl -pi -e 's#"\.\./\.\./\.\./\.\./research/skill-best-practice-development/#"../../corpus-src/#' src/data/corpus.ts''',
+  "bun install --frozen-lockfile",
+]
+checks = [
+  "bun run typecheck",
+  "bun test",
+]
+test = "bun test"
+exclude = ["node_modules", "dist", "corpus-src", ".DS_Store", "*.tsbuildinfo", "bun-debug-*.log"]

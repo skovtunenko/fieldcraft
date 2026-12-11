@@ -92,9 +92,9 @@ Show the whole block when most of it is new.
 
 ## Contract map
 
-The contract map of a phase is a file tree, then a dependency view, then one call tree for each public operation, then one line each for the checks, the project-wide commands that did not run, and the comment style. In the facade phase the call tree has no steps yet: show the signature, its exceptions, and its boundaries.
+The contract map of a phase is a file tree, then a dependency view, then one call tree for each public operation, then one line each for the checks, the project-wide commands that did not run, and the comment style. In the specification phase the call tree has no steps yet: show the signature, its exceptions, and its boundaries.
 
-Facade phase:
+Specification phase:
 
 ```text
 shop/
@@ -118,4 +118,4 @@ Not run: the test command on the whole project.
 Comments: ASD-STE100, given-new flow.
 ```
 
-Internals phase: the same map, with the steps under each operation as in the call tree above. An operation whose body kept its intent keeps the facade view. When the confirmation of the map confirms both phases, add the line `Confirms: facade and internals.`
+Decomposition phase: the same map, with the steps under each operation as in the call tree above. An operation whose body kept its intent keeps its signature view from the specification phase. When the confirmation of the map confirms both phases, add the line `Confirms both phases: specification and decomposition.`

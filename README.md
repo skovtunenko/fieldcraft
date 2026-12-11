@@ -4,7 +4,7 @@
 [![check](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml/badge.svg)](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml)
 [![release](https://img.shields.io/github/v/release/skovtunenko/fieldcraft?sort=date)](https://github.com/skovtunenko/fieldcraft/releases/latest)
 [![license](https://img.shields.io/github/license/skovtunenko/fieldcraft)](https://github.com/skovtunenko/fieldcraft/blob/main/LICENSE)
-[![skills](https://img.shields.io/badge/skills-11-blue)](#skills)
+[![skills](https://img.shields.io/badge/skills-12-blue)](#skills)
 [![agents](https://img.shields.io/badge/agents-Claude%20Code%20%C2%B7%20Codex-6e56cf)](#install)
 [![evals](https://img.shields.io/badge/evals-uv%20%C2%B7%20node-de5fe9)](#evals)
 
@@ -24,6 +24,7 @@ install command for the skills that you tick.
 | [`ambition-lens`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/ambition-lens/SKILL.md) | finds where the current task could aim higher and ranks at most three bigger versions | you say "use ambition lens" |
 | [`auditing-skill-best-practices`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/auditing-skill-best-practices/SKILL.md) | audits one skill against Anthropic's skill-authoring rules: a script checks the mechanical rules, the agent judges the rest, and you get a report and an optional review page | you say "use auditing skill best practices" |
 | [`blunt-tone`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/blunt-tone/SKILL.md) | rewrites prose so it is easier to read, without a change in meaning | you say "use blunt tone" |
+| [`contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/contract-mode/SKILL.md) | designs the contract of a change with you in a project in any programming language and writes it into the project as statically checked code, with stubs in place of behavior | you say "use contract mode" |
 | [`go-contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/go-contract-mode/SKILL.md) | designs the contract of a Go feature with you and writes it into the project as code that compiles, with stubs in place of behavior | you say "go contract mode" |
 | [`interview-helper-builder`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/interview-helper-builder/SKILL.md) | builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback: questions, signals to rate, a timer, and a scorecard | you say "use interview helper builder" |
 | [`mise-it`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/mise-it/SKILL.md) | turns repeated steps into documented [mise](https://mise.jdx.dev/) tasks that a person and an agent both run | you say "mise it" |
@@ -32,9 +33,6 @@ install command for the skills that you tick.
 | [`reply-contract`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/reply-contract/SKILL.md) | ends each reply with a fixed status line and numbers each ask | the agent writes any reply |
 | [`ste-docs`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/ste-docs/SKILL.md) | writes design docs, RFCs, ADRs, and specs in ASD-STE100 Simplified Technical English | the agent writes or edits such a document |
 | [`uv-only`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/uv-only/SKILL.md) | runs all Python work through [uv](https://docs.astral.sh/uv/): scripts, tools, dependencies, CI | a task touches Python |
-
-`uv-only` also starts on the Russian phrases "только uv" and "через uv", and
-on the Ukrainian phrases "лише uv" and "тільки uv".
 
 ## Install
 
