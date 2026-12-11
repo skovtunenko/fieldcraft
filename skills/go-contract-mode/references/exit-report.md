@@ -31,7 +31,7 @@ The brief is the whole instruction for the implementation, in this conversation 
 Implement the contract of <feature> in <packages>.
 
 The contract is the code, and the design is <approved | not approved>. Declarations, doc comments, test inputs, and expected outcomes stay as written.
-- Each `TODO(contract)` block lists the steps of its body. Replace the block and the stub return with code that performs the steps. Godoc stays.
+- Each `TODO(contract)` block lists the steps of its body. Replace the block and what follows it in the stub (the stub return, or the temporary not-implemented response of a transport) with code that performs the steps. Godoc stays.
 - Implement the stubs that call no other stub first. A coordinating body already holds its flow as code: change it only with a contract change.
 - Remove a test skip together with the last stub that it names.
 - When the code needs a change to the contract, stop: show the change as a diff and wait for agreement.
@@ -45,10 +45,10 @@ The contract is the code, and the design is <approved | not approved>. Declarati
 ## Return line
 
 ```text
-Continue <feature> in go contract mode. Phase: <facade | internals>, <approved | confirmed | not confirmed>. Open: <decisions and assumptions, or none>.
+Continue <feature> in go contract mode. Phase: <specification | decomposition>, <approved | confirmed | not confirmed>. Open: <decisions and assumptions, or none>.
 ```
 
-The line makes a new conversation continue from the skeleton without a question about its state.
+Use the line exactly and fill only its placeholders: it makes a new conversation continue from the skeleton without a question about its state.
 
 ## Example
 
@@ -57,7 +57,7 @@ An approved design:
 ```text
 Contract mode ended.
 
-State: cancel an order · internals · design approved.
+State: cancel an order · decomposition · design approved.
 Pending: 6 bodies with TODO(contract) and 5 skipped tests in ./shop. Checkout.Refund was working code and is now a stub: do not ship the skeleton alone.
 
 Moves, each optional:

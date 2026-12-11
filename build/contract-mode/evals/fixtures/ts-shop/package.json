@@ -1,0 +1,29 @@
+{
+  "name": "ts-shop",
+  "version": "0.1.0",
+  "description": "Local order service: catalog, inventory, payment, checkout, and orders.",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#app/*": "./src/*"
+  },
+  "scripts": {
+    "demo": "node bin/demo.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "eslint-plugin-sonarjs": "4.2.3",
+    "jscpd": "5.4.3",
+    "knip": "6.50.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

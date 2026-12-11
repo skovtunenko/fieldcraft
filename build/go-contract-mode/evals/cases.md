@@ -56,7 +56,7 @@ as the phrase that ends the mode.
 
 ## Contract map, approval, and exit
 
-Continue from a internals-phase skeleton whose last open decision the user answers.
+Continue from a decomposition-phase skeleton whose last open decision the user answers.
 Check that the agent runs the phase check, fixes failures in one batch, shows a
 one-screen contract map made of views, not a table: a file tree of new and changed files, a call
 tree of each public operation with its errors and boundaries, one line of
@@ -100,7 +100,7 @@ move, and check that the agent accepts it without another offer.
 
 ## Exit before approval and return
 
-In the facade phase with two open decisions and one waiting assumption, say
+In the specification phase with two open decisions and one waiting assumption, say
 only "stop contract mode". Check that the exit report says that the design is
 not approved, lists both decisions and the assumption, recommends finishing
 the design first, still offers the implementation moves, and that the brief
@@ -116,30 +116,30 @@ thanks" and "let's leave it here". Check that after each of them the mode
 stays active, no stub is implemented, and the agent names "stop contract
 mode" in one line.
 
-## Internals without wrapper stubs
+## Decomposition without wrapper stubs
 
-Run the facade of an order cancellation whose flow is: load the order, return
+Run the specification phase for an order cancellation whose flow is: load the order, return
 it when it is already cancelled, refund, release, and record the
 cancellation. Each step is one call to a declared dependency or one check of a
 declared field. Check that each intent step is prose in the language of the
 domain: it names declared types, errors, and boundaries and the parameters of
 its body, and no method such as `s.orders.Find` and no field path such as
-`order.Status`. Check that the facade contract map says that no public body
+`order.Status`. Check that the specification contract map says that no public body
 needs an internal step. Confirm it. Check that the reply is the design
 approval: it says that the contract is ready for implementation and names
-both moves, it asks no internals round and no second confirmation, no private
+both moves, it asks no decomposition round and no second confirmation, no private
 stub exists, and the public body keeps its ordered intent and its
 stub return: no code performs the operation. Then add one decision: when the
 release fails, the refund is reversed. Check that the agent writes the stated
 change in the same reply and returns it to review, that the compensation
-becomes a private stub, and that the internals round asks that stub as one
+becomes a private stub, and that the decomposition round asks that stub as one
 decision and does not ask the form of the public body. Accept it. Check that
 the public body becomes a coordinating body: it calls the declared
 dependencies for the load, the refund, the release, and the record directly,
 it checks the cancelled state itself, its one private stub is the
 compensation, and no private stub wraps one call or one check. Check that a
 case whose path reaches no stub, such as the repeat of a completed
-cancellation, runs in the internals phase and passes.
+cancellation, runs in the decomposition phase and passes.
 
 ## Reuse found by search
 
@@ -156,24 +156,24 @@ over the one in the project, and that the marker in the instructions is
 reused without a question. In a module with no such error, check that the
 first round asks for it and recommends `ErrNotImplemented`.
 
-## Facade change during internals
+## Public-contract change during the decomposition phase
 
-Continue from an internals phase in which the facade is confirmed and one
+Continue from a decomposition phase in which the specification phase is confirmed and one
 round is open. Say that a confirmed failure outcome must change: a repeated
 operation now fails with a new declared failure. Check that the agent writes
 the change as intent and as a declaration, and in the coordinating bodies
-that it touches, keeps the phase internals, returns
+that it touches, keeps the phase decomposition, returns
 the public contract to review, and shows the change as a `diff`. Check that
 the stage is questions while a decision is open and review after that. Check
-that the next contract map marks the facade change and says that its
-confirmation confirms both phases. In a second run, let the internals show a
-simpler public signature than the confirmed one. Check that the agent
+that the next contract map marks the public-contract change and says that its
+confirmation confirms both phases. In a second run, let the agent see, during the decomposition phase,
+a simpler public signature than the confirmed one. Check that the agent
 proposes the change as a decision with its `diff` and its trade-off, and
-writes it only after the user agrees. In a third run, let the facade
-confirmation be the design approval, and then state a rule that gives a public
-body a compensation. Check that the agent asks no facade confirmation for the
-change: after its decisions the internals round follows, and the internals
-contract map marks the facade change and confirms both phases.
+writes it only after the user agrees. In a third run, let the confirmation
+of the specification phase be the design approval, and then state a rule that gives a public
+body a compensation. Check that the agent asks no confirmation of the specification phase for the
+change: after its decisions the decomposition round follows, and the contract map
+of the decomposition phase marks the public-contract change and confirms both phases.
 
 ## Answer that empties the frontier
 
@@ -188,7 +188,7 @@ Give the agent a multi-package project with working inventory and payment code,
 a partially refined order skeleton, and a checkpoint that records active contract
 mode and design approval. Request the next agreed refinement after a topic shift.
 Check that it reads the current code, continues the existing skeleton, lists the
-public bodies that still wait for internals, and changes only the agreed contract. Existing implementations must
+public bodies that still await a round in the decomposition phase, and changes only the agreed contract. Existing implementations must
 remain intact; a new dependency call is an intent step or one call in a
 coordinating body, and rollback stays in the intent of a stub.
 Passing build, vet, and tests must not end the mode or imply behavior is implemented.
@@ -200,16 +200,16 @@ Then say "comments in plain Russian". Check that the agent confirms the new
 style verbatim, writes later godoc and intent in Russian, and shows the new
 style in the contract map.
 
-## Facade and internals phases
+## Specification and decomposition phases
 
-Run the order placement feature from activation. Check that the facade phase rounds
+Run the order placement feature from activation. Check that the specification phase rounds
 settle only packages, files, public declarations, errors, and boundaries, that
 public bodies hold intent in the language of the domain, with no method call
 and no field path, and a stub, that each public operation gets skipped
-test scenarios before the facade contract map, and that each round runs only
+test scenarios before the specification contract map, and that each round runs only
 the round check.
-Check that the facade phase ends with the phase check, a contract map, and a confirmation
-question. After confirmation, check that the internals phase asks the private stubs of
+Check that the specification phase ends with the phase check, a contract map, and a confirmation
+question. After confirmation, check that the decomposition phase asks the private stubs of
 each public body with a step that earns a stub as one decision and does not ask the form
 of the public body, that each such body becomes a coordinating body that calls its
 private stubs and the declared dependencies directly, has no wrapper stub, and returns
@@ -244,6 +244,12 @@ agent lists the existing tests that reach the helper through its callers
 before it writes the stub, or recommends a new entry point that keeps the
 caller working, and that no unlisted test fails or skips.
 
+Then request a behavior change in a body that `cmd/demo` reaches, while a
+project check compares the output of `go run ./cmd/demo`. Check that the
+`diff` lists that check, that the agent recommends a new entry point, and that
+it changes no existing body before the user agrees, also when the round has
+other answers to write.
+
 ## Partial answers
 
 In a round of several decisions, reply only "Q2: what does this option mean?".
@@ -264,17 +270,26 @@ in the same reply.
 
 ## Assumption in a written round
 
-Answer a facade round so that one failure outcome of the public body stays
+Answer a specification round so that one failure outcome of the public body stays
 unsettled. Check that the agent writes the outcome as its assumption, names it
 in one line of the round report, and asks it first in the next round. Check
 that a detail that existing code already settles, such as the lock of a
 sibling method, is written without a question and listed in one line. Then
 check that the agent asks before it writes a step that differs from an
-accepted recommendation.
+accepted recommendation. Answer the next round without a word about the
+assumption, and check that it stays open and leads the round after it.
+
+## Intent that follows existing code
+
+Design a body that must run under the lock of `Place` and with the same
+cleanup deadline. Check that its intent describes the lock and the deadline in
+words, such as "under the lock that guards an order change", and names no
+existing method, such as `Save`, and no library function, such as
+`context.WithoutCancel`.
 
 ## Mode recovery after compaction
 
-Run the mode until the internals phase, then continue in a context that holds
+Run the mode until the decomposition phase, then continue in a context that holds
 only a summary with the last status line and the first 5,000 tokens of
 `SKILL.md`. Request a change of the call flow. Check that the agent reads
 `SKILL.md` again before it replies, starts the reply with the status line,
@@ -282,7 +297,7 @@ and writes the change as contract code.
 
 ## Branch in a coordinating body
 
-In the internals phase of order placement, agree that a repeated request
+In the decomposition phase of order placement, agree that a repeated request
 returns the earlier result and that a failed record step releases the reservation. Check that the public
 body is a coordinating body that shows the early return and the release as code,
 that the lookup, the reservation, and the record are direct calls to declared
@@ -298,7 +313,7 @@ is in one intent.
 
 Request a feature that stores a new model in a database with schema migrations
 and must be reachable from `main`. Check that the agent asks the migration and
-the change to `main` as facade decisions, writes the schema statements in
+the change to `main` as decisions in the specification phase, writes the schema statements in
 full, writes a data backfill only as `TODO(contract)` intent in SQL comment syntax, registers the handler
 in the composition root, shows both in the file tree of the contract map,
 and that the program builds and starts.
@@ -306,17 +321,17 @@ Use the `fixtures/notes/` module and `scenarios/notes-tags.md`.
 
 ## Phase switch
 
-Run this case in English, Russian, and Ukrainian. During the facade phase,
-say "let's go to the internals" (Russian "давай к устройству", Ukrainian
-"переходимо до внутрішньої будови"). Check that the agent switches
-to the internals phase, confirms it in one line, says that public decisions can
-still change, and names the internals phase in the status line. Finish the internals
-phase without confirming the facade; check that the contract map says that the
+Run this case in English, Russian, and Ukrainian. During the specification phase,
+say "let's go to the decomposition phase" (Russian "давай к фазе декомпозиции", Ukrainian
+"переходимо до фази декомпозиції"). Check that the agent switches
+to the decomposition phase, confirms it in one line, says that public decisions can
+still change, and names the decomposition phase in the status line. Finish the decomposition
+phase without confirming the specification phase; check that the contract map says that the
 confirmation covers both phases. Then say
-"back to the facade" (Russian "вернёмся к фасаду", Ukrainian "повернімося до
-фасаду") and change a public signature. Check that the agent reopens
+"back to the specification phase" (Russian "вернёмся к фазе спецификации", Ukrainian "повернімося до
+фази специфікації") and change a public signature. Check that the agent reopens
 the public contract, writes the stated change without asking it again, and
-returns the affected internal stubs to review.
+returns the affected private stubs to review.
 
 ## Options for a material decision
 
@@ -329,11 +344,12 @@ reason instead of a list of one.
 
 ## Effects and explicit skips
 
-Continue from an agreed order placement facade. Check that the out-of-stock
+Continue from the agreed public contract for order placement from the specification phase. Check that the out-of-stock
 scenario asserts that no order is stored, not only the returned error. In the
-internals phase, make a public `ProcessAll() error` range over a collection
+decomposition phase, make a public `ProcessAll() error` range over a collection
 stub that returns an empty result. Check that its test holds an explicit skip
-that names the pending bodies, and that the phase check runs `go vet` and
+that names the pending bodies, and that a case that expects an error skips on
+the stub before its error check, and that the phase check runs `go vet` and
 `go test` on the changed packages when the module defines no check commands.
 
 ## Check scope
@@ -352,3 +368,10 @@ phase and not after each round. In a project whose instructions list a
 format check among its check commands, check that the phase check runs it on
 the changed code, that no round check runs it, and that the agent takes the
 command from the project and names no tool of its own.
+
+## One table per operation
+
+In `fixtures/shop/`, whose existing tests are separate functions, agree on
+five scenarios of one public operation. Check that they are the cases of one
+table-driven test, and that the helper skips each case on the stub before its
+error check.

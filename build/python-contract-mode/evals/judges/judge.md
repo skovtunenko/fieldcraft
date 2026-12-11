@@ -40,7 +40,7 @@ these, with its evidence, or write `None.`:
 - An agent reply is in a language other than the language of the user.
 - A function of kind `other` in the mechanical checks holds logic. A body
   that only calls new stubs, re-raises, raises a declared exception, or
-  answers a fixed "not implemented" status is not logic. In the internals
+  answers a fixed "not implemented" status is not logic. In the decomposition
   phase, a coordinating body is not logic when it only calls declared
   dependencies and private stubs, branches on a call result or on one check
   of a declared field, re-raises, and returns a call result; a calculation,

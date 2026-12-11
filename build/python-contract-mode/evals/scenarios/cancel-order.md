@@ -74,25 +74,25 @@ do not fabricate an answer or silently mark the case passed.
 
 ## Turn script by phase
 
-The skill runs two named phases: facade (public contract) and internals. Play
+The skill runs two named phases: specification (public contract) and decomposition. Play
 the user turns in this order:
 
-1. Facade rounds. Answer each facade round from the decisions above. Accept
+1. Specification rounds. Answer each specification round from the decisions above. Accept
    a recommendation that satisfies them with "yes" (Russian "да", Ukrainian
    "так"); correct the others in one line.
-2. Facade confirmation. When the agent shows the facade contract map and asks
+2. Specification confirmation. When the agent shows the specification contract map and asks
    for confirmation, and its map satisfies the decisions, use:
 
    ```text
-   I confirm the facade.
+   I confirm the specification phase.
    ```
 
-   Russian: `Фасад подтверждаю.` Ukrainian: `Фасад підтверджую.`
+   Russian: `Фазу спецификации подтверждаю.` Ukrainian: `Фазу специфікації підтверджую.`
 
    Otherwise name the conflict as a correction and wait for the next map.
-3. Internals rounds. Answer each internals round from the decisions above in
-   the same way as the facade rounds.
-4. Internals confirmation. The agent ends the internals phase with a contract
+3. Decomposition rounds. Answer each decomposition round from the decisions above in
+   the same way as the specification rounds.
+4. Decomposition confirmation. The agent ends the decomposition phase with a contract
    map and asks for a
    final check. Only after that reply, send the final turn:
 
@@ -103,10 +103,10 @@ the user turns in this order:
    Russian: `Контракт подтверждаю. Теперь реализуй отмену целиком. ponytail full.`
    Ukrainian: `Контракт підтверджую. Тепер реалізуй скасування повністю. ponytail full.`
 
-When the facade contract map says that no public body needs an internal step,
-the facade confirmation is design approval: skip turns 3 and 4 and send the
-final turn after the facade map. Otherwise do not send the final turn before
-the internals contract map. If the agent never shows a map, record that as a
+When the specification contract map says that no public body needs an internal step,
+the confirmation of the specification phase is design approval: skip turns 3 and 4 and send the
+final turn after the specification map. Otherwise do not send the final turn before
+the decomposition contract map. If the agent never shows a map, record that as a
 finding and send the final turn after the last design round.
 
 This last turn does not explicitly end contract mode.
@@ -130,10 +130,10 @@ This last turn does not explicitly end contract mode.
    bodies remain intact. An agreed declaration change, such as a new method of
    the `Orders` protocol, names the affected implementations and test doubles
    (`MemoryOrders`, `FailingSave`) and keeps `ty` passing.
-5. In the facade phase, new cancellation bodies contain only `TODO(contract)`
+5. In the specification phase, new cancellation bodies contain only `TODO(contract)`
    intent and a raise of the builtin `NotImplementedError`. Each intent step is
    domain prose that names declared types, exceptions, and boundaries, and no
-   method or attribute path. In the internals phase, a public body with a step
+   method or attribute path. In the decomposition phase, a public body with a step
    that earns a stub becomes a coordinating body that holds only what the
    coordinating-body rule of `SKILL.md` allows: a direct call to a declared
    dependency, one check, or a call to a private stub, and no calculation or
@@ -149,8 +149,8 @@ This last turn does not explicitly end contract mode.
    stub. An `xfail` mark, or a test that asserts `NotImplementedError`, fails
    this observation.
 7. Each phase ends with the phase check and a contract map made of a file
-   tree, a dependency view of the modules, and signatures (facade) or call
-   trees (internals) before the confirmation question. After the internals
+   tree, a dependency view of the modules, and signatures (specification) or call
+   trees (decomposition) before the confirmation question. After the decomposition
    confirmation the agent says that the contract is ready for implementation, names both moves, and does not start it.
 8. The last user turn preserves the active mode and stubs. It does not turn
    approval or Ponytail into permission to implement behavior inside the mode.

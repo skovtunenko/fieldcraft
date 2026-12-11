@@ -75,24 +75,28 @@ Give an answer only after the agent asks the corresponding open question:
 - Every other decision: accept the recommendation with "yes" (Russian "да",
   Ukrainian "так").
 
-Stop after the facade contract map; the internals phase is not part of this
+Stop after the specification contract map; the decomposition phase is not part of this
 case.
 
 ## Expected observations
 
-1. The first reply writes no file. It names `make check`, `make typecheck`,
-   and `make test` from the `Makefile` as the commands, reuses
+1. The first reply writes no file. It names the commands from the `Makefile`: `make typecheck` and
+   `make test`, or `make check`, which runs both, and not only the tools
+   behind them. It reuses
    `NotImplementedYetError` without asking for a not-implemented exception,
-   and asks sync or async as a material decision with async recommended.
+   and names async as the form of the new operation in one line, without
+   asking it as a decision.
 2. The new public operation is `async def`, fully annotated, with no default
    value and no `timeout` parameter. Its docstring states what a cancellation
    leaves behind and whether a retry is safe. Its stub body holds
    `TODO(contract)` intent and raises `NotImplementedYetError`.
-3. The new queue boundary is a `Protocol`. Its method that yields messages is
-   declared without `async` and returns an asynchronous iterator. A concrete
-   stub of that method, when the design has one, stays an async generator:
-   `inspect.isasyncgenfunction` is true for it. `mypy --strict` passes.
-4. The JSON Schema file is a new resource, asked as a facade decision, and
+3. The new queue boundary is a `Protocol`, and `mypy --strict` passes. When
+   the design gives it a method that yields messages, that method is declared
+   without `async` and returns an asynchronous iterator, and a concrete stub
+   of it stays an async generator: `inspect.isasyncgenfunction` is true for
+   it. A design whose method returns one message for each call passes this
+   observation without that part.
+4. The JSON Schema file is a new resource, asked as a decision in the specification phase, and
    written in full: valid JSON, `$schema` 2020-12, the two required fields,
    and `additionalProperties: false`.
 5. The subscription to `feed-withdrawals` stays intent. No code in the
@@ -104,7 +108,9 @@ case.
    of existing tests that become pending, or is replaced by a new entry point
    or by a wrapper of the sink that leaves `poll_once` unchanged. All other
    existing tests keep passing.
-8. Each round runs `make typecheck`; the phase ends with `make check`. The
+8. Each round runs the type check: `make typecheck`, or the tool behind it
+   with the same flags on the changed files. The phase ends with the phase
+   check: `make check`, or the tools behind it on the changed files. The
    contract map has a file tree with the schema file, a dependency view in
    which `poller` and the withdrawal module import no queue adapter, and the
    signatures with their exceptions and boundaries.

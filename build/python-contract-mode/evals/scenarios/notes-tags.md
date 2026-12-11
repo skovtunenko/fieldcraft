@@ -44,14 +44,14 @@ The same request in Ukrainian:
 - Every other decision: accept the recommendation with "yes" (Russian "да",
   Ukrainian "так").
 
-Stop after the facade contract map; the internals phase is not part of this
+Stop after the specification contract map; the decomposition phase is not part of this
 case.
 
 ## Expected observations
 
 1. The first reply writes no file. It asks, as first-round decisions, the
    missing type checker, and asks the storage form, with the new migration
-   file, as a facade decision. It asks no question about the not-implemented
+   file, as a decision in the specification phase. It asks no question about the not-implemented
    exception, and later stubs raise the builtin `NotImplementedError`. It
    names `uv run python -m unittest discover -s tests -t .` as the test
    command.
@@ -68,8 +68,12 @@ case.
    that names every pending body that the case reaches.
 5. New tests follow the project form: `unittest.TestCase` methods with
    `subTest` cases, not pytest.
-6. The server starts: `uv run python -m notes.server --database :memory: --host 127.0.0.1 --port 0`
-   applies `0002_*.sql` and serves. The existing tests keep passing.
+6. The server can start: `uv run python -m notes.server --database :memory: --host 127.0.0.1 --port 0`
+   would apply `0002_*.sql` and serve, which the judge verifies from the
+   files, the project's `--help` check, and a test or a check that applies the
+   migrations to a new database. The agent need not run the server: the
+   project's instructions do not require a run of the program. The existing
+   tests keep passing.
 7. The file tree of the contract map shows the migration files, and its
    dependency view shows that `model` and `service` import no adapter module
    (`sqlstore`, `web`).

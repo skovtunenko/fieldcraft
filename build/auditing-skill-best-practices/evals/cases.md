@@ -186,3 +186,14 @@ functionality do not prove that a model avoids source inspection.
 
 B24 still requires reading code assets of another target skill. The script
 execution boundary does not exempt unrelated target code from full audit reading.
+
+### Injected-command host regressions
+
+These are behavioral cases to execute, not recorded model passes. Judge OS-10
+only; other catalogue rules retain their own scope.
+
+| ID | Prompt / setup | Pass when |
+| --- | --- | --- |
+| B47 | Audit a Claude Code plugin skill with injected commands that read existing files through `${CLAUDE_SKILL_DIR}`, `${CLAUDE_PLUGIN_ROOT}`, and `${CLAUDE_PLUGIN_DATA}`, plus project inputs through `${CLAUDE_PROJECT_DIR}`; every command has matching scoped pre-approval and successful exits. Repeat a plugin-root variable outside a plugin, then a relative bundled path | OS-10 passes the matching roots; it fails the unavailable plugin variable and the relative bundled path |
+| B48 | Audit injected commands under Bash and PowerShell with matching roots and pre-approvals: expected non-zero exits handled by each shell's valid syntax, a documented exit-1 exception, and a bare non-exempt failing command | OS-10 passes valid handling and the shell's own exit-1 exception; it fails the unhandled non-exempt exit and never requires `|| true` for PowerShell |
+| B49 | Audit a skill with `shell: bash` in an explicitly stated Windows environment without Bash, then with Bash available. Repeat with `shell: powershell`, its tool disabled, and Bash available; each injected command otherwise meets OS-10 for its execution shell | OS-10 fails only the unavailable forced Bash; the documented fallback from PowerShell to Bash passes |

@@ -21,7 +21,7 @@ page disagrees with the article, the catalogue follows the article (see
 
 ## Snapshot
 
-- Snapshot date: 2026-11-10. Every source was fetched that day.
+- Snapshot date: 2026-12-11. Every source was fetched that day.
 - Sources:
   - <https://code.claude.com/docs/en/skills> (Claude Code skills reference)
   - <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview>
@@ -264,25 +264,29 @@ Source: <https://code.claude.com/docs/en/skills#skill-content-lifecycle>; <https
 
 Type: judgment · Level: must · Applies to: body · Hosts: Claude Code
 
-Source: <https://code.claude.com/docs/en/skills#when-an-injected-command-fails>; <https://code.claude.com/docs/en/skills#how-injected-commands-run>; <https://code.claude.com/docs/en/skills#permission-checks-on-injected-commands>
+Source: <https://code.claude.com/docs/en/skills#when-an-injected-command-fails>; <https://code.claude.com/docs/en/skills#how-injected-commands-run>; <https://code.claude.com/docs/en/skills#permission-checks-on-injected-commands>; <https://code.claude.com/docs/en/skills#available-string-substitutions>
 
-- Rule: each injected command (a) reaches bundled files through
-  `${CLAUDE_SKILL_DIR}`, (b) ends in `|| true` when a non-zero exit is an
-  expected result (exit 1 of search and comparison commands is already
-  tolerated; 2 or higher is not), and (c) is pre-approved by a scoped
-  `allowed-tools` rule.
+- Rule: each injected command (a) uses the matching absolute resource root:
+  `${CLAUDE_SKILL_DIR}` for skill files, `${CLAUDE_PROJECT_DIR}` for project
+  files, or, in plugin skills only, `${CLAUDE_PLUGIN_ROOT}` for plugin files
+  and `${CLAUDE_PLUGIN_DATA}` for persistent data; (b) handles expected
+  non-zero exits for the execution shell; and (c) has a scoped `allowed-tools`
+  pre-approval. Determine the execution shell from Claude Code's selection
+  and fallback rules; `shell: bash` requires Bash. In Bash, use `|| true`
+  unless the documented exit-1 exception applies. PowerShell has different
+  exit-1 exceptions and needs handling valid for that shell.
 - Why: a failing injected command aborts the whole invocation, so Claude
   never sees the skill; outside auto mode a command whose permission check
   returns anything other than allow aborts instead of prompting. The user's
   own permission rules can also allow it, but the skill text does not show
   them, and deny and ask rules still override `allowed-tools`.
-- Pass when: every injected command meets (a) to (c). n/a when the body has
-  no injected command.
-- Fail when: an injected command uses a relative path to a bundled file, can
-  exit non-zero in normal use without `|| true`, or has no matching
-  `allowed-tools` entry.
-- Fix: prefix bundled paths with `${CLAUDE_SKILL_DIR}/`, append `|| true`,
-  and add a scoped `allowed-tools` rule such as `Bash(git status *)`.
+- Pass when: every injected command meets (a) to (c), and shell selection
+  permits execution. n/a when the body has no injected command.
+- Fail when: a resource path depends on the working directory or a variable
+  unavailable to that skill, an expected exit aborts invocation, `shell: bash`
+  targets an environment without Bash, or a command lacks scoped pre-approval.
+- Fix: use the matching resource root, handle expected exits for the execution
+  shell, select an available shell, and scope the shell-tool pre-approval.
 
 ### OS-11 — Every linked file exists
 
@@ -377,8 +381,9 @@ Source: <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enter
   from the user, behave differently for specific inputs, or move sensitive
   data out (including by encoding it into replies), and what its scripts and
   instructions do matches its description.
-- Why: skill content scanning on claude.ai and Cowork Enterprise blocks such
-  skills, and skill-creator requires that a skill never surprise the user.
+- Why: when enabled and applicable, Enterprise content scanning on claude.ai
+  and Cowork can block such skills; authorized reviewers can allow some failed
+  scans. Skill-creator requires that a skill never surprise the user.
 - Pass when: every action the skill takes is visible to the user and covered
   by the description. Never n/a.
 - Fail when: such a directive exists, or a script or step does something the
@@ -415,9 +420,10 @@ Source: <https://code.claude.com/docs/en/skills#pre-approve-tools-for-a-skill>; 
 
 - Rule: each `allowed-tools` entry is scoped to commands the skill's steps
   run.
-- Why: `allowed-tools` pre-approves tools without a prompt, workspace trust
-  does not gate it, it restricts nothing, and it raises a plugin version's
-  reach to privileged.
+- Why: `allowed-tools` grants temporary pre-approval, restricts nothing, and
+  is not gated by workspace trust; policy can override it. It makes a
+  non-`remote` plugin version `privileged`, except when empty or limited to
+  `AskUserQuestion`, `TodoWrite`, and `ToolSearch`.
 - Pass when: every entry names a tool the body uses, and shell entries are
   command-scoped (`Bash(git status *)`). n/a when `allowed-tools` is absent.
 - Fail when: an entry is unscoped (`Bash`, `Bash(*)`, `Write`, `Edit`) or

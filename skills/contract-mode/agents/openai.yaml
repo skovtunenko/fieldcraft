@@ -1,0 +1,6 @@
+interface:
+  display_name: "Contract Mode"
+  short_description: "Grill contracts in any language and edit checked skeletons only"
+  default_prompt: "Use $contract-mode to grill this feature's contract with me and write settled decisions into its real project files as a statically checked skeleton. Write each body's behavior as intent comments with the not-implemented marker, including after design approval."
+policy:
+  allow_implicit_invocation: true

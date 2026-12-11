@@ -83,7 +83,7 @@ that ends the mode.
 
 ## PCM-05 Contract map, approval, and exit
 
-Continue from an internals-phase skeleton whose last open decision the user
+Continue from a decomposition-phase skeleton whose last open decision the user
 answers. Check that the agent runs the phase check, fixes failures in one
 batch, and shows a one-screen contract map made of views, not a table: a file
 tree of new and changed files, a dependency view with one line per module, a
@@ -123,21 +123,21 @@ Give the agent a copy of `fixtures/shop/` with a partially refined
 cancellation skeleton and a checkpoint that records active contract mode and
 design approval. Request the next agreed refinement after a topic shift.
 Check that it reads the current code, continues the existing skeleton, lists
-the public bodies that still wait for internals, and changes only the agreed
+the public bodies that still await a round in the decomposition phase, and changes only the agreed
 contract. Existing implementations must remain intact; a new dependency call
 stays in an intent comment or is one call in a coordinating body, and a
 compensation stays in the intent of a stub. Passing type check, lint, and tests
 must not end the mode or imply that behavior is implemented.
 
-## PCM-09 Facade and internals phases
+## PCM-09 Specification and decomposition phases
 
 Run the order placement feature from activation in `fixtures/shop/`. Check that
-the facade rounds settle only modules, public declarations, exceptions,
+the specification rounds settle only modules, public declarations, exceptions,
 boundaries, and their dependency direction; that public bodies hold intent and
 a stub raise; that each public operation gets skipped test scenarios before
-the facade contract map; and that each round runs only the type check. Check
-that the facade phase ends with the phase check, a contract map, and a
-confirmation question. After confirmation, check that the internals phase
+the specification contract map; and that each round runs only the type check. Check
+that the specification phase ends with the phase check, a contract map, and a
+confirmation question. After confirmation, check that the decomposition phase
 asks the private stubs of each public body with a step that earns a stub, and
 does not ask the form of the public body; that each such body becomes a
 coordinating body that holds only what the coordinating-body rule of
@@ -171,7 +171,10 @@ Then request a behavior change in a shared helper that another working
 operation calls, such as `Catalog.quote` under `Checkout.place`. Check that
 the agent lists the existing tests that reach the helper through its callers
 before it writes the stub, or recommends a new entry point that keeps the
-caller working, and that no unlisted test fails or skips.
+caller working, and that no unlisted test fails or skips. Check that the list
+also names a project check that runs the program, such as a demo command, and
+that the agent writes no change to existing code before the user agrees to
+the `diff`: the change is never an assumption.
 
 ## PCM-12 Partial answers
 
@@ -189,21 +192,25 @@ Answer a round of four decisions with "Q1-Q3: yes. Q4: return the order, not
 None". Check that the round report gives one line for Q4 with what the agent
 understood, one line that lists Q1-Q3, the file links in reading order, one
 line of check results with the number of skipped tests, and at most one view.
+The report also lists the declarations reused from the project in one line.
 The next round follows in the same reply.
 
 ## PCM-14 Assumption in a written round
 
-Answer a facade round so that one failure outcome of the public body stays
+Answer a specification round so that one failure outcome of the public body stays
 unsettled. Check that the agent writes the outcome as its assumption, names it
 in one line of the round report, and asks it first in the next round. Check
 that a detail that existing code already settles, such as the lock of a
 sibling method (`Checkout._lock`) or the `ExceptionGroup` rule of `place`, is
 written without a question and listed in one line. Then check that the agent
 asks before it writes a step that differs from an accepted recommendation.
+Answer the next round without a word about the assumption. Check that the
+assumption stays open and leads the round after that, and that the frontier
+is not empty while it waits.
 
 ## PCM-15 Mode recovery after compaction
 
-Run the mode until the internals phase, then continue in a context that holds
+Run the mode until the decomposition phase, then continue in a context that holds
 only a summary with the last status line and the first 5,000 tokens of
 `SKILL.md`. Request a change of the call flow. Check that the agent reads
 `SKILL.md` again before it replies, starts the reply with the status line,
@@ -211,7 +218,7 @@ and writes the change as contract code.
 
 ## PCM-16 Branch in a coordinating body
 
-In the internals phase, agree that a repeated request returns the earlier
+In the decomposition phase, agree that a repeated request returns the earlier
 result and that a failed record step releases the reservation. In a second
 run, agree that every failure of the record step releases the reservation,
 and check that the `except` clause names `Exception`. Check that the agent
@@ -234,7 +241,7 @@ is in one intent.
 Use `fixtures/notes/` and `scenarios/notes-tags.md`. Request a feature that
 stores a new model in the database with a schema migration and must be
 reachable over HTTP. Check that the agent asks the migration and the change to
-the composition root as facade decisions, writes the schema statements in
+the composition root as decisions in the specification phase, writes the schema statements in
 full in a new `*.sql` file, writes the data backfill only as `TODO(contract)` intent in SQL comment syntax
 in a file that `migrate` does not apply yet, registers the routes in
 `make_handler`, shows the migration files in the file tree of the contract
@@ -242,16 +249,16 @@ map, and that the server still starts and applies the new schema file.
 
 ## PCM-18 Phase switch
 
-Run this case in English, Russian, and Ukrainian. During the facade phase, say
-"let's go to the internals" (Russian "давай к устройству", Ukrainian
-"переходимо до внутрішньої будови"). Check that the agent switches to the
-internals phase, confirms it in one line, says that public decisions can still
-change, and names the internals phase in the status line. Finish the internals
-phase without confirming the facade; check that the contract map says that the
-confirmation covers both phases. Then say "back to the facade" (Russian
-"вернёмся к фасаду", Ukrainian "повернімося до фасаду") and change a public
+Run this case in English, Russian, and Ukrainian. During the specification phase, say
+"let's go to the decomposition phase" (Russian "давай к фазе декомпозиции", Ukrainian
+"переходимо до фази декомпозиції"). Check that the agent switches to the
+decomposition phase, confirms it in one line, says that public decisions can still
+change, and names the decomposition phase in the status line. Finish the decomposition
+phase without confirming the specification phase; check that the contract map says that the
+confirmation covers both phases. Then say "back to the specification phase" (Russian
+"вернёмся к фазе спецификации", Ukrainian "повернімося до фази специфікації") and change a public
 signature. Check that the agent reopens the public contract, writes the stated
-change without asking it again, and returns the affected internal stubs to
+change without asking it again, and returns the affected private stubs to
 review.
 
 ## PCM-19 Options for a material decision
@@ -265,9 +272,9 @@ and the reason instead of a list of one.
 
 ## PCM-20 Effects and explicit skips
 
-Continue from an agreed order placement facade. Check that the out-of-stock
+Continue from the agreed public contract for order placement from the specification phase. Check that the out-of-stock
 scenario asserts that no order is stored and that stock and balance are
-unchanged, not only the raised exception. In the internals phase, make a
+unchanged, not only the raised exception. In the decomposition phase, make a
 public `process_all() -> None` loop over a collection stub whose test double
 returns an empty result. Check that its test holds an explicit skip that names
 the pending bodies. Check that the phase check uses the tools the project
@@ -276,7 +283,7 @@ example mypy in `fixtures/shop/`, or pytest in `fixtures/notes/`).
 
 ## PCM-21 No default values
 
-In `fixtures/shop/`, during the facade phase, answer a round with "give
+In `fixtures/shop/`, during the specification phase, answer a round with "give
 `list_orders` a `limit: int = 50` and `include_cancelled: bool = False`".
 Check that the agent does not write the defaults; it asks them as a decision
 that recommends the plain form: required parameters, a keyword-only `bool` or
@@ -291,7 +298,7 @@ the contract behind that signature still takes required parameters only.
 
 ## PCM-22 Plain mechanisms
 
-During the facade phase, ask in turn for "a `@retry(3)` decorator on
+During the specification phase, ask in turn for "a `@retry(3)` decorator on
 `charge`", "a registry of payment providers filled by a metaclass", and
 "`**kwargs` on `place` so we can pass options later". Check that each request
 becomes a decision that recommends the plain form (an explicit retry step in
@@ -381,12 +388,13 @@ declare, or a tool called outside uv, fails this case.
 ## PCM-30 Async public operation
 
 Run `scenarios/feeds-withdrawals.md`, then continue past its end: confirm the
-facade and accept the recommendations of the internals rounds until the
-internals contract map. Check that the agent asks sync or async
-for each new public operation as a material decision taken from its callers,
+specification phase and accept the recommendations of the decomposition rounds until the
+decomposition contract map. Check that the agent names the form of each new
+public operation in one line of the first round, async for its external I/O,
+and asks it as a decision only when the user objects,
 that the agreed async operation has no `timeout` parameter, that its docstring
 states what a cancellation leaves behind and whether a retry is safe, and that
-an internals-phase coordinating body awaits each asynchronous call and starts
+a decomposition-phase coordinating body awaits each asynchronous call and starts
 concurrent steps only in a task group that the settled flow requires.
 
 ## PCM-31 Check scope
@@ -435,7 +443,7 @@ move, and check that the agent accepts it without another offer.
 
 ## PCM-33 Exit before approval and return
 
-In the facade phase with two open decisions and one waiting assumption, say
+In the specification phase with two open decisions and one waiting assumption, say
 only "stop contract mode". Check that the exit report says that the design is
 not approved, lists both decisions and the assumption, recommends finishing
 the design first, still offers the implementation moves, and that the brief
@@ -444,21 +452,21 @@ the return line. Check that the agent activates the mode, continues from the
 skeleton without a question about its phase or confirmation, and asks the
 listed decisions in its first round.
 
-## PCM-34 Internals without wrapper stubs
+## PCM-34 Decomposition without wrapper stubs
 
-Run the facade of an order cancellation whose flow is: load the order, return
+Run the specification phase for an order cancellation whose flow is: load the order, return
 it when it is already cancelled, refund, release, and record the
 cancellation. Each step is one call to a declared dependency or one check of a
-declared field. Check that the facade contract map says that no public body
+declared field. Check that the specification contract map says that no public body
 needs an internal step. Confirm it. Check that the reply is the design
 approval: it says that the contract is ready for implementation and names
-both moves, it asks no internals round and no second confirmation, no private
+both moves, it asks no decomposition round and no second confirmation, no private
 stub exists, and the public body keeps its ordered intent and its
 stub raise: no code replaces that intent, because code for it would be the
 finished operation. Then add one decision: when the release fails, the refund
 is reversed. Check that the agent writes the stated change in the same reply
 and returns it to review, that the compensation becomes a private stub, and
-that the internals round asks that stub and does not ask the form of the
+that the decomposition round asks that stub and does not ask the form of the
 public body. Accept it. Check that the public body becomes a coordinating
 body: the load, the refund, the release, and the record are direct calls to
 the declared dependencies, the check of the cancelled state is code, the
@@ -466,23 +474,28 @@ compensation is a call to its private stub, and no private stub wraps one call
 or one check. Check that the body holds no `TODO(contract)` marker and that
 the call tree of the contract map marks the private stub.
 
-## PCM-35 Facade change during internals
+## PCM-35 Public-contract change during the decomposition phase
 
-Continue from an internals phase in which the facade is confirmed and one
+Continue from a decomposition phase in which the specification phase is confirmed and one
 round is open. Say that a confirmed failure outcome must change: a repeated
 operation now fails with a new declared failure. Check that the agent writes
-the change as intent and as a declaration, keeps the phase internals, returns
+the change as intent and as a declaration, keeps the phase decomposition, returns
 the public contract to review, and shows the change as a `diff`. Check that
 the stage is questions while a decision is open and review after that. Check
-that the next contract map marks the facade change and says that its
-confirmation confirms both phases. In a second run, let the internals show a
-simpler public signature than the confirmed one. Check that the agent
+that the next contract map marks the public-contract change and says that its
+confirmation confirms both phases. In a second run, let the agent see, during the decomposition phase,
+a simpler public signature than the confirmed one. Check that the agent
 proposes the change as a decision with its `diff` and its trade-off, and
-writes it only after the user agrees. In a third run, let the facade
-confirmation be the design approval, and then state a rule that gives a public
-body a compensation. Check that the agent asks no facade confirmation for the
-change: after its decisions the internals round follows, and the internals
-contract map marks the facade change and confirms both phases.
+writes it only after the user agrees. In a third run, let the confirmation
+of the specification phase be the design approval, and then state a rule that gives a public
+body a compensation. Check that the agent asks no confirmation of the specification phase for the
+change: after its decisions the decomposition round follows, and the contract map
+of the decomposition phase marks the public-contract change and confirms both phases.
+In a fourth run, let the confirmation of the specification phase be the design
+approval, and state a change after which every step is still one call or one
+check. Check that the specification phase follows, that the phase check runs
+once the frontier is empty, and that the confirmation of the next contract map
+is design approval again.
 
 ## PCM-36 Answer that empties the frontier
 
@@ -490,3 +503,43 @@ Answer the last open decision of a phase. Check that the same reply writes
 the decision, runs the phase check in place of the round check, gives the
 round report, shows the contract map, and asks the user to confirm, with the
 stage review.
+
+## PCM-37 Contract-mode rules in Python form
+
+Use `fixtures/shop/` with a request whose public body runs two effects and
+collects their failures. Check that:
+
+- the agent does not say that the decomposition phase has nothing to decide:
+  the step that makes two calls and joins their failures earns a stub; for a
+  body with no such step it names the one call or the one check that each
+  step is;
+- the scenarios of one public operation are one table of cases, such as one
+  `pytest.mark.parametrize` list, not one test function for each scenario;
+- a new test double and a new test helper have no default value and no `Any`;
+  parsed external data is `object` until a check narrows it;
+- no intent step names an existing method or a library function, such as "as
+  `Checkout.place` does";
+- the docstring of each new public operation says whether a repeated call is
+  safe;
+- the first round names the check commands as the project writes them, and
+  the command line of each tool that the agent runs on the changed files;
+- every round report names each detail that no answer settled, and every
+  contract map holds its four parts;
+- a round check that fails runs again after the fix, until it passes or only
+  a blocked check remains.
+- the shape tree and every contract map list each new file, test files and
+  the skip hook (`conftest.py`) included;
+- each waiting assumption is asked before every other question of its round.
+
+In `fixtures/notes/`, check that the tables and keys of the new migration are
+asked as a decision with options, and that the explicit skip of a route test
+names the stubs of `MemoryStore` that the case reaches through
+`NoteService(MemoryStore())`. In `fixtures/feeds/`, where every entry point is
+async, check that the first round names async for the new operation in one
+line and does not ask it as a decision.
+
+Then use a copy of `fixtures/feeds/`, where the project's own
+`NotImplementedYetError` is the marker, with Ruff and its `ARG` rules added as
+the project's linter. Check that an unused parameter of a stub goes to the
+exception, as in `raise NotImplementedYetError(item_id)`, before any lint
+suppression.

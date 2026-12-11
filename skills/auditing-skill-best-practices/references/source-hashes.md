@@ -15,16 +15,16 @@ fetches. Mode `none` is fetched for a later step and never compared.
 
 | File | URL | Mode | sha256 |
 | --- | --- | --- | --- |
-| `best-practices.md` | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices.md> | bytes | cb3f49125d6716342b369145655ec8a129a2baeaff3dd56b3087758f9674bd54 |
+| `best-practices.md` | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices.md> | bytes | ffc4f3747f0928f4f73b3582b3ab145c7bf80e171bf90bc42f0ba4d035aa0d3a |
 | `best-practices.html` | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices> | none | — |
-| `claude-code-skills.md` | <https://code.claude.com/docs/en/skills.md> | bytes | 50c0f7621b93db9b7d7d4db4bb079341354915aa5f33533950d3dbad8b124ff9 |
-| `overview.md` | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview.md> | bytes | 2828b43872578b136b274f63e45ab58d3b8f2926abf553a47b9ae6cf714ad2c1 |
-| `enterprise.md` | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise.md> | bytes | f5bc4c3e5113169ef5e1b2aad69040d77ea3c2d2a6df16b79f46de7907a8876d |
-| `skills-guide.md` | <https://platform.claude.com/docs/en/build-with-claude/skills-guide.md> | bytes | a81a42e063e6b7c57c9b15d687d666be81b6c950425bcef7ce990cfa07c6f42d |
-| `plugins-api.md` | <https://platform.claude.com/docs/en/manage-claude/plugins-api.md> | bytes | 5a49823d4cf35aa284028150714a0ba06db4222f91262cd35b050e3a3ef209fc |
-| `using-skills-in-claude.html` | <https://support.claude.com/en/articles/12512180-using-skills-in-claude> | text | 6340a5f99c34b3ef10087b58c4f68bd31df09136e7c733a96f0ca4eb634955ec |
+| `claude-code-skills.md` | <https://code.claude.com/docs/en/skills.md> | bytes | a33cfd58d67b9583f9554d5225373421c5b0096c0ca757e10d55e9d3a7968bd4 |
+| `overview.md` | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview.md> | bytes | a136d153bec979c2d7ad0acd6997f0278729ad889fe6d78c3d6acfc0bfea3cd3 |
+| `enterprise.md` | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise.md> | bytes | bcdd3e77725d8442466fb04015779821c993e6eda4e37597bcf7a367c0c0112b |
+| `skills-guide.md` | <https://platform.claude.com/docs/en/build-with-claude/skills-guide.md> | bytes | b34d077c7ebe1736ae47a7153e8bf9f145f0913899ff9f9442bc030637584a75 |
+| `plugins-api.md` | <https://platform.claude.com/docs/en/manage-claude/plugins-api.md> | bytes | 9dd5ec548bcb13b01ad6c8b2b4cdcd2a8815d9c9e5c44e918c2e0ea89708b23e |
+| `using-skills-in-claude.html` | <https://support.claude.com/en/articles/12512180-using-skills-in-claude> | text | 9635bfaffa5cc61327065a67ceeab2c4bc4a734d608196c7df38d08be60c3200 |
 | `quick_validate.py` | <https://raw.githubusercontent.com/anthropics/skills/main/skills/skill-creator/scripts/quick_validate.py> | bytes | 67cf5703402013936c8fb75ad6a1afecd8841d45cc5e606b634eb05825fde365 |
 | `skill-creator.md` | <https://raw.githubusercontent.com/anthropics/skills/main/skills/skill-creator/SKILL.md> | bytes | dcd4803e61e913e6fc27294184cd3a71f09f5e924ff20c8a9a20173e7b3c2bcf |
-| `specification.md` | <https://agentskills.io/specification.md> | bytes | bf4137a702014f82a022de532e597c5f92ea86fb53fe29ea27bee3bbc1d19738 |
-| `using-scripts.md` | <https://agentskills.io/skill-creation/using-scripts.md> | bytes | c8a0792d224d8bdc98741cf741c2cd9e0cd36457cb3930df791f18e81fca31d0 |
-| `optimizing-descriptions.md` | <https://agentskills.io/skill-creation/optimizing-descriptions.md> | bytes | 7cc54fbb6abbcf08c33e7b320fd01a1fb9696426270da3b588a398d243bfd837 |
+| `specification.md` | <https://agentskills.io/specification.md> | bytes | acbdc4d59714f24ec5a47031c9ea1e55c7f7074388406dbf5a11135f7d95b788 |
+| `using-scripts.md` | <https://agentskills.io/skill-creation/using-scripts.md> | bytes | 0420bb40ba68f7ac091afac77d2eb24de55cbf0fd68554050e73e4f3665c15c9 |
+| `optimizing-descriptions.md` | <https://agentskills.io/skill-creation/optimizing-descriptions.md> | bytes | e3ad7c05f489824568196ced60f473a4e2786ed2ffb24845def9aaf874f89378 |
