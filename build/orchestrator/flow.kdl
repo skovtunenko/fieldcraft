@@ -1,0 +1,44 @@
+skillflow 1.0 skill-version="2026.11.25.2" skillflow-version="2026.12.15.2"
+
+context {
+	input request "orchestrator on or /orchestrator, optional model choices and an optional first task."
+
+	output "The active model choices, task reports and the names of workers still active at exit."
+
+	invariant by=llm "Keep mode active across tasks until orchestrator off. Restore checkpoints, approvals and evidence after context loss or a correction."
+	invariant by=llm "Read project rules and baseline changes before edits. Give each file one writer. Serialize overlaps, including generated files."
+	invariant by=llm "Keep Git, external actions and delegation with the main agent. Require authority for external or destructive actions. Commit only verified task changes with clear ownership."
+	invariant by=llm "Reuse approvals. Prepare reviewable work before requests for missing input, decisions or authority. Keep independent work in progress."
+}
+
+phase session "Activate once. A task report leaves the mode active." {
+	step activate by=llm "Map DOER to standard and REASONING to strong from the live model list. Apply overrides. Use frontier only by request. Confirm both models. Wait if there is no task." {
+		tools spawn
+		output models "The two choices for this session."
+	}
+
+	phase task-rounds "Repeat for the included task and each later task until orchestrator off. On off, go directly to handoff, even during work." {
+		decide delegate by=llm "Can workers provide a named advantage that exceeds the cost of a handoff?" "Keep coupled work together. Use direct work if workers or the required Advantage line are absent." {
+			when yes {
+				step announce by=llm "Before each spawn, state Advantage and why parallel work, noisy exploration, fresh review or isolation helps."
+
+				step assign by=llm "Use DOER for execution and REASONING for judgment. Fall back to the default model. Reuse related workers. Give independent reviews fresh context." {
+					tools spawn
+					output returns "Goal and Advantage lead the brief. Specify scope and checks. Collect results, paths, evidence and blockers in at most 30 lines. Keep bulk output in a file."
+				}
+			}
+
+			when no {
+				step direct by=llm "Research, implement and verify directly. Use tools in parallel as needed."
+			}
+		}
+
+		phase verification-rounds "Check integrated work. Repeat after repairs. After two failed repairs, reassess once. Mark unresolved work PARTIAL." {
+			step verify by=llm "Compare current artifacts and behavior with the acceptance criteria. Repair failures within scope."
+		}
+
+		step report by=llm "Finish only with criteria met and no active writers. Report outcome, checks and gaps, commits, decisions and actual models on five lines. Use unknown for unknown models and none for empty fields."
+	}
+
+	step handoff by=llm "On orchestrator off, name live workers and let them finish. Work directly and avoid their files."
+}

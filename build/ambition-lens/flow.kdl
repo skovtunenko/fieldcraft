@@ -1,0 +1,51 @@
+skillflow 1.0 skill-version="2026.12.15.1" skillflow-version="2026.12.15.4"
+
+context {
+	input task "The current conversation, a supplied task or another conversation."
+
+	output "Up to three proposals and a question about which to start."
+
+	invariant by=llm "Aim higher on the task itself. Wait for the user's choice before starting any proposal or previously announced next step."
+}
+
+phase evidence ref="Steps" "Ground each proposal in something that happened in the task." {
+	decide source by=llm "What material did the user supply?" {
+		when missing {
+			end "Ask for the task in one question."
+		}
+
+		when another-conversation {
+			step identify by=llm "Ask which conversation to use." {
+				input conversation "The conversation the user names."
+			}
+
+			gate consent "May I read its transcript or log?" "Wait for an explicit yes in chat before reading."
+		}
+
+		when current "Use the supplied task or this conversation."
+	}
+
+	step collect by=llm "Collect the goal, results with numbers, decisions, constraints and dead ends. A filename alone is insufficient."
+}
+
+phase proposals "Test every lens independently. Several can apply to the same task." {
+	step evaluate by=llm """
+		- Speed: remove unnecessary work or shorten manual, serial or duplicated work.
+		- Altitude: identify the recurring outcome or decision and the access needed to own it.
+		- Depth: test an unchecked assumption against raw data with an outside judge.
+		- Range: after two stalled attempts or for a sceptical audience, borrow a field's proven method.
+		"""
+
+	decide matches by=llm "Does the evidence trigger any lens?" {
+		when yes {
+			step rank by=llm "Rank up to three candidates by value for effort. Use the user's language and English lens tags. Give the evidence, larger outcome, first step and effort. Explain departures from prior decisions."
+			step adapt by=llm "For finished work, target the next run. Name the skill change that would make the best proposal standard, if applicable. Give a ready prompt only for a separate session."
+		}
+
+		when no {
+			step missing-evidence by=llm "Write one line naming the evidence that would trigger a lens."
+		}
+	}
+
+	step ask by=llm "Ask which candidate, if any, to start. Mention any announced next step that also waits for the choice."
+}

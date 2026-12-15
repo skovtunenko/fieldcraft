@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.12.08.1"
+skillflow 1.0 skill-version="2026.12.15.1" skillflow-version="2026.12.15.2"
 
 context "The skill builds a candidate-specific interview plan with the interviewer and renders the approved plan into one offline HTML helper." {
 	input sources "Role description, CV, prior feedback, remarks, and prepared questions in any file form; connected sources only on request."
@@ -22,6 +22,7 @@ context "The skill builds a candidate-specific interview plan with the interview
 	invariant "After approval, a plan change needs a new approval record. A Background correction updates the same spec and page and keeps the questions."
 	invariant "The agent writes nothing into the skill folder and installs no Python packages."
 	invariant "The agent reads no template or generated HTML, and edits the template only on an explicit request."
+	invariant "No artifact carries compensation data; the scripts refuse a draft or spec with rates, salary, or pay ranges."
 }
 
 decide mode "Help, build, or both?" by=llm ref="Modes" {
@@ -109,7 +110,7 @@ phase strategy ref="Build the interview strategy" "Step 4 builds the interview s
 		}
 	}
 
-	step write-draft by=llm ref="Draft" "Write the draft JSON in the final spec's shape, with stable IDs and known fields only." {
+	step write-draft by=llm ref="Draft" "Write the draft JSON in the final spec's shape, with stable IDs and known fields only; every question names its evidence and source in `basis`." {
 		output draft "The draft plan in the shape of the final spec."
 	}
 }
@@ -123,14 +124,16 @@ phase structure-gate ref="Gate: visual interview structure" "Step 5 gets the int
 		when not-supplied {
 			step fill-structure by=llm "Place every question in timeboxed sections and link each section to its requirements."
 
-			// ? On a damaged review template the skill says to reinstall, but not who acts or whether the flow ends (scripts/review_plan.py:304).
-			step render-review by=code file="scripts/review_plan.py" ref="Render and collect comments" "Render the draft into the review page, open it, and ask the interviewer to paste its review prompt into chat." {
-				output review-html "The visual review page of the draft."
-				catch "Fix the draft or the output path, then render again; on a damaged template, reinstall the skill."
-			}
+			phase review-rounds "Render the same page again after each revision. Repeat until the interviewer approves. Save the approval record once, after review." {
+				// ? On a damaged review template the skill says to reinstall, but not who acts or whether the flow ends (scripts/review_plan.py:304).
+				step render-review by=code file="scripts/review_plan.py" ref="Render and collect comments" "Render the draft into the review page, open it, and ask the interviewer to paste its review prompt into chat." {
+					output review-html "The visual review page of the draft."
+					catch "Fix the draft or the output path, then render again; on a damaged template, reinstall the skill."
+				}
 
-			// ? The skip question is only an example with no fixed place, but its yes counts as approval (SKILL.md:32, SKILL.md:159).
-			gate approve-structure "Do you approve the revised interview structure?" ref="Apply requests and continue" "Each round applies the pasted prompt to the same draft, resolves the comments, and renders the same page again. A yes to a skip question also approves."
+				// ? The skip question is only an example with no fixed place, but its yes counts as approval (SKILL.md:32, SKILL.md:159).
+				gate approve-structure "Do you approve the revised interview structure?" ref="Apply requests and continue" "A yes to a skip question also approves. Otherwise apply the pasted requests to the same draft and resolve the comments before the next render."
+			}
 		}
 	}
 
@@ -146,22 +149,25 @@ phase enrichment ref="Create the interview spec" "Step 6 enriches the approved d
 }
 
 phase generate-validate "Steps 7 and 8 generate the page from the spec and check it." {
-	// ? The skill names no next step when the template or the skill version cannot be read (scripts/generate_interview_helper.py:344, scripts/generate_interview_helper.py:380, scripts/generate_interview_helper.py:407).
-	step generate by=code file="scripts/generate_interview_helper.py" ref="Generate the HTML deterministically" "Validate timeboxes and the approved candidate, role, and plan; render the page and print its approval record." {
-		output helper-html
-		output check-results "The lines that the generator and the validator print."
-
-		catch """
-			- No complete approval record: go back to the structure gate.
-			- The spec drifts from the copy or breaks the schema: fix the spec, never the copy, then generate again.
-			- The template or the skill version is unreadable: no next step.
-			""" {
+	phase generation-rounds "Repeat generation and validation after each correction. A change to the approved copy first requires fresh approval." {
+		// ? The skill names no next step when the template or the skill version cannot be read (scripts/generate_interview_helper.py:344, scripts/generate_interview_helper.py:380, scripts/generate_interview_helper.py:407).
+		step generate by=code file="scripts/generate_interview_helper.py" ref="Generate the HTML deterministically" "Validate timeboxes and the approved candidate, role, and plan; render the page and print its approval record." {
 			output helper-html
-		}
-	}
+			output check-results "The lines that the generator and the validator print."
 
-	step validate-html by=code file="scripts/validate_interview_helper.py" ref="Validate before sharing" "Check the embedded spec, Background, career coverage, the static HTML, and the JavaScript." {
-		catch "Fix every listed error, generate the page again, and validate again."
+			catch """
+				- No complete approval record: go back to the structure gate.
+				- The spec drifts from the copy or breaks the schema: fix the spec, never the copy, then generate again.
+				- The spec or the copy carries compensation data: remove it; a changed copy needs a new approval record.
+				- The template or the skill version is unreadable: no next step.
+				""" {
+				output helper-html
+			}
+		}
+
+		step validate-html by=code file="scripts/validate_interview_helper.py" ref="Validate before sharing" "Check the embedded spec, Background, career coverage, the static HTML, and the JavaScript." {
+			catch "Fix every listed error, generate the page again, and validate again."
+		}
 	}
 
 	step verify-render by=llm "Check the career inventory against the sources, then open Background in a browser preview." {

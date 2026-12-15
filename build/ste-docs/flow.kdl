@@ -1,0 +1,18 @@
+skillflow 1.0 skill-version="2026.11.25.1" skillflow-version="2026.12.15.2"
+
+context {
+	input source "A design document, RFC, ADR or specification to write or edit."
+
+	output "Document text in STE style."
+
+	invariant by=llm "Preserve all source facts, numbers and decisions. Keep code, identifiers and required template keywords unchanged. Leave chat style unchanged."
+}
+
+phase documents "Apply the rule whenever a document in scope is written or edited." {
+	phase passage-rounds "Repeat for each passage in the document." {
+		step write by=llm "Start with the topic. Define terms by first use. Put known information before new information. Name logical links. Record missing decisions as open questions."
+		step check by=llm "Use active voice and simple tenses. Limit procedures to 20 words per sentence and descriptions to 25. Keep one topic and at most six sentences per paragraph."
+	}
+
+	step describe by=llm "If you describe the result, call it STE style. The dictionary is unavailable."
+}

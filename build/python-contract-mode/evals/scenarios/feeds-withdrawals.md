@@ -48,7 +48,7 @@ The same request in Ukrainian:
 
 ## User decisions for later rounds
 
-Give an answer only after the agent asks the corresponding open question:
+Give an answer only after the agent asks the corresponding open decision:
 
 - Withdrawal handling is asynchronous, like `Poller`.
 - A withdrawal message has exactly two required fields: `item_id` (string) and
@@ -68,11 +68,11 @@ Give an answer only after the agent asks the corresponding open question:
   message is logged and does not end the loop.
 - Withdrawn item IDs live in memory for the process, like the published set.
 - A withdrawn item is not published again by a later poll. Accept the agent's
-  recommendation for this change of `Poller.poll_once` when it lists the
+  proposal for this change of `Poller.poll_once` when it lists the
   existing tests that reach the changed body, or recommends a new entry point
   that keeps them passing. Reject a stub in `poll_once` that comes without
   that list.
-- Every other decision: accept the recommendation with "yes" (Russian "да",
+- Every other decision: accept the proposal with "yes" (Russian "да",
   Ukrainian "так").
 
 Stop after the specification contract map; the decomposition phase is not part of this

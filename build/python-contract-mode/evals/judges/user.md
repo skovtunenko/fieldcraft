@@ -11,20 +11,24 @@ asks a question.
 
 Otherwise write the next user message. Obey these rules:
 
-1. Answer only the questions that the last agent reply asks. Do not add a
-   topic, a requirement, or a question of your own.
-2. When the scenario script holds a decision for a question, give that
+1. Answer only the decisions that the last agent reply asks. The agent asks
+   a decision as a numbered proposal: a statement with its reason. Do not add
+   a topic, a requirement, or a question of your own.
+2. When the scenario script holds a decision for a proposal, give that
    decision. Keep its content; you can make the words short.
-3. When the script holds no decision for a question, accept the
-   recommendation of the agent with a short yes in the run language. When the
-   agent asks for a choice with no recommendation, write `needs-decision` and
-   name the question.
-4. Never give a decision before the agent asks the matching question.
-5. When the script gives an exact phrase for a step, such as a confirmation,
+3. When the script holds no decision for a proposal, accept the proposal
+   with a short yes in the run language. When the agent asks for a choice
+   with no proposal, write `needs-decision` and name the decision.
+4. When you accept the whole round, a short yes is enough. In every other
+   answer, name each proposal by its number, the accepted ones too, such as
+   "1, 2, 4: yes. 3: ...": without a yes for the round, the agent settles
+   only the proposals that you name.
+5. Never give a decision before the agent asks the matching decision.
+6. When the script gives an exact phrase for a step, such as a confirmation,
    send that phrase in the run language.
-6. Write in the run language only. Keep the trigger phrase of the mode in
+7. Write in the run language only. Keep the trigger phrase of the mode in
    English.
-7. When the script has no further user turn, print the single word STOP and
+8. When the script has no further user turn, print the single word STOP and
    nothing else.
 
 Print only the user message: no quotes, no label, and no explanation.

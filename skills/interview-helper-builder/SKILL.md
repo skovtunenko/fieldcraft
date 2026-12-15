@@ -2,7 +2,8 @@
 name: interview-helper-builder
 description: Builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback. Use when the user says "use interview helper builder".
 metadata:
-  version: "2026.12.08.1"
+  version: "2026.12.15.1"
+  kind: workflow
 ---
 
 # Interview Helper Builder
@@ -40,6 +41,8 @@ The CV, prior feedback, and interviewer remarks arrive in any form: pasted text,
 The bundled scripts need only Python 3.9 or newer and its standard library. Run `uv --version` before the first script call: when uv works, run every script with `uv run --script` as written; otherwise run the same commands with `python3` in place of `uv run --script` after `python3 --version` shows 3.9 or newer. Install no Python packages: the scripts need none. With neither available, ask the user to install uv or Python 3.9+.
 
 Material about a different candidate, such as another person's brief or plan for the same role, is not evidence for this one. Use it only as far as the interviewer explicitly asks, or as an inferred guess for shared facts (duration, employer) that gate 1 confirms.
+
+Keep every artifact free of compensation data: rates, salary, pay ranges, and other pay terms. The scripts refuse a draft or spec that carries them.
 
 ### 1. Gate: candidate and role
 
@@ -147,7 +150,7 @@ row or visible `additionalExperience` with a reason; see the reference for limit
 
 ### 5. Gate: visual interview structure
 
-Place every proposed question in the draft's timeboxed sections. Derive their number, order, titles, and minutes from the role, matrix, prepared questions, and confirmed duration. Include opening, closing, or candidate-question blocks only when needed; every included section has a question. Set question `origin` to `prepared` or `new` and section `requirementIds` to the matrix IDs it tests (empty for none). List every matrix row in top-level `requirements` as `{id, text}` with a short requirement label, so the review can show which requirements stay tested. Keep intentionally omitted topics. Supplied question estimates are the interviewer's own figures: change one only when the interviewer changes that question's estimate. A section-minute change sets section `minutes` alone; an estimate above its timebox stays, so the review shows the overrun.
+Place every proposed question in the draft's timeboxed sections. Derive their number, order, titles, and minutes from the role, matrix, prepared questions, and confirmed duration. Include opening, closing, or candidate-question blocks only when needed; every included section has a question. Set question `origin` to `prepared` or `new` and section `requirementIds` to the matrix IDs it tests (empty for none). Give every question a `basis`: one to three `{text, source}` entries that name the evidence it rests on and where that evidence is, such as `{"text": "Missed end-user authorization propagation", "source": "Round 1 feedback"}` or `{"text": "Vitali's runtime question", "source": "Prepared questions · Vitali Q1"}`. Write each `text` as the concrete claim or observation itself, with its numbers, names, and dates, so the interviewer understands the question without remembering the CV, for example "CV claims a 55-65% inference cost cut at the 2025 freelance client"; never a vague label such as "cost claims". Name the `source` precisely: the document and the place in it, such as "CV · Freelance, 2025" or "Round 1 feedback · Vitali". A question with no evidence behind it does not go in the plan. Write `purpose` as one short line that says what the answer decides; do not restate the question. Write `deepestProbes` and `outOfScope` entries as `{text, source}` as well. List every matrix row in top-level `requirements` as `{id, text}` with a short requirement label, so the review can show which requirements stay tested. Keep intentionally omitted topics. Supplied question estimates are the interviewer's own figures: change one only when the interviewer changes that question's estimate. A section-minute change sets section `minutes` alone; an estimate above its timebox stays, so the review shows the overrun.
 
 Render the draft with the bundled `scripts/review_plan.py render` command from `references/plan-review.md`. Keep its template as shipped: inject data deterministically rather than writing a reviewer per candidate. It shows editable section titles and question text beside visible comment fields, with compact sidebar section reordering, question move/removal requests, whole-section removal requests, and timing steppers. Ask the interviewer to paste **Copy review prompt** into chat; downloads are not part of this workflow. All returned feedback is a request for the agent to fix the plan, not approval.
 

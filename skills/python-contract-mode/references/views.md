@@ -1,6 +1,6 @@
 # Views
 
-Contents:
+## Contents
 
 - [The views](#the-views)
 - [Contract map](#contract-map)
@@ -72,7 +72,23 @@ stateDiagram-v2
     cancelled --> cancelled: cancel (no effect)
 ```
 
-A **diff** shows a change to a shape that already exists. Use the diff of the view that fits: the file tree, the dependency view, the call tree, a signature, or pseudocode.
+A **diff** shows what changed. Match the view to the decision: files, dependencies, calls, a signature, or behavior.
+
+```diff
+ shop/
+-├── checkout.py  # place and cancel
++├── checkout.py  # place
++├── _cancel.py  # cancel
+ └── orders.py
+```
+
+```diff
+ cancel(order)
++  if already cancelled
++    return success
+   refund the payment
+   release the stock
+```
 
 ```diff
  Checkout.cancel(order_id) -> None
@@ -96,26 +112,38 @@ The contract map of a phase is a file tree, then a dependency view, then one cal
 
 Specification phase:
 
+**Files**
+
 ```text
 shop/
-├── ~ checkout.py                # Checkout.cancel, Payments, Inventory
-├── ~ orders.py                  # Order.status, Order.cancelled_at, NotCancellableError
-├── ~ __main__.py                # passes Payments and Inventory to Checkout
+├── ~ checkout.py  # Checkout.cancel, Payments, Inventory
+├── ~ orders.py  # Order.status, Order.cancelled_at, NotCancellableError
+├── ~ __main__.py  # passes Payments and Inventory to Checkout
 └── migrations/
-    └── + 0007_cancel.sql        # orders.cancelled_at
+    └── + 0007_cancel.sql  # orders.cancelled_at
 tests/
-└── ~ test_checkout.py           # 5 cancel scenarios
+└── ~ test_checkout.py  # 5 cancel scenarios
+```
 
+**Dependencies**
+
+```text
 shop.checkout   → shop.orders, Payments (protocol), Inventory (protocol)
 shop.__main__   → shop.checkout, shop.payments, shop.inventory
+```
 
+**Operations**
+
+```text
 Checkout.cancel(order_id) -> None
   raises:     OrderNotFoundError, NotCancellableError
   boundaries: Payments.refund, Inventory.release
-
-Checks: type check, lint, and tests of the changed files pass; 5 tests skipped as pending.
-Not run: the test command on the whole project.
-Comments: ASD-STE100, given-new flow.
 ```
+
+**Checks** · type check, lint, and tests of the changed files pass; 5 tests skipped as pending.
+
+**Not run** · the test command on the whole project.
+
+**Comments** · ASD-STE100, given-new flow.
 
 Decomposition phase: the same map, with the steps under each operation as in the call tree above. An operation whose body kept its intent keeps its signature view from the specification phase. When the confirmation of the map confirms both phases, add the line `Confirms both phases: specification and decomposition.`

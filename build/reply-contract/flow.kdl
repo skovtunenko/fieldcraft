@@ -1,0 +1,28 @@
+skillflow 1.0 skill-version="2026.11.27.1" skillflow-version="2026.12.15.2"
+
+context {
+	input reply "The answer, work evidence and any request for the user."
+
+	output "A reply with one final status line."
+}
+
+phase rule "Apply to every reply, including a question or a status update." {
+	phase reply-rounds "Repeat once per reply. Determine the work and open requests again each time." {
+		decide work by=llm "Did the task change files or run commands?" {
+			when yes {
+				step evidence by=llm ref="When work is done" "Show Evidence, How I check it and Decided without me in order. Include visible results or check output. Explain missing evidence."
+			}
+		}
+
+		decide needs-user by=llm "Does any decision, input or approval require the user?" {
+			when yes {
+				step ask by=llm ref="What you need from the user" "Group all requests under one translated heading. Use keycap numbers and separate paragraphs. Give one action, place and return per item. Say what can continue."
+				step pending by=llm "End with ⏩ Needed from you: N ⤴️ using the item count in keycap digits."
+			}
+
+			when no {
+				step clear by=llm "Omit the request section. End with ⏸️ Nothing needed from you right now."
+			}
+		}
+	}
+}

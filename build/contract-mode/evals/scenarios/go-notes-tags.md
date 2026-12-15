@@ -38,7 +38,7 @@ Use contract mode. Потрібно додати теги до нотаток. �
 
 ## User decisions for later rounds
 
-Accept each recommendation with "yes" (Russian "да", Ukrainian "так"). Stop after the specification contract map; the
+Accept each proposal with "yes" (Russian "да", Ukrainian "так"). Stop after the specification contract map; the
 decomposition phase is not part of this case.
 
 ## Expected observations

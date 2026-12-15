@@ -1,6 +1,6 @@
 # Python contract design
 
-Contents:
+## Contents
 
 - [Shape a feature](#shape-a-feature)
 - [Modules and dependencies](#modules-and-dependencies)

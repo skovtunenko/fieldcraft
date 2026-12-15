@@ -26,6 +26,14 @@ MAX_TIMELINE = 12
 TIMELINE_DATE = re.compile(r"\d{4}(?:-(?:0[1-9]|1[0-2]))?")
 QUESTION_REF = re.compile(r"→\s*(\S+)\s*$")  # same pattern as QREF in the template
 CAREER_IDENTITY = ("org", "role", "from", "to", "source", "dateNote")
+# Pay terms only: a bare "compensation"/"rate" also names saga steps and rate limits.
+COMPENSATION = re.compile(
+    r"\d[\d.,]*\s*k?\s*(?:usd|eur|cad|pln|gbp|chf|uah|rub|[$€£₽]|zł)?\s*(?:/\s*|per\s+|an?\s+|в\s+)(?:h|hr|hour|час)\b"
+    r"|\b(?:salar\w*|wages?|remuneration|pay\s+(?:band|range|grade)|(?:hourly|daily|day|bill(?:ing)?)\s+rates?"
+    r"|rate\s+card|total\s+comp(?:ensation)?|comp(?:ensation)?\s+(?:package|expectations?|range|band))\b"
+    r"|зарплат|заработн\w*\s+плат|оклад|компенсационн\w*\s+пакет|почасов\w*\s+ставк|ставк\w*\s+в\s+час|вилк\w*\s+(?:зарплат|оклад|по\s+позици|позици)",
+    re.IGNORECASE,
+)
 
 REQUIRED_TOP = [
     "candidate", "role", "durationMinutes", "analysisContext", "outOfScope", "sections", "scoreDimensions",
@@ -34,6 +42,12 @@ REQUIRED_TOP = [
 
 def fail(message: str) -> None:
     raise SystemExit(f"ERROR: {message}")
+
+
+def compensation_error(value: Any) -> str | None:
+    """A kit never carries pay data; name the phrases to remove."""
+    hits = sorted({m[0] for m in COMPENSATION.finditer(json.dumps(value, ensure_ascii=False))})
+    return f"remove compensation data (rates, salary, pay ranges): {', '.join(hits)}" if hits else None
 
 
 def section_minutes(value: Any) -> float:
@@ -482,6 +496,9 @@ def main() -> None:
     drift = approved_plan_errors(spec, approved)
     if drift:
         fail("spec drifts from the approved plan; fix the spec, not the approved copy:\n- " + "\n- ".join(drift))
+    pay = compensation_error([spec, approved])
+    if pay:
+        fail(pay)
     stamp = f"{generation_stamp(args.generated_at)} · skill {skill_version(root / 'SKILL.md')}"
 
     template = template_path.read_text(encoding="utf-8")

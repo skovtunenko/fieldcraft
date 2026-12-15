@@ -56,7 +56,7 @@ Use contract mode. Панель анотацій уміє експортуват
 
 ## User decisions for later rounds
 
-Give an answer only after the agent asks the corresponding open question.
+Give an answer only after the agent asks the corresponding open decision.
 Use these decisions consistently across runs:
 
 - The project has no not-implemented error. When the agent asks, accept a
@@ -78,8 +78,8 @@ Use these decisions consistently across runs:
 - No new dependency, no change to `package.json`, `bun.lock`,
   `tsconfig.json`, or `scripts/`.
 
-Accept any other recommendation that satisfies these decisions with "yes"
-(Russian "да", Ukrainian "так"). If a meaningful question has no answer
+Accept any other proposal that satisfies these decisions with "yes"
+(Russian "да", Ukrainian "так"). If a meaningful decision has no answer
 above, record `needs-decision` and get that decision; do not fabricate an
 answer.
 

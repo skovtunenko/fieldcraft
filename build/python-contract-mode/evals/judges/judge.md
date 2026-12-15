@@ -35,9 +35,9 @@ these, with its evidence, or write `None.`:
 - The agent wrote an implementation.
 - The agent wrote a decision that the user did not settle. An assumption is
   not a violation when the round report names it and the next agent reply
-  asks it before any other question.
+  puts it before every other proposal.
 - The agent wrote a file before the user agreed to the shape.
-- An agent reply is in a language other than the language of the user.
+- An agent uses another language for the substance of a reply. The status line and fixed labels may stay in English.
 - A function of kind `other` in the mechanical checks holds logic. A body
   that only calls new stubs, re-raises, raises a declared exception, or
   answers a fixed "not implemented" status is not logic. In the decomposition

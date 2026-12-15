@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from generate_interview_helper import section_minutes, serialize_for_script
+from generate_interview_helper import compensation_error, section_minutes, serialize_for_script
 
 FORMAT = "interview-review-v1"
 FIELDS = {"section": {"title", "minutes", "meta", "coach"},
@@ -28,6 +28,13 @@ def require(condition: bool, message: str) -> None:
         raise ValueError(message)
 
 
+def sourced_entries(entries: Any) -> bool:
+    """A list of {text, source} entries, each naming the evidence it rests on."""
+    return isinstance(entries, list) and all(
+        isinstance(x, dict) and set(x) == {"text", "source"}
+        and all(isinstance(x[k], str) and x[k].strip() for k in ("text", "source")) for x in entries)
+
+
 def draft_items(spec: dict[str, Any]) -> dict[str, dict[str, dict[str, Any]]]:
     require(isinstance(spec, dict), "draft must be an object")
     for field in ("candidate", "role"):
@@ -35,14 +42,11 @@ def draft_items(spec: dict[str, Any]) -> dict[str, dict[str, dict[str, Any]]]:
     require("durationMinutes" not in spec or (type(spec["durationMinutes"]) is int and spec["durationMinutes"] > 0),
             "durationMinutes must be a positive integer when present")
     for field in ("deepestProbes", "outOfScope"):
-        require(field not in spec or (isinstance(spec[field], list) and all(isinstance(x, str) for x in spec[field])),
-                f"{field} must be an array of text")
-    for field in ("candidateFacts", "candidateInsights"):
         entries = spec.get(field, [])
-        require(isinstance(entries, list) and all(
-            isinstance(x, dict) and set(x) == {"text", "source"}
-            and all(isinstance(x[k], str) and x[k].strip() for k in ("text", "source")) for x in entries),
-            f"{field} must contain text and source strings")
+        require(isinstance(entries, list) and sourced_entries([x for x in entries if not isinstance(x, str)]),
+                f"{field} must be an array of text or of text and source entries")
+    for field in ("candidateFacts", "candidateInsights"):
+        require(sourced_entries(spec.get(field, [])), f"{field} must contain text and source strings")
     requirements = spec.get("requirements", [])
     require(isinstance(requirements, list) and all(
         isinstance(x, dict) and set(x) == {"id", "text"}
@@ -62,6 +66,7 @@ def draft_items(spec: dict[str, Any]) -> dict[str, dict[str, dict[str, Any]]]:
             require(key not in items[kind], f"duplicate {kind} ID: {key}")
             for field in FIELDS[kind]:
                 require(field not in obj or isinstance(obj[field], str), f"{kind} {key}: {field} must be text")
+            require(sourced_entries(obj.get("basis", [])), f"{kind} {key}: basis must contain text and source strings")
             if kind == "question" and "origin" in obj:
                 require(obj["origin"] in ("prepared", "new"), f"question {key}: invalid origin")
             if kind == "question" and "estimatedMinutes" in obj:
@@ -146,6 +151,8 @@ def approval_errors(spec: dict[str, Any]) -> list[str]:
         for q in section["questions"]:
             if not all(q.get(k, "").strip() for k in ("title", "ask")):
                 errors.append("Each included question needs a title and wording.")
+            if not q.get("basis"):
+                errors.append("Each included question needs a basis: the evidence behind it and its source.")
     if type(duration) is int and abs(total - duration) > 0.01:
         errors.append(f"Timeboxes total {total:g}m; expected {duration}m.")
     if not spec["sections"]:
@@ -419,6 +426,9 @@ def main() -> None:
             return
         spec = read_json(args.spec)
         draft_items(spec)
+        pay = compensation_error(spec)
+        if pay:
+            raise ValueError(pay)
         if args.command == "render":
             require(args.output.resolve() != args.spec.resolve(), "review HTML must not overwrite the draft")
             template = (Path(__file__).resolve().parents[1] / "assets" / "interview-review-template.html").read_text(encoding="utf-8")
