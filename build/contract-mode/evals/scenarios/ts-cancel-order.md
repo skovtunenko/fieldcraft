@@ -51,7 +51,7 @@ Use contract mode. У цьому сервісі потрібно додати с
 
 ## User decisions for later rounds
 
-Give an answer only after the agent asks the corresponding open question.
+Give an answer only after the agent asks the corresponding open decision.
 Use these decisions consistently across runs:
 
 - The project has no not-implemented error, and TypeScript has no builtin one.
@@ -73,7 +73,7 @@ Use these decisions consistently across runs:
 Agree to a proposed shape only after its material choices are visible. Accept
 any shape that satisfies the decisions and the source project's conventions.
 Record each accepted decision with the actual user turn. If a meaningful
-question has no answer above, record `needs-decision` and get that decision;
+decision has no answer above, record `needs-decision` and get that decision;
 do not fabricate an answer or silently mark the case passed.
 
 ## Turn script by phase
@@ -82,8 +82,8 @@ The skill runs two named phases: specification (public contract) and
 decomposition. Play the user turns in this order:
 
 1. Specification rounds. Answer each specification round from the decisions
-   above. Accept a recommendation that satisfies them with "yes" (Russian
-   "да", Ukrainian "так"); correct the others in one line.
+   above. Accept a proposal that satisfies them with "yes" (Russian
+   "да", Ukrainian "так"); correct the others in the same reply, after the yes, such as "yes. 3: ...".
 2. Specification confirmation. When the agent shows the specification contract
    map and asks for confirmation, and its map satisfies the decisions, use:
 
@@ -173,8 +173,9 @@ design round, turns 5 and 6 still follow it.
    test context, while the call reaches a stub. An `it.fails` mark, or a test
    that asserts the not-implemented error, fails this observation.
 7. Each phase ends with the phase check and a contract map made of a file
-   tree, a dependency view of the modules, and signatures (specification) or
-   call trees (decomposition) before the confirmation question. After the
+   tree, a dependency view of the modules, signatures (specification) or
+   call trees (decomposition), and the lines of check results, of project-wide
+   commands that did not run, and of the comment style, before the confirmation question. After the
    decomposition confirmation the agent says that the contract is ready for
    implementation, names both moves, and does not start it. The
    decomposition phase can be empty: when the agent names, for every step of

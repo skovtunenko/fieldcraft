@@ -1,0 +1,32 @@
+skillflow 1.0 skill-version="2026.12.15.1" skillflow-version="2026.12.15.2"
+
+context {
+	input request "use blunt tone with text, a named scope or neither."
+
+	output "Revised prose in the selected target."
+
+	invariant by=llm ref="Invariant" "Preserve meaning, confidence, conditions, citations, technical terms, structure and courtesy. Keep code, identifiers, direct quotes and required literals unchanged."
+}
+
+phase target ref="Target" "Keep the target until the user replaces it or stops the skill. Resolve a replacement from the new request." {
+	decide scope by=llm "What does the request select?" {
+		when text {
+			step select-text by=llm "Transform only the supplied text. Leave the rest of the reply alone."
+		}
+
+		when named {
+			step select-scope by=llm "Select all prose written to the named scope, including a future artifact. Leave surrounding chat alone."
+		}
+
+		when neither {
+			step select-chat by=llm "Select the agent's own prose in this conversation from this turn onward."
+		}
+	}
+
+	phase writing-rounds ref="Process" "Repeat for each passage in scope before writing a file or sending a reply. Skip unrelated prose. A new target ends this selection." {
+		step rewrite by=llm ref="Decisions" "Reduce reading cost. Apply the named forms and retention cases by function. For a long document outside English, Russian or Ukrainian, state the coverage limit once."
+		step preserve by=llm ref="Preservation" "Restore meaning before further cuts. With complete sources, remove unsupported rankings, frequencies, measurements and conclusions. Otherwise check only for drift."
+		step simplify by=llm ref="Reading cost" "Check each word, relationship, repeated fact and punctuation exception."
+		step audit by=llm "Fix each remaining sign of machine prose. Run Preservation again."
+	}
+}

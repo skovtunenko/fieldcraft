@@ -1,6 +1,6 @@
 # Python skeleton patterns
 
-Contents:
+## Contents
 
 - [Choose the not-implemented exception](#choose-the-not-implemented-exception)
 - [Write a stub](#write-a-stub)

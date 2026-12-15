@@ -3,7 +3,8 @@ name: ambition-lens
 description: Finds, from evidence in the conversation, at most three more ambitious versions of the current task. Use when the user says "use ambition lens".
 argument-hint: "[task]"
 metadata:
-  version: "2026.12.08.1"
+  version: "2026.12.15.1"
+  kind: tool
 ---
 
 # Ambition Lens

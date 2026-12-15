@@ -63,6 +63,8 @@ sed 's/"durationMinutes": 30/"durationMinutes": 45/' "$tmp/valid.json" > "$tmp/m
 sed '/"q1 positive signal 1 is observable",/d' "$tmp/valid.json" > "$tmp/pos7.json"
 sed '/"q1 negative signal 1 is observable",/d' "$tmp/valid.json" > "$tmp/neg5.json"
 sed 's/"title": "Opening"/"title": "Знакомство"/' "$tmp/valid.json" > "$tmp/cyrillic.json"
+sed 's|"outOfScope": \["Nothing."\]|"outOfScope": ["Rate 130 CAD/h"]|' "$tmp/valid.json" > "$tmp/pay.json"
+sed 's|"outOfScope": \["Nothing."\]|"outOfScope": ["Saga compensation step, rate limiting, $75K CAD/yr savings"]|' "$tmp/valid.json" > "$tmp/no-pay.json"
 
 generate() { sed '1s/^{/{"approval": {"by": "Interviewer", "at": "2026-10-28T11:55:00+01:00", "quote": "Approved."},/' "$1" > "$tmp/self-approved.json"; uv run --script "$gen" --spec "$1" --approved "$tmp/self-approved.json" --output "$2" --template "$skill/assets/interview-helper-template.html"; }
 
@@ -91,6 +93,8 @@ expect_reject "$tmp/minutes.json" 'section minutes sum to 30, expected durationM
 expect_reject "$tmp/pos7.json" 'question q1 needs at least 8 positive signals' || m1=$((m1 + 1))
 expect_reject "$tmp/neg5.json" 'question q1 needs at least 6 negative signals' || m1=$((m1 + 1))
 expect_reject "$tmp/cyrillic.json" 'generated HTML contains Cyrillic characters' || m1=$((m1 + 1))
+expect_reject "$tmp/pay.json" 'remove compensation data (rates, salary, pay ranges): 130 CAD/h' || m1=$((m1 + 1))
+generate "$tmp/no-pay.json" "$tmp/no-pay.html" > /dev/null 2>&1 || { echo "  no-pay.json: generator rejected it" >&2; m1=$((m1 + 1)); }
 report M1 "$m1"
 
 # M2: validator passes the generated HTML and fails a copy with an external script.

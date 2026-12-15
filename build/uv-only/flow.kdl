@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.12.10.1"
+skillflow 1.0 skill-version="2026.12.15.1" skillflow-version="2026.12.15.2"
 
 context {
 	input task "the Python task"
@@ -55,31 +55,35 @@ decide mode "Did the user say `initialize uv-only`?" by=llm {
 	}
 }
 
-// ? The skill says to report a missing uv or uvx, but not whether the flow stops (SKILL.md:28)
-step prepare by=llm ref="Sandbox cache" "In a sandbox, inspect the uv cache, configuration, and writable roots. When the cache is not writable, set `UV_CACHE_DIR` for this run." {
-	catch "uv or uvx is absent." {
-		end "report the blocker"
-	}
-}
+phase python-work "Apply whenever a task touches Python. Initialization is a separate request." {
+	phase command-rounds "Repeat for each Python operation. Check uv resolution before execution or delivery. Keep a cache override local to this run." {
+		// ? The skill says to report a missing uv or uvx, but not whether the flow stops (SKILL.md:28)
+		step prepare by=llm ref="Sandbox cache" "In a sandbox, inspect the uv cache, configuration, and writable roots. When the cache is not writable, set `UV_CACHE_DIR` for this run." {
+			catch "uv or uvx is absent." {
+				end "report the blocker"
+			}
+		}
 
-step work by=llm "Do the task with `uv run`, `uvx`, and uv subcommands. Read command-map.md for other toolchains, Docker, and CI." {
-	output result
+		step work by=llm "Do the task with `uv run`, `uvx`, and uv subcommands. Read command-map.md for other toolchains, Docker, and CI." {
+			output result
 
-	catch """
-		- A cache permission error: use the workspace cache, then continue.
-		- `Failed to fetch` from PyPI: run again with both hosts allowed, then end the reply with the allowlist note.
-		""" {
-		output result
-	}
-}
-
-decide permanent "Did the user ask for a permanent cache fix?" by=llm "The request can come at any time; it is shown once, here." {
-	when yes {
-		step persist-cache by=llm "Write the cache path to the task environment or uv configuration. Then verify it from the real directory and a subfolder, and report which commands it covers." {
-			output cache-config "the persistent cache setting in the project"
+			catch """
+				- A cache permission error: use the workspace cache, then continue.
+				- `Failed to fetch` from PyPI: run again with both hosts allowed, then end the reply with the allowlist note.
+				""" {
+				output result
+			}
 		}
 	}
-}
 
-// ? The skill runs this check "before execution or delivery"; the flow puts it before delivery only (SKILL.md:121)
-step self-check by=llm ref="Self-check" "Verify that uv resolves every command, tool, package, and entrypoint. Report each boundary that uv cannot satisfy."
+	decide permanent "Did the user ask for a permanent cache fix?" by=llm "The request can come at any time; it is shown once, here." {
+		when yes {
+			step persist-cache by=llm "Write the cache path to the task environment or uv configuration. Then verify it from the real directory and a subfolder, and report which commands it covers." {
+				output cache-config "the persistent cache setting in the project"
+			}
+		}
+	}
+
+	// ? The skill runs this check "before execution or delivery"; the flow puts it before delivery only (SKILL.md:121)
+	step self-check by=llm ref="Self-check" "Verify that uv resolves every command, tool, package, and entrypoint. Report each boundary that uv cannot satisfy."
+}

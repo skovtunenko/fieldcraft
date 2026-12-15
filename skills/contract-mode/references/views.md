@@ -72,7 +72,31 @@ stateDiagram-v2
     cancelled --> cancelled: Cancel (no effect)
 ```
 
-A **diff** shows a change to a shape that already exists. Use the diff of the view that fits: the file tree, the dependency view, the call tree, a signature, or pseudocode. Write a signature diff in the syntax of the project's language.
+A **diff** shows what changed. Match the view to the decision: files, dependencies, calls, a signature, or behavior. Write signatures in the project’s language.
+
+```diff
+ shop/
+-├── checkout  # place and cancel
++├── checkout  # place
++├── cancel  # cancel
+ └── orders
+```
+
+```diff
+ cancel(order)
++  if already cancelled
++    return success
+   refund the payment
+   release the stock
+```
+
+For a UI change, show the component that owns the state.
+
+```diff
+ <OrderPage>  (order status)
+   <OrderSummary />
++  <CancelButton disabled={cancelled} />
+```
 
 ```diff
  Checkout.Cancel(OrderID) → error
@@ -91,25 +115,37 @@ The contract map of a phase is a file tree, then a dependency view, then one cal
 
 Specification phase:
 
+**Files**
+
 ```text
 shop/
-├── ~ checkout                   # Cancel, Payments, Inventory
-├── ~ orders                     # Order.status, Order.cancelledAt, NotCancellable
-├── ~ main                       # passes Payments and Inventory to Checkout
-├── ~ checkout tests             # 5 Cancel scenarios
+├── ~ checkout  # Cancel, Payments, Inventory
+├── ~ orders  # Order.status, Order.cancelledAt, NotCancellable
+├── ~ main  # passes Payments and Inventory to Checkout
+├── ~ checkout tests  # 5 Cancel scenarios
 └── migrations/
-    └── + 0007_cancel.sql        # orders.cancelled_at
+    └── + 0007_cancel.sql  # orders.cancelled_at
+```
 
+**Dependencies**
+
+```text
 shop.checkout   → shop.orders, Payments (boundary), Inventory (boundary)
 shop.main       → shop.checkout, shop.payments, shop.inventory
+```
 
+**Operations**
+
+```text
 Checkout.Cancel(OrderID) → error
   errors:     OrderNotFound, NotCancellable
   boundaries: Payments.Refund, Inventory.Release
-
-Checks: static check, lint, and tests of the changed code pass; 5 tests skipped as pending.
-Not run: the test command on the whole project.
-Comments: ASD-STE100, given-new flow.
 ```
+
+**Checks** · static check, lint, and tests of the changed code pass; 5 tests skipped as pending.
+
+**Not run** · the test command on the whole project.
+
+**Comments** · ASD-STE100, given-new flow.
 
 Decomposition phase: the same map, with the steps under each operation as in the call tree above. An operation whose body kept its intent keeps its signature view from the specification phase. When the confirmation of the map confirms both phases, add the line `Confirms both phases: specification and decomposition.`

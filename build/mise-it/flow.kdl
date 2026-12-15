@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.12.10.1"
+skillflow 1.0 skill-version="2026.12.15.1" skillflow-version="2026.12.15.2"
 
 context "Turn recurring, deterministic work into documented mise tasks, review existing mise automation, or set up a folder for it." {
 	input target "the target directory; the current working directory when the user states none"
@@ -13,7 +13,7 @@ context "Turn recurring, deterministic work into documented mise tasks, review e
 	invariant "the skill asks the user only about scope, ownership, authorization, an unresolved material language choice, or a human-only step that the documentation does not settle"
 }
 
-phase choose ref="Choose the mode and target" {
+phase choose ref="Choose the mode and target" "Review, Set up or Extract applies to this request. Finish with findings, a proposal or the verification report." {
 	// ? The mode can stay open until discovery, so it has two decision places (SKILL.md:80).
 	step pick-mode by=llm "Read the target's instructions. Then choose the mode by the first rule that matches: the mode the request names, or Extract when the materials hold a finished routine." {
 		output mode "Review, Set up, or Extract"
@@ -91,14 +91,16 @@ phase apply ref="Apply the approved scope" {
 }
 
 phase verify ref="Verify and report" {
-	step check-tasks by=llm "Verify each task at the strongest level in a disposable fixture. Trace a human-only procedure statically; never run it unattended." {
-		output levels "inspected, parser-validated, fixture-tested, or operationally tested, per task"
-	}
+	phase task-rounds "Repeat for each task in the approved scope. Record its highest verified level before the joint report." {
+		step check-tasks by=llm "Verify each task at the strongest level in a disposable fixture. Trace a human-only procedure statically; never run it unattended." {
+			output levels "inspected, parser-validated, fixture-tested, or operationally tested, per task"
+		}
 
-	decide operational "Does the strongest check need a run with external or destructive effects?" by=llm {
-		when yes {
-			gate run "Did the user approve this operational run?" "On approval, run it. Approval to create the task does not cover the run; with nobody to answer, the run does not happen." {
-				when rejected "the task keeps its lower level, and the report names the gap"
+		decide operational "Does the strongest check need a run with external or destructive effects?" by=llm {
+			when yes {
+				gate run "Did the user approve this operational run?" "On approval, run it. Approval to create the task does not cover the run; with nobody to answer, the run does not happen." {
+					when rejected "the task keeps its lower level, and the report names the gap"
+				}
 			}
 		}
 	}

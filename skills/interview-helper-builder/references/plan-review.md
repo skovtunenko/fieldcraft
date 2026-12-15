@@ -67,7 +67,17 @@ row) and section `requirementIds` (matrix IDs, or `[]`),
 question `origin` (`prepared` or `new`), and `estimatedMinutes` when the interviewer
 supplied an estimate. Preserve those estimates through moves. `outOfScope` names
 intentionally omitted material; `deepestProbes` names 2-4 priority probe topics;
-reserve sections use `minutes: "if time"`.
+reserve sections use `minutes: "if time"`. Entries of both lists are `{text, source}`
+objects; plain strings stay valid, and the reviewer marks them "No source given".
+
+Every question has a `basis`: a list of `{text, source}` entries that name the
+evidence behind it (a CV claim, a feedback note, a requirement gap, or a prepared
+question) and where that evidence is. A section may have a `basis` too. The
+reviewer shows it under the question wording as a folded **Why this question**
+panel. Its summary line names the sources, for example "From CV · Freelance, 2025 ·
+Round 1 feedback", so the origin is clear at a glance without taking space; opening
+it lists each piece of evidence with its source and the `purpose` labelled **Goal**.
+A question without a basis shows "No source given" in its summary line. `approval_errors` reports a question without a basis.
 
 Optional `candidateFacts` and `candidateInsights` arrays contain `{text, source}`
 entries. Summarize supplied claims and prior observations in facts; label insights
@@ -120,17 +130,26 @@ Section dragging moves the actual sidebar row, with a placeholder for its reques
 position. Escape or release outside the sidebar cancels the move. With a mouse the
 whole row drags and its arrows appear on hover or focus; on touch devices the grip
 and arrows stay visible, and touch drags start from the grip.
-Click a section header's title or empty space to fold or reopen it. Its chevron
-also supports keyboard activation. Header controls, timing chips, and comment
-panels keep their own actions; folding leaves the review requests unchanged.
-The chevron leads each main section header; a labelled `Move` drag handle ends
-its title column. Past a 5px movement threshold, a
+Each section card has three parts. Its left edge is the drag handle for the
+whole section. A header line above the title shows the position (`Section 2 of
+4`), a **Why** button with the tested requirement IDs and evidence sources, the
+reorder buttons (to the top, up, down, to the end), and **Remove**. The title bar
+holds the fold button, the section number inside a time ring, and the title; the
+ring fills with the section's share of the confirmed interview length, and the
+timebox stepper under the title reads `of N min`. The brief (`meta`) and the
+comment panel follow under the title. The **Why** button opens the requirement
+labels and each `basis` entry with its source under the brief; its open state
+survives re-renders. A folded section keeps the header line and the title bar.
+Click the title bar's title or empty space to
+fold or reopen the section. Its chevron also supports keyboard activation. Tools,
+timing chips, and comment panels keep their own actions; folding leaves the review
+requests unchanged. Past a 5px movement threshold, a
 compact title card follows the pointer and an insertion line marks the destination.
 The page continuously scrolls near the viewport edges while the pointer stays
 over the main column. Drop inside that column to reorder the whole section;
 Escape, release outside, pointer cancellation, lost capture, window blur, or a
 hidden tab cancels without changing the plan. Cancellation restores the starting
-scroll position. A focused main-section handle also moves its section with ↑/↓.
+scroll position. A focused section edge also moves its section with ↑/↓.
 Both lists, display indices, browser storage, and the copied prompt reflect the
 same order; questions, comments, timing, removal requests, and fold states follow
 their stable IDs. Successful moves return focus to the moved handle and announce
@@ -138,7 +157,7 @@ its position. Existing sidebar dragging and question dragging remain available.
 Each question has a drag handle beside its number. Dragging it shows a small
 chip at the pointer and a drop line between questions, in any section; release
 moves the question there, and Escape or release outside the sections cancels.
-Each draft section also has a **Remove section** toggle. A requested removal
+Each draft section also has a **Remove** toggle in its header line. A requested removal
 strikes the section and its questions, folds it, and marks its sidebar row;
 clearing the toggle reopens it. A question moved
 out of the section first is kept, and one moved into it goes with it.
