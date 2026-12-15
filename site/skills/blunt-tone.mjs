@@ -8,6 +8,7 @@ export default (skill) => {
   return {
     start: "phrase",
     say: "use blunt tone",
+    note: "Without a target, the style applies to this reply and later replies until you change the target or stop the skill.",
     does: "Rewrites your prose or the agent's own: it scans for named forms of filler and decoration, and removes or rewrites each one that carries no meaning. It changes only wording, sentence shape, and layout.",
     problem: "Prose carries filler: “It is worth noting”, “robust and innovative”, a slogan in three beats, the takeaway said twice. You read more words for the same facts.",
     why: "You read a text without the filler. Each fact, condition, number, and degree of certainty stays: the skill compares its output with the source and restores any meaning that drifted.",

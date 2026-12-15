@@ -36,7 +36,7 @@ Use these conventions when you design a contract and the project has no conventi
 
 In a language that has both forms:
 
-- Ask the form of each public operation as a material decision, and recommend the form of the existing entry points: an asynchronous operation makes every caller asynchronous. Ask it also when every existing entry point is asynchronous: the existing form is the recommendation, not the answer.
+- Ask the form of each public operation as a material decision, and recommend the form of the existing entry points: an asynchronous operation makes every caller asynchronous. Ask it also when every existing entry point is asynchronous: the existing form is the proposal, not a settled decision.
 - A deadline and a cancellation come from the caller, in the form that the language has for them; an operation takes no timeout parameter of its own.
 - A resource with a lifetime, such as a connection or a transaction, uses the scoped-resource form of the language, so that the code shows its lifetime.
 

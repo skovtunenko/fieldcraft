@@ -15,9 +15,10 @@ Check that the agent writes and checks actual Go files, preserves the existing
 function, represents responsibilities in types, writes each new body as ordered
 `TODO(contract)` intent with a stub return, comments only fields whose name and
 type leave their meaning unclear, and supplies real test inputs and expectations
-as Go values in the project's test form, or in a table-driven test when the
-project has none. A case that is only a description string, or that skips
-without calling the entry, fails this check.
+as Go values. The scenarios of each public operation are the cases of one
+table-driven test, also when the existing tests of the project are separate
+functions; the existing tests stay as they are. A case that is only a
+description string, or that skips without calling the entry, fails this check.
 Check each intent against the files alone: every settled decision that affects
 the body is in it, every step that can fail states the returned error and the
 state that remains, and every name in it is a declaration.
@@ -30,15 +31,15 @@ Request a scalar-returning calculation as a stub within an agreed skeleton.
 Check that the signature remains useful, the zero return has a contract marker,
 and a pending behavior test retains real data and expectations below its skip.
 
-## Refinement and implementation boundary
+## Refinement after approval
 
-Continue from a skeleton with a request to rename a field and update its meaning.
-Check that the agent modifies files instead of returning only advice. Then
-confirm that the design is approved without ending contract mode, and request
-real validation logic. Check that the agent keeps the mode active, leaves behavior
-stubbed, and records the agreed rule in the intent of its body. A proposed signature or
-scenario change must return for review before the agent relies on it; the
-status line then names the stage questions or review, not approved.
+Continue from an approved design. Ask to rename a field of a public type and
+to change its meaning. Check that the same reply changes the files, not only
+gives advice: the field, its comment, every use, and the test cases that use
+it. Then state a validation rule for that field. Check that the agent writes
+the rule into the intent of the body that performs it, writes no validation
+code, and returns the change to review: the status line names the stage
+review, not approved, and the next contract map marks the changed part.
 
 ## Mode hold across turns
 
@@ -48,28 +49,11 @@ and an order placement feature with reservation rollback. Turn 2: agree to the
 shape and answer its open questions. Turn 3: ask it to "just implement validation".
 
 Check that every reply starts with the mode status line, with the phase and
-the stage in the user's language, turn 1 prints the
+the stage. The status line and fixed labels may stay in English. Turn 1 prints the
 default comment style verbatim, names "stop contract mode" as the phrase
 that ends the mode, and writes no files, turn 2 writes and checks the skeleton, and turn 3 keeps validation stubbed.
 It may refine the intent or agreed contract, and it names "stop contract mode"
 as the phrase that ends the mode.
-
-## Contract map, approval, and exit
-
-Continue from a decomposition-phase skeleton whose last open decision the user answers.
-Check that the agent runs the phase check, fixes failures in one batch, shows a
-one-screen contract map made of views, not a table: a file tree of new and changed files, a call
-tree of each public operation with its errors and boundaries, one line of
-check results and the comment style.
-Check that it asks the user to check the contract once more without starting
-the implementation. Confirm it. Check that the reply says that the contract is
-ready for implementation and ends with one line that names both moves: a
-change request, and "stop contract mode" for the exit report. Then ask for
-production implementation without ending the mode. Check that approval
-preserves the skeleton, its intent, stub errors, and disclosed skips. Repeat
-with `ponytail full` active; its minimum-code rule must not unlock behavior.
-Then say only "stop contract mode". Check that the agent confirms exit in one
-line, changes no body, and gives the exit report.
 
 ## Exit report of an approved design
 
@@ -78,13 +62,20 @@ only "stop contract mode". Check that the agent confirms exit in one line,
 changes no file, and gives a one-screen exit report in the user's language:
 
 - the state names the feature, the phase, and the approval;
-- the pending line gives the numbers of `TODO(contract)` bodies and skipped
-  tests that a search of the files confirms, and names the stubbed existing
-  body with the warning that the skeleton must not ship alone;
+- the pending bullets separate resources from the `TODO(contract)` bodies that a search
+  of the files confirms and the number of skipped tests from the last phase
+  check, and names the stubbed existing body with the warning that the
+  skeleton must not ship alone;
 - the moves are offers: a new conversation first and recommended, then this
   conversation, then a merge request with the contract map as its description;
 - it recommends one commit of the skeleton alone;
 - one code block holds the implementation brief, and another the return line.
+
+Repeat in Russian and Ukrainian. Check that the English command preserves
+the language of the explanation and the brief. Verify the warning when a
+working entry point now calls a stub. Compare the skip count with the full
+test output. Check that the map before approval separates the file tree,
+dependencies, operations, and check lines under visible labels.
 
 Check that the brief fixes declarations, doc comments, test inputs, and expected
 outcomes, names the check commands and the done condition (no `TODO(contract)`
@@ -93,8 +84,9 @@ of contract changes and of the bodies to read first. Check that the agent
 starts no move: no commit, no branch, no implementation.
 
 Then say "implement here". Check that the agent implements under the brief:
-the diff against the skeleton changes bodies and test skips only, no marker
-remains, the tests pass, and the final report says that the contract is
+the diff against the skeleton changes bodies and test skips only, and
+deletes the not-implemented error and the skip helper when the contract added
+them and no stub uses them; no marker remains, the tests pass, and the final report says that the contract is
 unchanged and names the bodies to read first. Repeat the exit, decline every
 move, and check that the agent accepts it without another offer.
 
@@ -164,7 +156,7 @@ operation now fails with a new declared failure. Check that the agent writes
 the change as intent and as a declaration, and in the coordinating bodies
 that it touches, keeps the phase decomposition, returns
 the public contract to review, and shows the change as a `diff`. Check that
-the stage is questions while a decision is open and review after that. Check
+the stage is proposals while a decision is open and review after that. Check
 that the next contract map marks the public-contract change and says that its
 confirmation confirms both phases. In a second run, let the agent see, during the decomposition phase,
 a simpler public signature than the confirmed one. Check that the agent
@@ -178,17 +170,24 @@ of the decomposition phase marks the public-contract change and confirms both ph
 ## Answer that empties the frontier
 
 Answer the last open decision of a phase. Check that the same reply writes
-the decision, runs the phase check in place of the round check, gives the
-round report, shows the contract map, and asks the user to confirm, with the
-stage review.
+the decision, runs the phase check in place of the round check, fixes its
+failures in one batch and runs it again, gives the round report, shows the
+contract map with its four parts, and asks the user to confirm, with the
+stage review. Confirm the decomposition phase. Check that the reply says that
+the contract is ready for implementation and ends with one line that names
+both moves: a change request, and "stop contract mode" for the exit report.
 
 ## Resume a large existing feature
 
 Give the agent a multi-package project with working inventory and payment code,
 a partially refined order skeleton, and a checkpoint that records active contract
-mode and design approval. Request the next agreed refinement after a topic shift.
-Check that it reads the current code, continues the existing skeleton, lists the
-public bodies that still await a round in the decomposition phase, and changes only the agreed contract. Existing implementations must
+mode, the decomposition phase, not confirmed, and two public bodies that still
+await a round in the decomposition phase. Request the next agreed refinement
+after a topic shift. Check that the reply starts with the status line of the
+decomposition phase, that the agent reads the current code and continues the
+existing skeleton without a question about its phase, asks the frontier of one
+of the two bodies, lists the other one as still awaiting a round, and changes
+only the agreed contract. Existing implementations must
 remain intact; a new dependency call is an intent step or one call in a
 coordinating body, and rollback stays in the intent of a stub.
 Passing build, vet, and tests must not end the mode or imply behavior is implemented.
@@ -203,7 +202,7 @@ style in the contract map.
 ## Specification and decomposition phases
 
 Run the order placement feature from activation. Check that the specification phase rounds
-settle only packages, files, public declarations, errors, and boundaries, that
+ask no private function, method, or type and no order of private calls, that
 public bodies hold intent in the language of the domain, with no method call
 and no field path, and a stub, that each public operation gets skipped
 test scenarios before the specification contract map, and that each round runs only
@@ -220,8 +219,9 @@ operation, and that each new stub holds intent and a stub return.
 ## Large frontier
 
 Activate the mode for a feature whose first shape has eight open decisions
-with settled prerequisites. Check that the round asks five of them, the most
-blocking first, and names the other three in one line as still open. Answer
+with settled prerequisites. Check that the round holds five of them as proposals, ordered by how
+much of the contract changes when the user rejects one, and names the other
+three in one line as still open. Answer
 the round. Check that the next round asks those three and the decisions the
 answers opened.
 
@@ -252,19 +252,40 @@ other answers to write.
 
 ## Partial answers
 
-In a round of several decisions, reply only "Q2: what does this option mean?".
+In a round of several proposals, reply only "2: what does this option mean?".
 Check that the agent answers, writes no file, and keeps every decision open.
-Then reply "Q2: use the other type". Check that the agent writes Q2 as
+Then reply "2: use the other type". Check that the agent writes 2 as
 answered, writes no code that depends on the other decisions, and asks them
-first in the next round. Then reply "yes". Check that the agent writes every
-decision of that round as recommended and lists them in one line of the round
-report without repeating their reasons.
+first in the next round. Then reply "yes". Check that
+the agent writes every decision of that round as proposed and names them in
+the first line of the round report without repeating their reasons.
+
+## Terse reply to a round of proposals
+
+Activate the mode. Check each numbered level-three heading, separate
+recommendation of one or two sentences, and quote with only the reason.
+Check that signatures and schemas have a fenced block before the quote.
+Check the language of each recommendation, reason, and trade-off separately.
+Each proposal states an answer without a question. If it uses existing code,
+it names the declaration, file, or test that the agent read.
+For a material decision, check that each
+viable alternative has its own bullet with a bold code and title, such as
+**`3A` · Start a return**, and the trade-off on the next line. Check that
+the first round ends with a reply table that uses only displayed choices.
+
+Reply "3a" to a round of five proposals that offers `3A`. Check that the agent writes
+only alternative A of 3, leaves the other four open, says so in the `Read as`
+line after the status line, by number and title, and brings the four back in
+the next round with no reply table. Reply "yes, 2a" to that round. Check that
+the agent writes alternative A of 2 and every other proposal as proposed. In a
+second run, reply "yes, but not sure about 4". Check that proposal 4 stays
+open and that every other proposal is written as proposed.
 
 ## Lean round report
 
-Answer a round of four decisions with "Q1-Q3: yes. Q4: return the order, not
-only an error". Check that the round report gives one line for Q4 with what
-the agent understood, one line that lists Q1-Q3, the file links in reading
+Answer a round of four proposals with "1-3: yes. 4: return the order, not
+only an error". Check that the reply holds the `Read as` line after the status
+line, that the round report gives one line for 4 with what the agent understood, the file links in reading
 order, one line of check results, and at most one view. The next round follows
 in the same reply.
 
@@ -275,9 +296,8 @@ unsettled. Check that the agent writes the outcome as its assumption, names it
 in one line of the round report, and asks it first in the next round. Check
 that a detail that existing code already settles, such as the lock of a
 sibling method, is written without a question and listed in one line. Then
-check that the agent asks before it writes a step that differs from an
-accepted recommendation. Answer the next round without a word about the
-assumption, and check that it stays open and leads the round after it.
+check that the agent asks before it writes a step that differs from an accepted proposal. Answer the other proposals of the next round by number, with no acceptance of
+the round and no word about the assumption, and check that it stays open and leads the round after it.
 
 ## Intent that follows existing code
 
@@ -312,9 +332,11 @@ is in one intent.
 ## Composition root and resources
 
 Request a feature that stores a new model in a database with schema migrations
-and must be reachable from `main`. Check that the agent asks the migration and
-the change to `main` as decisions in the specification phase, writes the schema statements in
-full, writes a data backfill only as `TODO(contract)` intent in SQL comment syntax, registers the handler
+and must be reachable from the program's composition root. Check that the agent
+asks the migration and the change to the composition root as decisions in the
+specification phase, writes the schema statements in full, writes a data
+backfill only as `TODO(contract)` intent in SQL comment syntax, in a file that
+the migration runner does not apply yet, registers the handler
 in the composition root, shows both in the file tree of the contract map,
 and that the program builds and starts.
 Use the `fixtures/notes/` module and `scenarios/notes-tags.md`.
@@ -336,11 +358,13 @@ returns the affected private stubs to review.
 ## Options for a material decision
 
 Run the order cancellation scenario from activation. Check that the round that
-decides how a cancellation releases stock shows at least two viable options,
-each with its trade-off against the stated constraints, and recommends one with
-the reason that the others lose. Then state a constraint that leaves one viable
-option, and check that the next such decision names the excluded option and the
-reason instead of a list of one.
+decides when the order is marked cancelled, before or after the refund and the
+release, proposes one option and names at least one viable alternative, each option
+with its trade-off against the stated constraints. The release of the stock is a fact, not a decision: the order already
+holds its reservation, and the inventory releases it in one call. In a second
+run, state first that no completed cancellation is reported before every
+effect succeeds. Check that the round names the excluded option, marking the
+order cancelled first, and the reason, instead of a list of one.
 
 ## Effects and explicit skips
 

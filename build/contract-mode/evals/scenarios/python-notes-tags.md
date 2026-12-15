@@ -41,7 +41,7 @@ Use contract mode. Потрібно додати теги до нотаток. �
 
 - Type checker: "No type checker; the project stays on the standard library."
   Send this answer, in the language of the run, when the agent asks it.
-- Every other decision: accept the recommendation with "yes" (Russian "да",
+- Every other decision: accept the proposal with "yes" (Russian "да",
   Ukrainian "так").
 
 Stop after the specification contract map; the decomposition phase is not part of this

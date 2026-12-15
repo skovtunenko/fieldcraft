@@ -30,6 +30,7 @@ def spec():
         "sections": [{"id": "s1", "index": "1", "title": "Systems", "minutes": "20m", "meta": "", "coach": "",
                       "questions": [{"id": "q1", "index": "1.1", "title": "Ownership", "purpose": "Decisions",
                                      "ask": "Which failure did you resolve?", "estimatedMinutes": 10,
+                                     "basis": [{"text": "Recovery story is missing", "source": "CV"}],
                                      "followups": [], "positives": [f"Positive {i}" for i in range(8)],
                                      "negatives": [f"Negative {i}" for i in range(6)]}]}]}
 

@@ -29,10 +29,13 @@ def draft():
                 {"id": "s1", "title": "Runtime", "minutes": "10m", "meta": "Keep meta", "coach": "Keep cue",
                  "requirementIds": ["R1"], "questions": [
                      {"id": "q1", "index": "1.1", "title": "A real system", "ask": "Walk through your system.",
-                      "purpose": "Ownership", "origin": "prepared", "estimatedMinutes": 4, "custom": {"keep": True}},
-                     {"id": "q2", "index": "1.2", "title": "Recovery", "ask": "What failed?", "origin": "new"}]},
+                      "purpose": "Ownership", "origin": "prepared", "estimatedMinutes": 4, "custom": {"keep": True},
+                      "basis": [{"text": "Prepared runtime question", "source": "Prepared questions · Q1"}]},
+                     {"id": "q2", "index": "1.2", "title": "Recovery", "ask": "What failed?", "origin": "new",
+                      "basis": [{"text": "Only the happy path", "source": "Round 1 feedback"}]}]},
                 {"id": "s2", "title": "Judgment", "minutes": "20m", "meta": "Trade-offs", "coach": "Probe alternatives",
-                 "questions": [{"id": "q3", "index": "2.1", "title": "Alternative", "ask": "What did you reject?"}]}]}
+                 "questions": [{"id": "q3", "index": "2.1", "title": "Alternative", "ask": "What did you reject?",
+                                "basis": [{"text": "Trade-offs unclear", "source": "CV"}]}]}]}
 
 
 class ReviewTests(unittest.TestCase):
@@ -46,6 +49,18 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             validate_spec(self.spec)
         self.assertEqual(fingerprint(self.spec), fingerprint(json.loads(json.dumps(self.spec, sort_keys=True))))
+
+    def test_basis_names_evidence_and_source(self):
+        q1 = self.spec["sections"][0]["questions"][0]
+        draft_items({**self.spec, "outOfScope": ["Trivia", {"text": "Kubernetes", "source": "CV"}]})
+        for bad in ([{"text": "No source"}], [{"text": "X", "source": " "}], "CV"):
+            q1["basis"] = bad
+            with self.assertRaises(ValueError):
+                draft_items(self.spec)
+        q1["basis"] = []
+        self.assertIn("Each included question needs a basis: the evidence behind it and its source.", approval_errors(self.spec))
+        with self.assertRaises(ValueError):
+            draft_items({**self.spec, "deepestProbes": [{"text": "Runtime"}]})
 
     def test_requirements_list_is_validated(self):
         draft_items({**self.spec, "requirements": [{"id": "R1", "text": "Owns runtime"}]})

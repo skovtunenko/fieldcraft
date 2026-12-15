@@ -116,6 +116,9 @@ Optional preparation metadata survives enrichment: section `requirementIds` is
 an array of matrix IDs; question `origin` is `prepared` or `new` and
 `estimatedMinutes` is a positive number when an estimate was supplied. The optional
 top-level `deepestProbes` array lists the plan's most important probe topics.
+Question and section `basis` is a list of `{text, source}` entries: the evidence
+behind the item and where it is. `deepestProbes` and `outOfScope` entries are text
+or `{text, source}`; the live page shows only the text.
 The optional top-level `requirements` array lists the matrix as unique
 `{id, text}` entries; the reviewer reports which of them the kept sections still
 test. The live page uses this same matrix for role coverage.

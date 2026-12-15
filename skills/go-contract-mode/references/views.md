@@ -1,6 +1,6 @@
 # Views
 
-Contents:
+## Contents
 
 - [The views](#the-views)
 - [Contract map](#contract-map)
@@ -71,7 +71,23 @@ stateDiagram-v2
     cancelled --> cancelled: Cancel (no effect)
 ```
 
-A **diff** shows a change to a shape that already exists. Use the diff of the view that fits: the file tree, the dependency view, the call tree, a signature, or pseudocode.
+A **diff** shows what changed. Match the view to the decision: files, dependencies, calls, a signature, or behavior.
+
+```diff
+ shop/
+-├── checkout.go  # place and cancel
++├── checkout.go  # place
++├── cancel.go  # cancel
+ └── orders.go
+```
+
+```diff
+ cancel(order)
++  if already cancelled
++    return success
+   refund the payment
+   release the stock
+```
 
 ```diff
  Checkout.Cancel(ctx, OrderID) error
@@ -95,26 +111,38 @@ The contract map of a phase is a file tree, then a dependency view, then one cal
 
 Specification phase:
 
+**Files**
+
 ```text
 shop/
-├── ~ checkout.go                # Cancel, Payments, Inventory
-├── ~ orders.go                  # Order.Status, Order.CancelledAt, ErrNotCancellable
-├── ~ shop_test.go               # 5 Cancel scenarios
+├── ~ checkout.go  # Cancel, Payments, Inventory
+├── ~ orders.go  # Order.Status, Order.CancelledAt, ErrNotCancellable
+├── ~ shop_test.go  # 5 Cancel scenarios
 ├── migrations/
-│   └── + 0007_cancel.sql        # orders.cancelled_at
+│   └── + 0007_cancel.sql  # orders.cancelled_at
 └── cmd/shop/
-    └── ~ main.go                # passes Payments and Inventory to Checkout
+    └── ~ main.go  # passes Payments and Inventory to Checkout
+```
 
+**Dependencies**
+
+```text
 shop      → Payments (boundary), Inventory (boundary)
 cmd/shop  → shop
+```
 
+**Operations**
+
+```text
 Checkout.Cancel(ctx, OrderID) error
   errors:     ErrOrderNotFound, ErrNotCancellable
   boundaries: Payments.Refund, Inventory.Release
-
-Checks: vet and tests of the changed packages pass; 5 tests skipped as pending.
-Not run: `go test ./...` on the whole module.
-Comments: ASD-STE100, given-new flow.
 ```
+
+**Checks** · vet and tests of the changed packages pass; 5 tests skipped as pending.
+
+**Not run** · `go test ./...` on the whole module.
+
+**Comments** · ASD-STE100, given-new flow.
 
 Decomposition phase: the same map, with the steps under each operation as in the call tree above. An operation whose body kept its intent keeps its signature view from the specification phase. When the confirmation of the map confirms both phases, add the line `Confirms both phases: specification and decomposition.`

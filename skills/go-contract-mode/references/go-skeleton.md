@@ -1,6 +1,6 @@
 # Go skeleton patterns
 
-Contents:
+## Contents
 
 - [Choose a stub return](#choose-a-stub-return)
 - [Specification: write the intent in the public body](#specification-write-the-intent-in-the-public-body)

@@ -21,6 +21,8 @@
   --term-bg:#2b2720;--term-ink:#efe6d2;--term-line:#4a4233;--term-ps:#b9cc9c;--term-err:#f2b3a4;
   --syn-comment:#667085;--syn-marker:#875718;--code-ink:#835718;
   --info:#315c9d;
+  /* SkillFlow's own colours: the flow link looks like a piece of SkillFlow */
+  --sf-accent:#3b5bdb;--sf-fill:#3b5bdb;--sf-llm:#6741d9;--sf-code:#0b7a6f;--sf-human:#ad4f0e;--sf-edge:#a6a8b0;--sf-canvas:#eef0f4;--sf-dot:#d3d7e0;--sf-ink:#1b1c1f;--sf-muted:#5d606b;--sf-line:#c9cfe3;
 }
 /* dark; print keeps the light values */
 @media screen{:root[data-theme=dark]{
@@ -44,6 +46,7 @@
   --term-bg:#15130f;--term-ink:#e9e0cc;--term-line:#3a3427;--term-ps:#a9bd8c;--term-err:#f0a493;
   --syn-comment:#978c75;--syn-marker:#dbb768;--code-ink:#dbb768;
   --info:#8fb3ea;
+  --sf-accent:#8b9ff0;--sf-fill:#4a5fc4;--sf-llm:#b09cf6;--sf-code:#4fd1bf;--sf-human:#f5a462;--sf-edge:#5d606a;--sf-canvas:#0f1115;--sf-dot:#1f232b;--sf-ink:#e9eaee;--sf-muted:#9a9da8;--sf-line:#343a52;
 }}
 
 /* 2. Base */
@@ -104,7 +107,8 @@ aside{position:sticky;top:calc(var(--header-height) + 16px);align-self:start;max
 .side-card:last-child{border-bottom:0}
 .side-card h3{margin:0 0 9px;color:var(--accent);font:italic 500 17px/1.3 var(--serif);letter-spacing:-.01em}
 .nav-list{display:grid;gap:4px}
-.nav-group{margin:7px 0 1px 2px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.nav-group{margin:7px 0 1px 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);text-decoration:none}
+.nav-group:hover,.nav-group:focus-visible{text-decoration:underline}
 .nav-set{display:contents}
 .nav-set:first-child .nav-group{margin-top:0}
 .nav-link{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 8px;color:var(--text);text-decoration:none;border:1px solid var(--slip-line);border-radius:12px;font-size:13px;line-height:1.4;background:var(--slip);box-shadow:inset 0 1px 0 var(--glint)}
@@ -158,6 +162,42 @@ aside{position:sticky;top:calc(var(--header-height) + 16px);align-self:start;max
 .rating-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px;align-items:center;padding-top:14px;border-top:1px solid var(--line)}
 .rating-caption{color:var(--muted);font-size:12px;font-weight:750;margin-right:2px}
 .rating-row .pill{white-space:normal;border-radius:14px}
+/* The links of a card leave the site: each is a tile that names where it goes, under the name of the skill.
+   The flow tile wears SkillFlow's canvas, mark, and executor colours, and sketches the flow it opens. */
+/* SKILL.md and Evals stack in the first column, so two short tiles match the height of the flow tile beside them */
+.dock{grid-column:2/-1;display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);grid-template-rows:auto auto;grid-auto-flow:column;gap:8px;margin-top:2px}
+.dock:not(:has(.dest-flow)){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-flow:row}
+.dest{position:relative;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:7px 10px;border:1px solid var(--paper-line);border-radius:14px;background:linear-gradient(160deg,var(--paper-top),var(--paper-mid) 55%,var(--paper-bot));box-shadow:inset 0 0 0 2px var(--glint),0 0 0 var(--d-halo,0px) var(--halo),0 2px 3px var(--drop);color:var(--text);text-decoration:none;transition:box-shadow .15s ease,border-color .15s ease}
+.dest:hover{--d-halo:3px;border-color:var(--accentLine)}
+.dest>.ico{width:15px;height:15px;color:var(--muted);transition:transform .15s ease,color .15s ease}
+.dest:hover>.ico{color:var(--accent);transform:translate(2px,-2px)}
+.dest-mark,.sf-mark{width:30px;height:30px;display:grid;place-items:center;border-radius:9px}
+.dest-mark{background:var(--accentSoft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accentLine)}
+.dest-body{min-width:0;display:grid;gap:1px}
+.dest-name{font-weight:700;font-size:14px;line-height:1.3}
+.dest-where{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font:11px/1.4 var(--mono)}
+.dest-flow{grid-row:1/span 2;align-content:center;padding:9px 11px;border-color:var(--sf-line);background:radial-gradient(circle,var(--sf-dot) 1px,transparent 1.3px) 0 0/12px 12px,var(--sf-canvas);box-shadow:0 0 0 var(--d-halo,0px) color-mix(in srgb,var(--sf-accent) 28%,transparent),0 2px 3px var(--drop);color:var(--sf-ink)}
+.dest-flow:hover{border-color:var(--sf-accent)}
+.dest-flow .dest-where{color:var(--sf-muted)}
+.dest-flow:hover>.ico{color:var(--sf-accent)}
+.dest-flow>.ico{align-self:start}
+.dest-flow:focus-visible{outline-color:var(--sf-accent)}
+.sf-mark{background:var(--sf-fill);color:#fff}
+.sf-mark .ico{width:18px;height:18px}
+.sf-strip{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding-top:6px;border-top:1px dashed var(--sf-line)}
+.sf-ribbon{display:block;width:auto;height:21px;max-width:100%;flex:0 1 auto}
+.sf-ribbon .sf-edge{fill:none;stroke:var(--sf-edge);stroke-width:1.4}
+.sf-ribbon .by-llm{fill:var(--sf-llm)}
+.sf-ribbon .by-code{fill:var(--sf-code)}
+.sf-ribbon .by-human{fill:var(--sf-human)}
+.sf-ribbon :is(circle,path,rect):not(.sf-edge){stroke:var(--sf-canvas);stroke-width:1.5}
+.sf-legend{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font:600 11px/1.4 var(--mono)}
+.sf-total{color:var(--sf-muted);font-weight:500}
+.sf-key{display:inline-flex;align-items:center;gap:5px}
+.sf-key i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.sf-key.by-llm{color:var(--sf-llm)}
+.sf-key.by-code{color:var(--sf-code)}
+.sf-key.by-human{color:var(--sf-human)}
 
 /* 8. Exhibits */
 .exhibit{margin:0;min-width:0}
@@ -269,7 +309,8 @@ aside[data-more="start end"] .nav-list{mask-image:linear-gradient(to right,trans
 aside[data-more~=start] .nav-more[data-nav-more="-1"],aside[data-more~=end] .nav-more[data-nav-more="1"]{display:inline-flex}}
 @media(max-width:900px){.signal-grid,.rewrite,.card-top{grid-template-columns:1fr}
 .question-header{grid-template-columns:auto minmax(0,1fr)}
-.q-tools{grid-column:1/-1;justify-content:flex-start;max-width:none}}
+.q-tools,.dock{grid-column:1/-1}
+.q-tools{justify-content:flex-start;max-width:none}}
 @media(max-width:720px){.topbar{position:static}
 /* a phone bar holds the name, Install, one theme button, and the source; the filters and the three theme buttons stay on wide screens */
 .topbar-inner{padding:9px 16px;align-items:center;gap:6px 8px}
@@ -301,10 +342,15 @@ aside[data-more~=start] .nav-more[data-nav-more="-1"],aside[data-more~=end] .nav
 .turn{grid-template-columns:1fr;gap:3px}
 .turn-who{padding-top:0;text-align:left}
 .gates{flex-direction:column}
+.dock{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-flow:row}
+.dock .dest-flow{grid-column:1/-1;grid-row:auto}
+.dest{gap:4px 8px}
+.dest-mark,.sf-mark{width:28px;height:28px}
 .signal-row{grid-template-columns:1fr}
 .section,.question{scroll-margin-top:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}
-.btn,.chip,.scale-btn,.rating-btn,.seg,.toast{transition:none}
+.btn,.chip,.scale-btn,.rating-btn,.seg,.toast,.dest,.dest>.ico{transition:none}
+.dest:hover>.ico{transform:none}
 .btn:active,.chip:active,.scale-btn:active,.rating-btn:active{transform:none}}
 @media print{.topbar,aside,.q-tools,.toolbar,.toast{display:none!important}
 body{background:#fff}

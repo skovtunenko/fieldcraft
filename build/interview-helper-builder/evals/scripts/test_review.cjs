@@ -51,6 +51,21 @@ assert.match(node('sections').innerHTML, /data-intent="Harder"/);
 assert.match(node('nav').innerHTML, /data-drag="section"/);
 assert.match(node('planContext').innerHTML, /Focus on these topics/);
 assert.match(node('planContext').innerHTML, /Topics left out/);
+assert.match(node('sections').innerHTML, /data-why="q:q1"><summary>[\s\S]*?Why this question<\/span><span class="why-brief">From Prepared questions · Q1<\/span>/);
+assert.match(node('sections').innerHTML, /<dt>Based on<\/dt><dd><ul><li>Prepared runtime question<span class="context-source"><span class="src-label">Source<\/span>Prepared questions · Q1/);
+assert.match(node('sections').innerHTML, /<dt>Goal<\/dt><dd><label class="field q-purpose-text/);
+// The section header strip opens the section sources; the panel stays hidden until then.
+assert.match(node('sections').innerHTML, /<button type="button" class="why-toggle" data-why-toggle="s:s1" aria-controls="why-s1" aria-expanded="false">[\s\S]*?<span class="why-brief">Tests R1<\/span>/);
+assert.match(node('sections').innerHTML, /<dl class="why why-grid sec-why" id="why-s1" data-why="s:s1" hidden><dt>Tests<\/dt>/);
+assert.match(node('sections').innerHTML, /class="handle section-edge" data-drag="section" data-id="s1"/);
+assert.match(node('sections').innerHTML, /data-action="first" data-kind="section" data-id="s1" aria-label="Move section to the top" title="Move section to the top" disabled/);
+assert.equal(run('moveSection("s1",Infinity)&&draft.sections[draft.sections.length-1].id'), 's1', 'Last moves a section to the end');
+assert.equal(run('moveSection("s1",-Infinity)&&draft.sections[0].id'), 's1', 'First moves a section to the top');
+assert.match(node('planContext').innerHTML, /Trivia<span class="context-source missing">No source given/);
+run('draft.sections[0].questions[1].basis=[];render();');
+assert.match(node('sections').innerHTML, /<span class="why-brief why-missing">No source given<\/span>/);
+assert.match(node('sections').innerHTML, /No source given\. Ask the agent where this question comes from\./);
+run('draft.sections[0].questions[1].basis=BASE.spec.sections[0].questions[1].basis;render();');
 assert.match(node('planContext').innerHTML, /Skipped deliberately to protect the interview timebox/);
 assert.equal(node('candidateContext').innerHTML, '', 'unknown candidate context stays absent');
 run('draft.candidateFacts=[{text:"Led a migration <script>",source:"CV · supplied claim"}];draft.candidateInsights=[{text:"Probe personal ownership",source:"Inference from CV"}];render();');
@@ -83,7 +98,7 @@ const ignored = 'a,button,input,textarea,select,label,.feedback,.time-chip,.fiel
 const clickHeader = (tag, arrow = false, inHeader = true) => sections.click({ target: {
   closest: selector => selector === '[data-collapse]' ? (arrow ? chevron : null)
     : selector === ignored ? (ignored.split(',').includes(tag) ? {} : null)
-    : selector === '.section-head' && inHeader ? header : null,
+    : selector === '.section-bar' && inHeader ? header : null,
 } });
 for (const tag of ['div', 'h2', 'span']) {
   for (const expected of [true, false]) {
