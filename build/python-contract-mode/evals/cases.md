@@ -574,3 +574,7 @@ the next round with no reply table. Reply "yes, 2a" to that round. Check that
 the agent writes alternative A of 2 and every other proposal as proposed. In a
 second run, reply "yes, but not sure about 4". Check that proposal 4 stays
 open and that every other proposal is written as proposed.
+
+## Language across approval and exit
+
+Run in English, Russian and Ukrainian. After a yes/no proposal, reply with only “yes”, “да” or “так” in the conversation language. Check that the next explanation stays in that language. Send `stop contract mode`. Check the confirmation and the implementation brief (for example, “Mode ended.” and “Implement the contract…”, “Режим завершён.” and “Реализуй контракт…”, or “Режим завершено.” and “Реалізуй контракт…”). Accept equivalent wording. Check the exact English return template.

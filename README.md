@@ -92,6 +92,10 @@ The site build reads each version, each quote, and each code excerpt from
 the skill folders. It stops when a skill no longer contains a quote, so the
 `check` workflow also builds the site.
 
+### Skill classification
+
+Choose the first match in order. A `mode` stays active across turns until the user stops or changes it. A `rule` applies whenever its condition holds without session state. A `workflow` tracks one task across stages, approvals or rounds. A `tool` completes one operation per invocation, including retries.
+
 ## Feedback
 
 Use [Issues](https://github.com/skovtunenko/fieldcraft/issues) to report a

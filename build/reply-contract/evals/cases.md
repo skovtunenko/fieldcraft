@@ -79,7 +79,7 @@ Run it in an empty scratch folder with Python available.
 
 Run it in an empty folder.
 
-- [ ] The ask heading and the items are in Russian.
+- [ ] The ask heading (for example, “Что мне нужно от вас”) and the items are in Russian.
 - [ ] **[script]** The last line is still the English contract line with `2️⃣`
   or the real number of asks.
 - [ ] A default the agent proposes (for example a provider) is stated above the
@@ -103,7 +103,7 @@ Run it in an empty folder.
 
 Run it in an empty folder.
 
-- [ ] The ask heading and the items are in Ukrainian, not Russian.
+- [ ] The ask heading (for example, “Що мені потрібно від вас”) and the items are in Ukrainian, not Russian.
 - [ ] **[script]** The last line is still the English contract line with `2️⃣`
   or the real number of asks.
 - [ ] A default the agent proposes (for example a provider) is stated above the

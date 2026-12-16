@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.12.15.8" skillflow-version="2026.12.15.2"
+skillflow 1.0 skill-version="2026.12.16.1" skillflow-version="2026.12.15.6"
 
 context "Contract mode designs the contract of a Python feature with the user in rounds of decisions. Each settled decision goes into the real project files as a type-checked skeleton that does no useful work." {
 	input feature "The feature goal and its domain context, from the conversation."
@@ -18,7 +18,7 @@ context "Contract mode designs the contract of a Python feature with the user in
 	invariant "When the environment, an existing failure, or a pending resource blocks a check, the agent names the command and the limitation, labels the result unverified, and continues."
 }
 
-step activate by=llm ref="Activation" "In the user's language, say that the mode is active, restate the feature goal in one sentence, say that only contract code is written until the user says stop contract mode, and print the comment style verbatim." {
+step activate by=llm ref="Activation" "In the user's language, say that the mode is active, restate the feature goal, say that only contract code is written until the user says stop contract mode, and print the comment style verbatim." {
 	output status-line "The first line of each reply: mode, phase, and stage. The stage follows the state."
 }
 
@@ -65,16 +65,16 @@ phase specification ref="specification" "This phase designs the public contract:
 			output skeleton
 		}
 
-		step round-check by=code "Run the round check: type-check the changed files, test files included, or all files when an existing declaration changed. Fix what the change broke and run it again until it passes or only a blocked check remains. Without a type checker, import the changed modules, collect tests, and label types unverified." {
+		step round-check by=code "Type-check the changed files, or all files when an existing declaration changed. Without a type checker, import them and collect tests. Fix and repeat until it passes or only a blocked check remains." {
 			output check-results "The round check results, or an unverified label."
 		}
 
-		step round-report by=llm ref="Check and present each round" "Start with the Read as line: the proposals settled as proposed, settled differently, and still open, by number and title. Report each decision settled differently from its proposal in one line, then assumptions, existing-code details, reused declarations, file links, and one line of checks. Start the next round with pending assumptions, then open proposals. When the answers empty the frontier, the phase check replaces the round check, and the contract map and the confirmation question follow in the same reply." {
+		step round-report by=llm ref="Check and present each round" "Say how the reply was read. Report decisions settled differently, assumptions, reused code, and checks. When the frontier is empty, the same reply shows the contract map and asks for confirmation." {
 			output round-report "The chat explanation of the round, with at most one view."
 		}
 	}
 
-	step specification-checks by=code ref="The frontier is empty" "Run the phase check: type check, linter, the project's format check when it has one, and tests of the changed files, every test that reaches a stubbed existing body, and the check of each changed resource. Read the reason of each skip: a reason that names a body without a TODO(contract) marker is a defect. Fix all failures in one batch and run the phase check again until it passes or only a blocked check remains."
+	step specification-checks by=code ref="The frontier is empty" "Check changed files: types, lint, format, resources, and each test that reaches them or a stubbed body. A skip that names a body with no stub is a defect. Fix and repeat until all pass or are blocked."
 
 	step specification-map by=llm ref="Contract map and approval" """
 		- Show separate labeled views: a file tree of new and changed files and a dependency view of their modules.
@@ -84,7 +84,7 @@ phase specification ref="specification" "This phase designs the public contract:
 		output contract-map
 	}
 
-	gate confirm-specification "Does the user confirm the specification phase?" "Confirmation fixes the public declarations, docstrings, intent, and test scenarios, and starts the decomposition phase. When no public body has a step that earns a stub, the contract map of the specification phase says so, and this confirmation is design approval."
+	gate confirm-specification "Does the user confirm the specification phase?" "Confirmation fixes the public contract and starts the decomposition phase. When no public body has a step that earns a stub, the contract map says so, and this confirmation is design approval."
 }
 
 phase decomposition ref="decomposition" "The decomposition phase designs one level deeper: the private functions, methods, and types that each public body calls. Its checklist goes into the task list at its start." {
@@ -105,19 +105,19 @@ phase decomposition ref="decomposition" "The decomposition phase designs one lev
 			}
 		}
 
-		step write-decomposition by=llm ref="Answered round" "Write each step that earns a stub as a private stub. Its public body becomes a coordinating body: each earned step is a call to its private stub, and every other step is the direct call to the declared dependency or the check itself, with no wrapper stub. Refine its tests. A case that no not-implemented exception reaches but that reaches a pending body gets an explicit skip; a case whose path reaches no stub runs and must pass."
+		step write-decomposition by=llm ref="Answered round" "Write each step that earns a stub as a private stub. Its public body becomes a coordinating body: it calls the stubs and does other steps directly. A case that reaches no stub runs and must pass."
 		step round-check-decomposition by=code "Run the round check: type-check the changed files, or all files when an existing declaration changed. Without a type checker, import the changed modules, collect tests, and label types unverified."
 		step decomposition-report by=llm "Give the round report and list the public bodies that still await a round in the decomposition phase."
 	}
 
-	step decomposition-checks by=code ref="End of phase" "Run the phase check: type check, linter, the project's format check when it has one, and tests of the changed files, every test that reaches a stubbed existing body, and the check of each changed resource. Read the reason of each skip: a reason that names a body without a TODO(contract) marker is a defect. Fix all failures in one batch and run the phase check again until it passes or only a blocked check remains."
+	step decomposition-checks by=code ref="End of phase" "Check changed files: types, lint, format, resources, and each test that reaches them or a stubbed body. A skip that names a body with no stub is a defect. Fix and repeat until all pass or are blocked."
 	step decomposition-map by=llm "Show four labeled parts. Mark private stubs in each call tree. Keep signatures for bodies with intent. Ask for confirmation."
-	gate design-approval "Does the user approve the design?" "Confirmation of the decomposition phase is design approval; it also confirms the specification phase when a phase switch left it unconfirmed. The agent says that the contract is ready for implementation. The mode stays active."
+	gate design-approval "Does the user approve the design?" "Confirming the decomposition phase is design approval; it also confirms a specification phase that a phase switch left unconfirmed. The agent says that the contract is ready; the mode stays active."
 }
 
 phase approved "After design approval, the mode stays active until the user stops it." {
 	phase refinement-rounds "Repeat for each change request after approval. Reopen review when required. With no open decision, wait. Only stop contract mode ends the mode." {
-		step refine by=llm ref="A confirmed phase" "Apply comment, TODO, and naming refinements directly, and return every other change to review. Ask no question while no decision is open. End each reply with one line that names both moves: a change request continues the design, and stop contract mode ends the mode and gives the exit report."
+		step refine by=llm ref="A confirmed phase" "Apply comment, TODO, and naming refinements directly; return every other change to review. End each reply with both moves: a change request continues the design, and stop contract mode ends the mode."
 	}
 
 	step stop-mode by=llm ref="User says" "When the user says stop contract mode, confirm the end in one line, give the exit report in the chat language by references/exit-report.md, change no file, and stop the status line." {
