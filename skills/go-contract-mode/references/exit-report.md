@@ -4,7 +4,7 @@ The exit report follows the one-line confirmation of "stop contract mode". It sh
 
 ## Parts
 
-Write the confirmation, summary, moves, and implementation brief in the language of the conversation before the stop command. For example, start with “Режим завершён.” in Russian or “Режим завершено.” in Ukrainian. Only the return line has a fixed English form.
+Write the confirmation, summary, moves, and implementation brief in the language of the conversation before the stop command. Only the return line has a fixed English form.
 
 Use a short bold heading for each part. Keep the decision and risks visible above the two copyable blocks.
 
@@ -27,7 +27,7 @@ With an implementation move, recommend one commit of the skeleton alone first. T
 
 ## Implementation brief
 
-Write one self-contained instruction for the next agent in a text block. Use the user's language inside the block too. Start with the feature and affected code, for example “Реализуй контракт…” or “Реалізуй контракт…”. Keep lines short. Keep commands intact. Refer to the marked bodies by `TODO(contract)` instead of repeating the inventory or totals. The files are the source of truth.
+Write one self-contained instruction for the next agent in a text block. Use the user's language inside the block too. Start with the feature and affected code. Keep lines short. Keep commands intact. Refer to the marked bodies by `TODO(contract)` instead of repeating the inventory or totals. The files are the source of truth.
 
 Cover these points in your own words:
 
