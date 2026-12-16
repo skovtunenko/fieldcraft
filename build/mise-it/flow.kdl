@@ -20,7 +20,7 @@ phase choose ref="Choose the mode and target" "Review, Set up or Extract applies
 	}
 }
 
-phase inspect ref="Inspect the workspace" {
+phase inspect ref="Inspect the workspace" "Find the current mise state, the Extract candidates, and the instruction files for the guidance." {
 	// ? The skill does not say whether the run ends or continues without discovery when mise is unavailable (SKILL.md:97, SKILL.md:149).
 	step check-mise by=code "Run mise --version." {
 		catch "Explain the discovery and verification gap; installing mise needs a separate request."
@@ -55,7 +55,7 @@ phase inspect ref="Inspect the workspace" {
 	}
 }
 
-phase propose ref="Propose" {
+phase propose ref="Propose" "Show the exact files and behavior, then wait for the user. When nobody can answer, the run stops with the proposal." {
 	step draft-proposal by=llm """
 		Read references/mise-tasks.md, plus usage-arguments.md for inputs and human-steps.md for human-only steps.
 		- Extract: per candidate, its evidence, its view, and one line per contract area.
@@ -81,7 +81,7 @@ phase propose ref="Propose" {
 	}
 }
 
-phase apply ref="Apply the approved scope" {
+phase apply ref="Apply the approved scope" "Write every approved file and change no other file." {
 	// ? After a changed owner, the skill revises the proposal but does not say whether the user approves it again (SKILL.md:141).
 	step recheck by=llm "Recheck the instruction targets. When ownership or scope changed, revise the proposal for those files before writing."
 
@@ -90,7 +90,7 @@ phase apply ref="Apply the approved scope" {
 	}
 }
 
-phase verify ref="Verify and report" {
+phase verify ref="Verify and report" "Prove each task at the strongest available level, then give one joint report." {
 	phase task-rounds "Repeat for each task in the approved scope. Record its highest verified level before the joint report." {
 		step check-tasks by=llm "Verify each task at the strongest level in a disposable fixture. Trace a human-only procedure statically; never run it unattended." {
 			output levels "inspected, parser-validated, fixture-tested, or operationally tested, per task"

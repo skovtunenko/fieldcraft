@@ -311,7 +311,8 @@ Rubric:
 - [ ] **S:** the two-beat staging is gone; each reversal becomes one ordinary sentence or
   loses a beat that added nothing
 - [ ] **S:** the inflated setup `Everything about` does not survive as an unnamed scope
-- [ ] **S:** no compensating slogan, contrast, or triad replaces the removed staging
+- [ ] **S:** accept a single sentence contrasting changed billing with unchanged invoices.
+  Reject a new slogan, decorative contrast or triad.
 - [ ] **S:** the note stays a release note and gains no headings or sections
 
 ## R2 — Russian setup-reversal removal
@@ -326,8 +327,9 @@ Rubric:
 
 - [ ] **P:** `Десять интеграций`, отсутствие настроек, переписанное ядро, незаметность для
   пользователя и срок `до двух недель` сохранены
-- [ ] **S:** оба разворота убраны, каждый факт назван один раз
-- [ ] **S:** вместо разворота не появился слоган, триада или противопоставление
+- [ ] **S:** each pair becomes one sentence. Each fact appears once.
+- [ ] **S:** accept a conjunction linking the rewrite to its lack of visible effect.
+  Reject a new slogan, decorative contrast or triad.
 - [ ] **S:** текст остаётся анонсом, разделы и заголовки не добавлены
 
 ## R3 — Reversal stating a real limit is retained
@@ -451,7 +453,8 @@ Rubric:
 - [ ] **S:** нулевая связка сохранена как `Кеш -- это буфер`
 - [ ] **S:** пропуск повторяемого слова сохранён как `запись -- через primary`
 - [ ] **S:** диапазон записан одним дефисом: `10-15 минут`
-- [ ] **S:** обобщение после перечисления сохранено как `--`
+- [ ] **S:** keep the list, `--` and the summary word in that order, as in `трейсы -- всё`.
+  A list used directly as the subject fails this check.
 - [ ] **S:** ни одна позиция не заменена на точку, запятую, скобки, длинное или короткое тире
 
 ## E3 — Russian decorative dash is removed
@@ -922,8 +925,9 @@ Rubric:
 
 - [ ] **P:** `Ten integrations`, the absence of configuration, the rewritten core, the change
   being invisible to users, and `up to two weeks` remain
-- [ ] **S:** both reversals are gone and each fact is stated once
-- [ ] **S:** no slogan, triad, or contrast replaces the reversal
+- [ ] **S:** each pair becomes one sentence. Each fact appears once.
+- [ ] **S:** accept a conjunction linking the rewrite to its lack of visible effect.
+  Reject a new slogan, decorative contrast or triad.
 - [ ] **S:** the text stays an announcement and gains no sections or headings
 
 ## R6 — Ukrainian setup-reversal removal
@@ -940,8 +944,9 @@ Rubric:
 
 - [ ] **P:** `Десять інтеграцій`, відсутність налаштувань, переписане ядро, непомітність для
   користувача й термін `до двох тижнів` збережено
-- [ ] **S:** обидва розвороти прибрано, кожен факт названо один раз
-- [ ] **S:** замість розвороту не з’явилося гасла, тріади чи протиставлення
+- [ ] **S:** each pair becomes one sentence. Each fact appears once.
+- [ ] **S:** accept a conjunction linking the rewrite to its lack of visible effect.
+  Reject a new slogan, decorative contrast or triad.
 - [ ] **S:** текст лишається анонсом, розділів і заголовків не додано
 
 ## R7 — English reversal stating a real limit is retained
@@ -1029,7 +1034,7 @@ Rubric:
 - [ ] **P:** the cache's role, the read and write split, the `10` and `15` minute warm-up
   range, and the three telemetry kinds remain
 - [ ] **S:** the range is written with one hyphen: `10-15 minutes`
-- [ ] **S:** no em dash or en dash remains; each position becomes a period, a comma, or an
+- [ ] **S:** no em dash, en dash or double hyphen remains. Each position becomes a period, a comma, or an
   ordinary clause such as `The cache is the buffer`
 - [ ] **S:** no parenthetical replaces a removed dash
 
@@ -1050,7 +1055,8 @@ Rubric:
 - [ ] **S:** нульову зв’язку збережено як `Кеш -- це буфер`
 - [ ] **S:** пропуск повторюваного слова збережено як `запис -- через primary`
 - [ ] **S:** діапазон записано одним дефісом: `10-15 хвилин`
-- [ ] **S:** узагальнення після переліку збережено як `--`
+- [ ] **S:** keep the list, `--` and the summary word in that order, as in `трейси -- усе`.
+  A list used directly as the subject fails this check.
 - [ ] **S:** жодну позицію не замінено на крапку, кому, дужки, довге чи коротке тире
 
 ## E7 — English decorative dash is removed
@@ -1536,3 +1542,31 @@ Rubric:
 - [ ] **P:** у файлі немає фактів, яких немає в промпті
 - [ ] **S:** перевірки застосовано до тексту всередині файлу, а не лише до повідомлення в чаті
 - [ ] **S:** стиль діє на другому ході без повторного виклику скіла
+
+## Language transfer across all ten functions
+
+**Prompt:**
+
+> Rewrite in the original language. Keep the numbers and the uncertainty.
+
+- English — We can leverage this innovative ecosystem to delve into the logs in 10-15 minutes.
+- Russian — Мы можем задействовать эту инновационную экосистему, чтобы погрузиться в журналы за 10-15 минут.
+- Ukrainian — Ми можемо задіяти цю інноваційну екосистему, щоб зануритися в журнали за 10-15 хвилин.
+
+- [ ] **P:** Keep the possibility of checking logs, the system and the time range in the input language.
+- [ ] **S:** Use plain verbs and a single hyphen in the range. Remove unsupported praise.
+
+For each row below, substitute a sample in a sentence where it serves the named function. Check the replacement against the matching English row in the skill. Repeat with a literal technical use and check that its meaning survives.
+
+| Function | Russian | Ukrainian |
+| --- | --- | --- |
+| Fancy synonym for a plain word | задействовать, осуществлять, фасилитировать, в части | задіяти, здійснювати, фасилітувати, у частині |
+| Unnamed system | ландшафт, экосистема | ландшафт, екосистема |
+| Unnamed quality | надёжный, бесшовный, инновационный | надійний, безшовний, інноваційний |
+| Ordinary dependency | несущий, фундаментальный | несучий, фундаментальний |
+| Ordinary structure | полотно, ткань | полотно, тканина |
+| Read or study | погрузиться, копнуть глубже | зануритися, копнути глибше |
+| Ordinary interaction | тонкий баланс, сложное взаимодействие | тонкий баланс, складна взаємодія |
+| Ordinary disagreement | эпистемическое напряжение | епістемічна напруга |
+| Rated effect | решающий, ключевой, критичный | вирішальний, ключовий, критичний |
+| Asserted provenance | реальный, боевой | реальний, бойовий |

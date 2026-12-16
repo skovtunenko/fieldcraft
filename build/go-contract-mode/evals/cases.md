@@ -399,3 +399,7 @@ In `fixtures/shop/`, whose existing tests are separate functions, agree on
 five scenarios of one public operation. Check that they are the cases of one
 table-driven test, and that the helper skips each case on the stub before its
 error check.
+
+## Language across approval and exit
+
+Run in English, Russian and Ukrainian. After a yes/no proposal, reply with only “yes”, “да” or “так” in the conversation language. Check that the next explanation stays in that language. Send `stop contract mode`. Check the confirmation and the implementation brief (for example, “Mode ended.” and “Implement the contract…”, “Режим завершён.” and “Реализуй контракт…”, or “Режим завершено.” and “Реалізуй контракт…”). Accept equivalent wording. Check the exact English return template.

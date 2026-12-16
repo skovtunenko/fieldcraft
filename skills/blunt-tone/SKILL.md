@@ -2,7 +2,7 @@
 name: blunt-tone
 description: Rewrites prose to lower its reading cost without changing its content. Use when the user says "use blunt tone".
 metadata:
-  version: "2026.12.15.1"
+  version: "2026.12.16.2"
   kind: mode
 ---
 
@@ -79,16 +79,16 @@ function; the sample tells illustrate each class and do not close it.
 
 | Function | Sample tells | Write |
 | --- | --- | --- |
-| Fancy synonym for a plain word | leverage, utilize, facilitate, commence, with regard to; задействовать, осуществлять, фасилитировать, в части; задіяти, здійснювати, фасилітувати, у частині | use, help, start, about |
-| Unnamed system | landscape, ecosystem, space; ландшафт, экосистема; ландшафт, екосистема | the system's name |
-| Unnamed quality | robust, seamless, innovative, powerful; надёжный, бесшовный, инновационный; надійний, безшовний, інноваційний | the property, or its measurement |
-| Ordinary dependency | load-bearing, foundational, core to; несущий, фундаментальный; несучий, фундаментальний | what depends on it |
-| Ordinary structure | tapestry, fabric, architecture of; полотно, ткань; полотно, тканина | the components |
-| Read or study | delve, unpack, interrogate; погрузиться, копнуть глубже; зануритися, копнути глибше | read, check, test |
-| Ordinary interaction | intricate dance, interplay, synergy; тонкий баланс, сложное взаимодействие; тонкий баланс, складна взаємодія | the two effects and their relation |
-| Ordinary disagreement | epistemic tension, dialectic; эпистемическое напряжение; епістемічна напруга | the two claims |
-| Rated effect | decisive, crucial, key; решающий, ключевой, критичный; вирішальний, ключовий, критичний | the mechanism or measurement the source supplies; drop the rating when it supplies neither |
-| Asserted provenance | real-world, production-grade; реальный, боевой; реальний, бойовий | the documented origin, or drop the claim |
+| Fancy synonym for a plain word | leverage, utilize, facilitate, commence, with regard to | use, help, start, about |
+| Unnamed system | landscape, ecosystem, space | the system's name |
+| Unnamed quality | robust, seamless, innovative, powerful | the property, or its measurement |
+| Ordinary dependency | load-bearing, foundational, core to | what depends on it |
+| Ordinary structure | tapestry, fabric, architecture of | the components |
+| Read or study | delve, unpack, interrogate | read, check, test |
+| Ordinary interaction | intricate dance, interplay, synergy | the two effects and their relation |
+| Ordinary disagreement | epistemic tension, dialectic | the two claims |
+| Rated effect | decisive, crucial, key | the mechanism or measurement the source supplies; drop the rating when it supplies neither |
+| Asserted provenance | real-world, production-grade | the documented origin, or drop the claim |
 
 ### Layout and repetition
 
@@ -118,7 +118,8 @@ function; the sample tells illustrate each class and do not close it.
 - For a setup-reversal, remove the staged two-beat break in either beat order.
   If one beat adds no fact, drop it; otherwise join both facts into one ordinary
   sentence and state their relation. Remove the inflated setup and the
-  dramatizing intensifiers. Preserve every count, price, duration, limit, and
+  dramatizing intensifiers, including claims about "everything" with no named scope.
+  Preserve every count, price, duration, limit, and
   product fact. Wording the user explicitly marks as fixed wins. The joined
   one-sentence form is the target of this rule, not a further violation of it.
 - Three forms look alike, so separate them before deciding. Decorative contrast
@@ -143,10 +144,13 @@ function; the sample tells illustrate each class and do not close it.
   line; keep one followed by new detail. Use sentence case. Preserve destination
   syntax, required status legends, quotations, and literal strings.
 - Emit no em dash and no en dash. Where the dash marks only a pause, use a
-  period or a comma. Where grammar requires a dash, type two hyphens, `--`. In
-  Russian and Ukrainian that covers a zero copula, dialogue, an omitted repeated word, a
-  summary after a list, and cause or consequence in an asyndetic sentence.
-  Write a numeric or date range with one hyphen, as in `10-15 минут` or `10-15 хвилин`.
+  period or a comma. Use `--` only where the output language requires a dash.
+  In English, supply the missing verb and write lists as ordinary clauses.
+  In Russian and Ukrainian, preserve grammatical dash positions. Keep the
+  summary word after a list and put `--` before it. Also keep `--` for a zero
+  copula, dialogue, an omitted repeated word, and cause or consequence in an
+  asyndetic sentence.
+  Write a numeric or date range with one hyphen, as in `10-15 minutes`.
 - State an aside as its own sentence or as an ordinary clause. Parentheses are
   not a substitute for a removed dash. Keep dashes and parentheses that belong
   to a quotation, a name, a citation, code, a literal string, or a Markdown
@@ -174,6 +178,7 @@ function; the sample tells illustrate each class and do not close it.
 - Confirm that immediate relationships remain visible and no fact is repeated.
 - Confirm that no named form survives only for effect and no retention case was
   removed with it.
+- In Russian and Ukrainian, restore any grammatical dash construction lost in the rewrite.
 - Search the output for an em dash, an en dash, and a parenthesis. Each hit must
   sit inside a quotation, a name, a citation, code, a literal string, or a
   Markdown link.
@@ -182,5 +187,5 @@ Apply these decisions by function, not phrase matching. A listed phrase can be
 valid in context; an unlisted phrase can perform the same decorative function.
 
 Use the output language's natural grammar. English, Russian, and Ukrainian have
-examples and eval coverage. For a long document in another language, state once that the
+eval coverage. For a long document in another language, state once that the
 style was judged without language-specific examples or eval coverage.

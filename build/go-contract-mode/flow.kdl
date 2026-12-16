@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.12.15.8" skillflow-version="2026.12.15.2"
+skillflow 1.0 skill-version="2026.12.16.1" skillflow-version="2026.12.15.6"
 
 context "Contract mode designs the contract of a Go feature with the user in rounds of decisions. Each settled decision goes into the real project files as a compilable skeleton that does no useful work." {
 	input feature "The feature goal and its domain context, from the conversation."
@@ -12,11 +12,11 @@ context "Contract mode designs the contract of a Go feature with the user in rou
 	invariant ref="Keep the contract minimal" "The user reviews the design instead of an implementation. Therefore every declaration serves a scenario from the conversation, and the contract stays small enough to review in the IDE."
 	invariant ref="Write test scenarios" "Test scenarios hold real inputs, expected outcomes, and the agreed absence of effects, and skip only while a stub blocks them; the implementation must make them pass."
 	invariant ref="A fact the project" "The user owns every decision: the agent finds facts itself, compares viable options for each material decision, and writes only settled decisions or a named assumption, after the first answered round."
-	invariant ref="Scope and existing code" "Existing code that the design does not change stays intact. A change to existing code is first shown as a diff with the tests and project checks that become pending, and it waits for the user's agreement: it is never an assumption."
+	invariant ref="Scope and existing code" "Existing code that the design does not change stays intact. A change to existing code is first shown as a diff with the tests and checks that become pending, and waits for the user's agreement."
 	invariant ref="Hold the mode" "Keep the mode across handoffs and checkpoints until stop contract mode. Start with status. Status and labels can stay in English. Explain decisions in the user's language."
 }
 
-step activate by=llm ref="Activation" "In the user's language, say that the mode is active, restate the feature goal in one sentence, say that only contract code is written until the user says stop contract mode, and print the comment style verbatim." {
+step activate by=llm ref="Activation" "In the user's language, say that the mode is active, restate the feature goal, say that only contract code is written until the user says stop contract mode, and print the comment style verbatim." {
 	output status-line "The first line of each reply: mode, phase, and stage. The stage follows the state."
 }
 
@@ -63,25 +63,25 @@ phase specification ref="specification" "The specification phase designs the pub
 			output skeleton
 		}
 
-		step build by=code "Run the round check: go vet on the packages that the round changed, test files included; on the whole module when an existing declaration changed. Fix what the change broke and run the check again, until it passes or only a blocked check remains." {
+		step build by=code "Run the round check: go vet on the changed packages, or the whole module when an existing declaration changed. Fix what the change broke; repeat until it passes or only a blocked check remains." {
 			output check-results "The round check results, or an unverified label."
 			catch "When the environment or an existing failure blocks the round check, name the command and the limitation, label the round unverified, and continue."
 		}
 
-		step round-report by=llm ref="Check and present each round" "Start with the Read as line: the proposals settled as proposed, settled differently, and still open, by number and title. Report each decision settled differently from its proposal in one line, each assumption, the existing-code details, and the reused declarations, with file links and one line of checks. Start the next round with pending assumptions, then open proposals. When the answers empty the frontier, the phase check replaces the round check, and the contract map and the confirmation question follow in the same reply." {
+		step round-report by=llm ref="Check and present each round" "Say how the reply was read. Report decisions settled differently, assumptions, reused code, and checks. When the frontier is empty, the same reply shows the contract map and asks for confirmation." {
 			output round-report "The chat explanation of the round, with at most one view."
 		}
 	}
 
-	step specification-checks by=code ref="The frontier is empty" "Run the phase check: static check, linter, the project's format check when it has one, and tests of the packages that the phase changed, and every test that reaches a stubbed existing body. Fix all failures in one batch and run the phase check again, until it passes or only a blocked check remains." {
+	step specification-checks by=code ref="The frontier is empty" "Check the changed packages: static check, linter, format check, tests, and every test that reaches a stubbed existing body. Fix in one batch and repeat until it passes or only a blocked check remains." {
 		catch "When the environment or an existing failure blocks a check, name the command and the limitation, label it unverified, and continue."
 	}
 
-	step specification-map by=llm ref="Contract map and approval" "Show separate labeled views: a file tree of new and changed files, a dependency view of its packages, each public signature with its errors and boundaries, and lines for checks, commands not run, and comment style. Ask to confirm." {
+	step specification-map by=llm ref="Contract map and approval" "Show separate labeled views: a file tree, a package dependency view, public signatures with errors and boundaries, and lines for checks, commands not run, and comment style. Ask to confirm." {
 		output contract-map
 	}
 
-	gate confirm-specification "Does the user confirm the specification phase?" "Confirmation fixes the public declarations, godoc, intent, and scenarios, and starts the decomposition phase. When no public body has a step that earns a stub, the contract map of the specification phase says so, and this confirmation is design approval."
+	gate confirm-specification "Does the user confirm the specification phase?" "Confirmation fixes the public contract and starts the decomposition phase. When no public body has a step that earns a stub, the contract map says so, and this confirmation is design approval."
 }
 
 phase decomposition ref="decomposition" "The decomposition phase designs one level deeper: the private functions, methods, and types that each public body calls." {
@@ -102,7 +102,7 @@ phase decomposition ref="decomposition" "The decomposition phase designs one lev
 			}
 		}
 
-		step write-decomposition by=llm "Write each earned step as a private stub, and its public body as a coordinating body: calls to those stubs, and direct calls to declared dependencies and checks, with no wrapper stub. A test whose entry returns no stub result skips with the pending bodies; a case that reaches no stub runs and must pass."
+		step write-decomposition by=llm "Write each step that earns a stub as a private stub. Its public body becomes a coordinating body: it calls the stubs and does other steps directly. A case that reaches no stub runs and must pass."
 
 		step build-decomposition by=code "Run the round check: go vet on the packages that the round changed, test files included; on the whole module when an existing declaration changed." {
 			catch "When the environment or an existing failure blocks the round check, name the command and the limitation, label the round unverified, and continue."
@@ -111,17 +111,17 @@ phase decomposition ref="decomposition" "The decomposition phase designs one lev
 		step decomposition-report by=llm "Give the round report and list the public bodies that still await a round in the decomposition phase."
 	}
 
-	step decomposition-checks by=code "Run the phase check: static check, linter, the project's format check when it has one, and tests of the packages that the phase changed, and every test that reaches a stubbed existing body. Fix all failures in one batch and run the phase check again, until it passes or only a blocked check remains." {
+	step decomposition-checks by=code "Check the changed packages: static check, linter, format check, tests, and every test that reaches a stubbed existing body. Fix in one batch and repeat until it passes or only a blocked check remains." {
 		catch "When the environment or an existing failure blocks a check, name the command and the limitation, label it unverified, and continue."
 	}
 
 	step decomposition-map by=llm "Show the four labeled views and ask to confirm: a call tree of each coordinating body that marks each private stub, and for each body that kept its intent its signature view."
-	gate design-approval "Does the user approve the design?" "Confirmation of the decomposition phase is design approval; it also confirms the specification phase when a phase switch left it unconfirmed. The agent says that the contract is ready for implementation. The mode stays active."
+	gate design-approval "Does the user approve the design?" "Confirming the decomposition phase is design approval; it also confirms a specification phase that a phase switch left unconfirmed. The agent says that the contract is ready; the mode stays active."
 }
 
 phase approved "After design approval, the mode stays active until the user stops it." {
 	phase refinement-rounds "Repeat for each change request after approval. Reopen review when required. With no open decision, wait. Only stop contract mode ends the mode." {
-		step refine by=llm ref="A confirmed phase" "Apply comment, TODO, and naming refinements directly, and return every other change to review. Ask no question while no decision is open. End each reply with one line that names both moves: a change request continues the design, and stop contract mode ends the mode and gives the exit report."
+		step refine by=llm ref="A confirmed phase" "Apply comment, TODO, and naming refinements directly; return every other change to review. End each reply with both moves: a change request continues the design, and stop contract mode ends the mode."
 	}
 
 	step stop-mode by=llm ref="User says" "When the user says stop contract mode, confirm the end in one line, give the exit report in the chat language by references/exit-report.md, change no file, and stop the status line." {
