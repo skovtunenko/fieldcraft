@@ -1,0 +1,57 @@
+skillflow 1.0 skill-version="2026.12.18.3" skillflow-version="2026.12.17.1" skill="../../../skills/productivity/catch-up"
+
+context "The skill tells the user where a conversation stands. The conversation is the map, and the workspace is the territory." {
+	input conversation "The earlier part of this conversation, or its summary after compaction."
+
+	output report "A verdict line and a short report in the language of the conversation."
+
+	invariant by=llm "The skill trusts a claim of the conversation only where the live workspace confirms it."
+	invariant by=llm "The skill checks or stops a resource only by a handle that the conversation recorded, never by port, name, or process list."
+	invariant by=llm "The skill deletes a branch or worktree, closes a PR or issue, posts, or force-pushes only after the user says yes."
+	invariant by=llm "The skill ends its turn after the report and resumes the work only when the user says so."
+}
+
+phase map ref="Rebuild the map" "The skill lists what the conversation says happened." {
+	step rebuild by=llm "List the goal, the claims the goal depends on, the open items, and each started resource with its handle. A resource without a handle is unknown and stays unchecked." {
+		output map "The goal, the claims, the open items, and the started resources."
+	}
+}
+
+phase territory ref="Check the territory" "The skill marks each claim as confirmed, stale, or unverified." {
+	decide workspace "Can the skill read the conversation's workspace?" by=llm "Without a workspace or read access, all claims are unverified and the report says map only." {
+		when yes {
+			step local by=llm "Check each claim against local state: version control status and log, files, checks. Rerun a check only when its claim predates a change to its files."
+
+			decide remote "Did the conversation push or open a PR or issue, does the goal depend on a remote, or is the map stale?" by=llm {
+				when yes {
+					step fetch by=llm "Read the remote state: the default branch, the PR, and CI."
+				}
+			}
+		}
+	}
+}
+
+phase choose ref="Decide" "The skill gives one verdict from a closed set." {
+	step verdict by=llm """
+		Choose one verdict:
+		- DONE: the goal is confirmed and no item is open.
+		- DROP: clear evidence or the user's word shows the work is not needed; a borderline case is CONTINUE.
+		- CONTINUE: compact for the same task after compaction or a re-read, new session for a changed task or a stale map, here otherwise.
+		""" {
+		output verdict "DONE, DROP, CONTINUE here, CONTINUE: compact, or CONTINUE: new session."
+	}
+}
+
+phase cleanup ref="Clean up" "The skill removes only what the conversation started." {
+	decide closing "Is the verdict DONE or DROP?" by=llm {
+		when yes {
+			step clean by=llm "Stop the processes, background tasks, and watchers that the conversation started, by recorded handle, and delete its temporary files. Keep every other item and list it."
+		}
+	}
+}
+
+phase answer ref="Report" "The skill reports in a form that a person scans in 15 seconds." {
+	step report by=llm "Write the verdict alone on the first line, then the report fields in the language of the conversation. For compact or a new session, add one paste line; for DONE, recommend archiving." {
+		output report "The verdict line and the report."
+	}
+}
