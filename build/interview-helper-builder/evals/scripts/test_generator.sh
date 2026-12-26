@@ -107,12 +107,12 @@ fi
 report M2 "$m2"
 
 m3=0
-rg -q '^disable-model-invocation:' "$skill/SKILL.md" && { echo "  SKILL.md has disable-model-invocation" >&2; m3=$((m3 + 1)); }
-rg -q '^\s*allow_implicit_invocation: true$' "$skill/agents/openai.yaml" || { echo "  openai.yaml lacks allow_implicit_invocation: true" >&2; m3=$((m3 + 1)); }
+grep -q '^disable-model-invocation:' "$skill/SKILL.md" && { echo "  SKILL.md has disable-model-invocation" >&2; m3=$((m3 + 1)); }
+grep -qE '^[[:space:]]*allow_implicit_invocation: true$' "$skill/agents/openai.yaml" || { echo "  openai.yaml lacks allow_implicit_invocation: true" >&2; m3=$((m3 + 1)); }
 report M3 "$m3"
 
 m4=0
-if hits="$(cd "$skill" && rg --hidden --no-ignore --follow -n evals SKILL.md references scripts assets agents)"; then
+if hits="$(cd "$skill" && grep -Rn evals SKILL.md references scripts assets agents)"; then
   echo "$hits" | sed 's/^/  /' >&2
   m4=1
 fi
