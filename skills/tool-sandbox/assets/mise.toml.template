@@ -1,0 +1,6 @@
+# managed-by: tool-sandbox
+# Packages installed inside the image through mise. Exact versions only.
+# After any edit, regenerate the lock and rebuild:
+#   tools/<name>/build.sh --lock && mise run <name>-build
+[tools]
+"<backend>:<package>" = "<exact-version>"

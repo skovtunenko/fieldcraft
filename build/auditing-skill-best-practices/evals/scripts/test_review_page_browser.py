@@ -17,7 +17,8 @@ reload; a folded card, Collapse all, Expand all, and a sidebar unfold survive a 
 shared edit's findings under its owner, and the owner's toggle hides them across a reload;
 a failure with reviewer_reason starts rejected with that reason, Accept and Edit off, and
 exports as rejected; the export stops without another audit; a hand-edited instruction survives a reload and Rebuild restores the
-built one; no console error or exception. Chrome comes from CHROME_BIN, else
+built one; focus stays in the card after a decision, a fold, and a saved edit; no two card controls share a name; the Copy
+button confirms on itself; a phone shows the failure list on request; no console error or exception. Chrome comes from CHROME_BIN, else
 the macOS default install, else google-chrome / chromium on PATH. Exit 1 when
 a check failed, 2 when no browser could run (never a silent pass).
 Chrome must create a socket for its profile, so an agent runs this test outside
@@ -64,17 +65,20 @@ def chrome_bin() -> str | None:
     return None
 
 
-class Browser:
-    """One headless Chrome, one page session, CDP messages NUL-delimited on fds 3 (in) and 4 (out)."""
+CHROME_READS_COMMANDS_FROM_FD = 3
+CHROME_WRITES_REPLIES_TO_FD = 4
+CDP_MESSAGE_END = b"\0"
 
+
+class Browser:
     def __init__(self, binary: str, profile: Path) -> None:
         to_chrome_r, self.to_chrome = os.pipe()
         self.from_chrome, from_chrome_w = os.pipe()
 
-        def fds() -> None:  # Chrome reads commands on fd 3 and writes replies on fd 4
+        def fds() -> None:
             high = os.dup(to_chrome_r), os.dup(from_chrome_w)  # a pipe may already sit on 3 or 4; dup2 onto itself keeps close-on-exec
-            os.dup2(high[0], 3)
-            os.dup2(high[1], 4)
+            os.dup2(high[0], CHROME_READS_COMMANDS_FROM_FD)
+            os.dup2(high[1], CHROME_WRITES_REPLIES_TO_FD)
 
         self.proc = subprocess.Popen(
             [binary, "--headless=new", "--remote-debugging-pipe", f"--user-data-dir={profile}", "--no-first-run",
@@ -92,7 +96,7 @@ class Browser:
         message = {"id": self.next_id, "method": method, "params": params or {}}
         if session and self.session:
             message["sessionId"] = self.session
-        os.write(self.to_chrome, json.dumps(message).encode() + b"\0")
+        os.write(self.to_chrome, json.dumps(message).encode() + CDP_MESSAGE_END)
         buffer = b""
         while True:
             chunk = self.reader.read1(65536)
@@ -115,7 +119,7 @@ class Browser:
         return result["result"].get("value")
 
     def wait_loaded(self) -> None:
-        for _ in range(100):  # 10 s
+        for _ in range(100):
             if self.js("document.readyState === 'complete' && !!document.querySelector('.question')"):
                 return
             time.sleep(0.1)
@@ -129,13 +133,46 @@ class Browser:
 CARD = "Array.from(document.querySelectorAll('article.question')).find(c => c.querySelector('.qid').textContent === {rid!r})"
 
 
+DESKTOP = {"width": 1200, "height": 800, "deviceScaleFactor": 1, "mobile": False}
+# Reset asks in a dialog of the page: a sandboxed frame ignores window.confirm.
+RESET = "document.getElementById('resetReview').click(); document.getElementById('resetConfirm').click()"
+CANCEL_RESET = """(() => { document.getElementById('resetReview').click();
+  const dialog = document.getElementById('resetDialog'), text = dialog.open ? dialog.textContent : 'no dialog';
+  document.getElementById('resetCancel').click(); return text; })()"""
+PRESS_AND_TELL_FOCUS = """(b => { b.focus(); b.click(); const a = document.activeElement;
+  return (a.closest('article.question')?.querySelector('.qid').textContent ?? '') + ' ' + (a.dataset.value ?? a.className); })"""
+
+
+TWINS = """(() => { const seen = {};
+  document.querySelectorAll('article.question :is(button, a, textarea, summary)').forEach(n => {
+    const name = n.getAttribute('aria-label') ?? n.textContent; seen[name] = (seen[name] ?? 0) + 1; });
+  return Object.keys(seen).filter(name => seen[name] > 1); })()"""
+WORST_CONTRAST_AND_SMALLEST_TEXT = """(() => {
+  const rgba = s => (s.match(/(?:rgba?|color)\\([^)]+\\)/g) ?? []).map(c => { const n = c.match(/[\\d.]+/g).map(Number);
+    return c.startsWith('color') ? [n[0] * 255, n[1] * 255, n[2] * 255, n[3] ?? 1] : [n[0], n[1], n[2], n[3] ?? 1]; });
+  const over = (t, b) => [0, 1, 2].map(i => t[i] * t[3] + b[i] * (1 - t[3]));
+  const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  const behind = e => { const layers = []; for (let n = e; n; n = n.parentElement) { const s = getComputedStyle(n); layers.unshift([rgba(s.backgroundColor)[0], rgba(s.backgroundImage)]); }
+    return layers.reduce((under, [flat, stops]) => { under = under.map(b => over(flat, b)); return stops.length ? under.flatMap(b => stops.map(s => over(s, b))).slice(-200) : under; }, [[255, 255, 255]]); };
+  const worst = (color, e) => Math.min(...behind(e).map(b => ratio(over(color, b), b)));
+  const low = new Set(), sizes = [], texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) { const e = texts.currentNode.parentElement;
+    if (!texts.currentNode.data.trim() || !e.checkVisibility() || e.closest('script, option, button:disabled')) continue;
+    const s = getComputedStyle(e), size = parseFloat(s.fontSize), alpha = [...function* () { for (let n = e; n; n = n.parentElement) yield +getComputedStyle(n).opacity; }()].reduce((a, b) => a * b);
+    const [r, g, b, a] = rgba(s.color)[0]; sizes.push(size);
+    if (worst([r, g, b, a * alpha], e) < 4.5) low.add(e.className || e.tagName); }
+  const fields = [...document.querySelectorAll('textarea, select')].filter(e => e.checkVisibility());
+  return {low: [...low], size: Math.min(...sizes), fields: fields.length,
+          border: Math.min(...fields.map(e => Math.min(worst(rgba(getComputedStyle(e).borderTopColor)[0], e), worst(rgba(getComputedStyle(e).borderTopColor)[0], e.parentElement))))}; })()"""
+
+
 def click(browser: Browser, rid: str, action: str) -> None:
     browser.js(f"({CARD.format(rid=rid)}).querySelector('button.act-{action}').click()")
 
 
-def type_into(browser: Browser, element: str, value: str) -> None:
-    """Set a textarea, given as a JS expression, and fire input as typing would."""
-    browser.js(f"(() => {{ const box = {element}; box.value = {json.dumps(value)};"
+def type_into(browser: Browser, textarea_js: str, value: str) -> None:
+    browser.js(f"(() => {{ const box = {textarea_js}; box.value = {json.dumps(value)};"
                " box.dispatchEvent(new Event('input', {bubbles: true})); })()")
 
 
@@ -162,8 +199,8 @@ def main() -> int:
         tmp = Path(raw).resolve()
         page = tmp / "review.html"
         findings = json.loads(SAMPLE.read_text(encoding="utf-8"))
-        second = next(f for f in findings["failures"] if f["rule"] == "BP-55")
-        findings["failures"].append({**second, "location": "references/api.md:40"})  # a rule failing in two places
+        bp55_failure = next(f for f in findings["failures"] if f["rule"] == "BP-55")
+        findings["failures"].append({**bp55_failure, "location": "references/api.md:40"})
         next(r for r in findings["rules"] if r["id"] == "OS-15")["status"] = "fail"
         findings["failures"].append({"rule": "OS-15", "location": "SKILL.md:15", "why": "Undisclosed actions surprise the user.",
                                      "evidence": "SKILL.md:15 files to a tracker the description never names.", "fix_ref": "BP-15"})
@@ -182,6 +219,7 @@ def main() -> int:
                 browser.session = browser.send("Target.attachToTarget", {"targetId": target, "flatten": True}, session=False)["sessionId"]
                 browser.send("Runtime.enable")
                 browser.send("Page.enable")
+                browser.send("Emulation.setDeviceMetricsOverride", DESKTOP)
                 browser.send("Page.navigate", {"url": page.as_uri()})
                 browser.wait_loaded()
             except (RuntimeError, OSError, StopIteration) as error:
@@ -302,10 +340,65 @@ def main() -> int:
             check(browser.js(f"{ref}.dataset.mark") == "reject" and NESTED in snapshot(browser)["instruction"],
                   "the nested rejection and its reason survive a reload")
 
-            first = browser.js("(() => { let t = ''; window.confirm = m => { t = m; return false; }; document.getElementById('resetReview').click(); return t; })()")
+            card = {rid: f"({CARD.format(rid=rid)})" for rid in ("BP-07", "BP-26", "BP-52", "BP-53")}
+            focus = [browser.js(f"{PRESS_AND_TELL_FOCUS}({card['BP-52']}.querySelector('{control}'))") for control in
+                     (".act-accept", ".fold-card", ".chev", ".act-edit", ".save-edit")]
+            check(focus == ["BP-52 accept", "BP-52 chev", "BP-52 chev", "BP-52 code inline-edit-text", "BP-52 edit"],
+                  f"focus stays in the card after a decision, a fold, and a saved edit (got {focus})")
+            click(browser, "BP-26", "accept")  # undecided again, so its section stays in the list
+            folded_bp07_in_nav = "document.querySelector('.nav-item')"
+            others = [browser.js(f"{PRESS_AND_TELL_FOCUS}({folded_bp07_in_nav})")]
+            browser.js("document.querySelector('.also-item summary').click()")
+            others += [browser.js(f"{PRESS_AND_TELL_FOCUS}({control})") for control in
+                      ("document.querySelector('.nav-toggle')", "document.querySelector('.section-head .chev')",
+                       "document.querySelector('.section-head .chev')", "document.querySelector('.also-item button.act-reject')",
+                       "document.querySelector('.also-item button.act-reject')")]
+            check(others == ["BP-07 chev", " chev nav-toggle", " chev", " chev", "BP-07 act-reject", "BP-07 act-reject"],
+                  f"focus stays on a sidebar toggle, a section's chevron, and a nested Reject, and a sidebar click moves it to the card (got {others})")
+            browser.js("(f => { f.value = 'none'; f.dispatchEvent(new Event('change')); })(document.getElementById('filter-state'))")
+            left = browser.js(f"{PRESS_AND_TELL_FOCUS}({card['BP-53']}.querySelector('.act-accept'))")
+            check(left.strip() not in ("", "BP-53 accept") and not browser.js(f"!!{card['BP-53']}"),
+                  f"when the filter takes the decided card away, focus goes to a control that is still there (got {left!r})")
+            browser.js("document.querySelector('.section.level-should .section-head .chev').click()")
+            last = ""
+            for _ in range(browser.js("document.querySelectorAll('.section.level-must .question').length")):
+                last = browser.js(f"{PRESS_AND_TELL_FOCUS}(document.querySelector('.section.level-must .question .q-footer .act-reject'))")
+            check(last == " chev", f"when only a collapsed section is left, focus goes to its chevron (got {last!r})")
+            browser.js("document.querySelector('.section.level-should .section-head .chev').click()")
+            browser.js("(f => { f.value = ''; f.dispatchEvent(new Event('change')); })(document.getElementById('filter-state'))")
+            for rid in ("BP-07", "BP-26", "BP-52", "BP-53"):
+                click(browser, rid, "edit")
+            legible = browser.js(WORST_CONTRAST_AND_SMALLEST_TEXT)
+            check(legible["fields"] > 6 and legible["border"] >= 3 and legible["size"] >= 12 and not legible["low"],
+                  f"with open, accepted, edited, and rejected cards, text has 4.5:1 and 12 px, field borders have 3:1 (got {legible})")
+            twins = browser.js(TWINS)
+            check(not twins, f"no two controls on the cards share a name, with four editors open too (got {twins})")
+            landed = browser.js("""(() => { document.querySelectorAll('.nav-item')[5].click();
+              return document.querySelector('.question.flash, .also-item.flash').getBoundingClientRect().top - document.querySelector('header').offsetHeight; })()""")
+            check(abs(landed - 16) < 2, f"a sidebar click puts the card 16 px under the header (got {landed})")
+            copied = browser.js("""(async () => { const b = document.getElementById('copyBottom'), was = b.textContent;
+              Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async () => {}}});
+              b.click(); await new Promise(r => setTimeout(r, 100)); return [was, b.textContent]; })()""")
+            check(copied == ["Copy instruction", "Copied"], f"the pressed Copy button itself says the text was copied (got {copied})")
+            refused = browser.js("""(async () => { const b = document.getElementById('copyTop');
+              b.focus(); scrollTo(0, document.documentElement.scrollHeight); const y = scrollY;
+              navigator.clipboard.writeText = async () => { throw new Error('refused'); }; document.execCommand = () => true;
+              b.click(); await new Promise(r => setTimeout(r, 100));
+              return [b.textContent, document.activeElement.id, scrollY - y, document.getElementById('exportText').hidden]; })()""")
+            check(refused == ["Copied", "copyTop", 0, True],
+                  f"when a sandboxed frame refuses the clipboard, the fallback copies without a jump or a lost focus (got {refused})")
+            browser.send("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 800, "deviceScaleFactor": 1, "mobile": True})
+            phone = browser.js("""(() => { const t = document.getElementById('sideToggle'), nav = document.getElementById('nav');
+              const seen = [nav.checkVisibility()]; t.click(); seen.push(nav.checkVisibility(), t.getAttribute('aria-expanded'));
+              t.click(); seen.push(document.documentElement.scrollWidth); return seen; })()""")
+            browser.send("Emulation.setDeviceMetricsOverride", DESKTOP)
+            check(phone == [False, True, "true", 390] and browser.js("document.getElementById('nav').checkVisibility()"),
+                  f"on a phone the failure list opens on request and nothing overflows; on a desktop it always shows (got {phone})")
+
+            first = browser.js(CANCEL_RESET)
             check("earlier round" not in first, f"a first-round page's Reset says nothing about earlier rejections (got {first!r})")
             check(snapshot(browser)["bp07"] == ["accept"], "Reset review asks first; cancelling keeps every decision")
-            browser.js("window.confirm = () => true; document.getElementById('resetReview').click()")
+            browser.js(RESET)
             cleared = snapshot(browser)
             check(cleared["bp07"] == [] and cleared["bp15"] == [] and cleared["count"] == "0" and not cleared["instruction"]
                   and not cleared["notice"], f"confirmed Reset review clears decisions, edits, comments, and the instruction (got {cleared})")
@@ -327,10 +420,12 @@ def main() -> int:
             check("answer any question it asks" in mixed and QUESTION in mixed and "Do not run an audit, mechanical checker" in mixed.rstrip().splitlines()[-1]
                   and "Answer the reviewer's questions, if any, then briefly report" in mixed,
                   "with a fix to apply, the question stays and answers precede the completion summary without an audit")
-            browser.js("window.confirm = () => true; document.getElementById('resetReview').click()")
+            browser.js(RESET)
 
-            prior = json.loads(SAMPLE.read_text(encoding="utf-8"))  # the next round's page: BP-43 was rejected with a reason
-            next(f for f in prior["failures"] if f["rule"] == "BP-43")["reviewer_reason"] = REASON  # it keeps its fix
+            prior = json.loads(SAMPLE.read_text(encoding="utf-8"))
+            next(f for f in prior["failures"] if f["rule"] == "BP-43")["reviewer_reason"] = REASON
+            card_and_nested_finding = ("BP-52", "BP-05")
+            prior["failures"] += [dict(f) for f in prior["failures"] if f["rule"] in card_and_nested_finding]
             (tmp / "prior.json").write_text(json.dumps(prior), encoding="utf-8")
             result = subprocess.run(["uv", "run", "--quiet", "--script", str(SCRIPT), str(tmp / "prior.json"), str(tmp / "prior.html")],
                                     capture_output=True, text=True, check=False)
@@ -338,6 +433,10 @@ def main() -> int:
             browser.send("Page.navigate", {"url": (tmp / "prior.html").as_uri()})
             browser.wait_loaded()
             card43 = CARD.format(rid="BP-43")
+            names = browser.js("Array.from(document.querySelectorAll('.act-accept')).map(b => b.getAttribute('aria-label'))")
+            twins = browser.js(TWINS)
+            check("Accept BP-52 references/doc2.md" in names and "Accept BP-52 references/doc2.md (2)" in names and not twins,
+                  f"two failures of one rule at one place have their own names (twins {twins}, got {names})")
             seen = browser.js(f"""(() => {{ const c = {card43};
               return {{mark: c.dataset.mark, comment: c.querySelector('textarea[id^="comment-"]').value,
                       accept: c.querySelector('button.act-accept').disabled, edit: c.querySelector('button.act-edit').disabled,
@@ -350,7 +449,7 @@ def main() -> int:
             check("Stop after this summary and offer," in seen["instruction"].rstrip().splitlines()[-1]
                   and "Offer to rerun the audit on request." in seen["instruction"],
                   "the rejection-only export stops without an audit")
-            asked_text = browser.js("(() => { let t = ''; window.confirm = m => { t = m; return false; }; document.getElementById('resetReview').click(); return t; })()")
+            asked_text = browser.js(CANCEL_RESET)
             check("Rejections from an earlier round stay rejected." in asked_text,
                   f"on a page with earlier rejections, Reset says they stay (got {asked_text!r})")
             click(browser, "BP-43", "accept")
@@ -361,10 +460,10 @@ def main() -> int:
                   f"Accept switches an earlier rejection straight to a fix to apply, and the old reason does not travel along (got {flipped})")
             click(browser, "BP-43", "accept")
             check("BP-43" not in snapshot(browser)["instruction"], "un-accepting leaves it undecided and out of the export")
-            browser.js("window.confirm = () => true; document.getElementById('resetReview').click()")
+            browser.js(RESET)
             click(browser, "BP-43", "reject")
             check("BP-43" not in snapshot(browser)["instruction"], "un-rejecting drops it from the export")
-            browser.js("window.confirm = () => true; document.getElementById('resetReview').click()")
+            browser.js(RESET)
             check(browser.js(f"({card43}).dataset.mark") == "reject", "Reset review restores the earlier rejection")
 
             errors = [e for e in browser.events if e.get("method") == "Runtime.exceptionThrown"

@@ -134,7 +134,7 @@ def main() -> int:
               "without labels the page embeds the English page labels of assets/labels.json")
         ru = copy.deepcopy(sample)
         ru["lang"] = "ru"
-        ru["labels"] = {"page": {"accept": "Принять", "progress": "Просмотрено {n} из {m}"},  # test data: a Russian override
+        ru["labels"] = {"page": {"accept": "Принять", "progress": "Просмотрено {n} из {m}"},
                         "report": {"article": "Правила статьи"}}
         second = known["BP-04"]["sources"][1]
         next(r for r in ru["rules"] if r["id"] == "BP-04")["source"] = second
@@ -212,7 +212,8 @@ def main() -> int:
         typed["rules"][0]["id"] = {"x": 1}
         typed["failures"][0]["rule"] = ["BP-07"]
         typed["failures"][1]["fix"] = 3
-        typed["failures"][3]["before"] = ["a"]  # BP-26, a plain text edit
+        bp26_text_edit = typed["failures"][3]
+        bp26_text_edit["before"] = ["a"]
         result = render(write("typed.json", typed), tmp / "out" / "typed.html")
         missing = [e for e in ("rules[0].id:", 'failures[0].rule: ["BP-07"]', "failures[1].fix: optional, a string",
                                "failures[3].before/after:") if e not in result.stderr]
@@ -236,14 +237,15 @@ def main() -> int:
         prior["failures"][idx["BP-26"]]["reviewer_reason"] = " "
         prior["failures"][idx["BP-43"]]["reviewer_reason"] = "Constants here are self-explanatory."
         for k in ("before", "after", "fix", "fix_location", "range", "placeholders"):
-            prior["failures"][idx["BP-43"]].pop(k, None)  # no fix left to accept: refused
+            prior["failures"][idx["BP-43"]].pop(k, None)
         result = render(write("prior.json", prior), tmp / "out" / "prior.html")
         missing = [e for e in (f"failures[{idx['BP-26']}].reviewer_reason: optional", f"failures[{idx['BP-43']}].fix: required")
                    if e not in result.stderr]
         check(result.returncode == 2 and not missing, f"reviewer_reason: non-empty, and its fix still required (missing: {missing})")
         prior = copy.deepcopy(sample)
-        prior["failures"][idx["BP-43"]]["reviewer_reason"] = "Constants here are self-explanatory."  # beside its own fix
-        prior["failures"][idx["BP-05"]]["reviewer_reason"] = "No reason given"  # beside fix_ref
+        with_own_fix, with_fix_ref = prior["failures"][idx["BP-43"]], prior["failures"][idx["BP-05"]]
+        with_own_fix["reviewer_reason"] = "Constants here are self-explanatory."
+        with_fix_ref["reviewer_reason"] = "No reason given"
         result = render(write("prior-ok.json", prior), tmp / "out" / "prior-ok.html")
         check(result.returncode == 0, f"reviewer_reason renders beside a fix and beside fix_ref (stderr: {result.stderr.strip()})")
         cat = copy.deepcopy(sample)

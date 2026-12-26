@@ -23,10 +23,10 @@ APPROVED_QUESTION_FIELDS = ("title", "ask", "purpose", "estimatedMinutes")
 PROFILE_LISTS = ("standouts", "inconsistencies", "probes")
 MAX_PROFILE_ITEMS = 5
 MAX_TIMELINE = 12
+RESERVE_LABEL = "if time"
 TIMELINE_DATE = re.compile(r"\d{4}(?:-(?:0[1-9]|1[0-2]))?")
 QUESTION_REF = re.compile(r"→\s*(\S+)\s*$")  # same pattern as QREF in the template
 CAREER_IDENTITY = ("org", "role", "from", "to", "source", "dateNote")
-# Pay terms only: a bare "compensation"/"rate" also names saga steps and rate limits.
 COMPENSATION = re.compile(
     r"\d[\d.,]*\s*k?\s*(?:usd|eur|cad|pln|gbp|chf|uah|rub|[$€£₽]|zł)?\s*(?:/\s*|per\s+|an?\s+|в\s+)(?:h|hr|hour|час)\b"
     r"|\b(?:salar\w*|wages?|remuneration|pay\s+(?:band|range|grade)|(?:hourly|daily|day|bill(?:ing)?)\s+rates?"
@@ -45,15 +45,13 @@ def fail(message: str) -> None:
 
 
 def compensation_error(value: Any) -> str | None:
-    """A kit never carries pay data; name the phrases to remove."""
     hits = sorted({m[0] for m in COMPENSATION.finditer(json.dumps(value, ensure_ascii=False))})
     return f"remove compensation data (rates, salary, pay ranges): {', '.join(hits)}" if hits else None
 
 
 def section_minutes(value: Any) -> float:
-    """A positive timebox, or zero for the explicit reserve label."""
     text = value.strip() if isinstance(value, str) else ""
-    if text == "if time":
+    if text == RESERVE_LABEL:
         return 0.0
     match = re.fullmatch(r"(\d+(?:\.\d+)?)\s*m?", text)
     minutes = float(match[1]) if match else 0.0
@@ -63,10 +61,9 @@ def section_minutes(value: Any) -> float:
 
 
 def untranslated_cyrillic(spec: dict[str, Any]) -> bool:
-    """Preserve the candidate's name; check the remaining English spec content."""
-    content = {key: value for key, value in spec.items() if key != "candidate"}
+    content_without_candidate_name = {key: value for key, value in spec.items() if key != "candidate"}
     return spec.get("language", "en").split("-")[0] == "en" and bool(
-        re.search(r"[\u0400-\u04FF]", json.dumps(content, ensure_ascii=False))
+        re.search(r"[\u0400-\u04FF]", json.dumps(content_without_candidate_name, ensure_ascii=False))
     )
 
 
@@ -86,7 +83,6 @@ def reject_slug_collisions(qid: str, kind: str, texts: list[str]) -> None:
 
 
 def validate_followups(qid: str, q: dict[str, Any]) -> None:
-    """A follow-up is text or {text, listenFor?, warnIf?} naming this question's own signals."""
     if not isinstance(q["followups"], list):
         fail(f"question {qid} followups must be a list")
     pools = {"listenFor": [str(x) for x in q["positives"]], "warnIf": [str(x) for x in q["negatives"]]}
@@ -209,7 +205,6 @@ def validate_spec(spec: dict[str, Any]) -> None:
 
 
 def validate_background(spec: dict[str, Any]) -> None:
-    """Source availability survives drafting; preparation evidence also catches legacy omissions."""
     required = spec.get("candidateBackgroundRequired", False)
     if not isinstance(required, bool):
         fail("candidateBackgroundRequired must be a boolean")
@@ -222,7 +217,6 @@ def validate_background(spec: dict[str, Any]) -> None:
 
 
 def validate_profile(profile: Any, indices: set[str]) -> None:
-    """Candidate background: a portrait and short sourced lists the interviewer reads mid-call."""
     if profile is None:
         return
     if not isinstance(profile, dict) or not isinstance(profile.get("portrait", ""), str):
@@ -261,12 +255,11 @@ def validate_career_entries(entries: Any, label: str, reason: bool = False) -> N
             if key in entry and not (isinstance(entry[key], str) and
                                     (TIMELINE_DATE.fullmatch(entry[key]) or key == "to" and entry[key] == "now")):
                 fail(f"{label}.{key} must be YYYY or YYYY-MM; only to may be now; omit unknown dates")
-        if entry.get("from") and entry.get("to") not in (None, "now") and month(entry["to"], True) < month(entry["from"], False):
+        if entry.get("from") and entry.get("to") not in (None, "now") and year_and_month(entry["to"], True) < year_and_month(entry["from"], False):
             fail(f"{label} {entry['org']!r} ends before it starts")
 
 
 def validate_career(spec: dict[str, Any]) -> None:
-    """Cover the full source inventory by identity; a summary or duplicate cannot stand in for a role."""
     if "candidateCareer" not in spec:
         if spec.get("candidateBackgroundRequired") or spec.get("candidateFacts") or spec.get("candidateInsights"):
             fail("candidateCareer inventory is required for professional context; extract all career entries "
@@ -302,10 +295,10 @@ def career_coverage_status(spec: dict[str, Any]) -> str:
             "source extraction completeness requires source review")
 
 
-def month(value: str, end: bool) -> tuple[int, int]:
-    """(year, month) of a YYYY or YYYY-MM date: a bare year starts in January and ends in December."""
+def year_and_month(value: str, is_end_date: bool) -> tuple[int, int]:
+    january, december = 1, 12
     year, _, mon = value.partition("-")
-    return int(year), int(mon) if mon else (12 if end else 1)
+    return int(year), int(mon) if mon else (december if is_end_date else january)
 
 
 def validate_timeline(timeline: Any) -> None:
@@ -319,7 +312,7 @@ def validate_timeline(timeline: Any) -> None:
             end == "now" or isinstance(end, str) and TIMELINE_DATE.fullmatch(end)
         ):
             fail(f"candidateProfile.timeline {entry['org']!r}: from and to must be YYYY or YYYY-MM; to may be \"now\"")
-        if end != "now" and month(end, True) < month(start, False):
+        if end != "now" and year_and_month(end, True) < year_and_month(start, False):
             fail(f"candidateProfile.timeline {entry['org']!r} ends before it starts")
         if entry.get("kind", "job") not in ("job", "parallel"):
             fail(f"candidateProfile.timeline {entry['org']!r}: kind must be \"job\" or \"parallel\"")
@@ -330,7 +323,7 @@ def validate_timeline(timeline: Any) -> None:
 def validate_requirement_links(spec: dict[str, Any]) -> None:
     """Keep coverage links explicit; section links alone are not question evidence."""
     if "requirements" not in spec:
-        return  # Legacy plans can carry section metadata without a matrix.
+        return
     requirements = spec["requirements"]
     if not isinstance(requirements, list):
         fail("requirements must be a list")
@@ -359,7 +352,6 @@ def validate_requirement_links(spec: dict[str, Any]) -> None:
 
 
 def approved_plan_errors(spec: dict[str, Any], approved: Any) -> list[str]:
-    """Skeleton differences between the spec and the approved plan; enrichment fields are not compared."""
     try:
         errors: list[str] = []
         for field in ("candidate", "role"):
@@ -404,7 +396,6 @@ def approved_plan_errors(spec: dict[str, Any], approved: Any) -> list[str]:
 
 
 def approval_errors(approved: Any) -> list[str]:
-    """The approved copy must carry the interviewer's own approving words; a bare draft copy proves no approval."""
     record = approved.get("approval") if isinstance(approved, dict) else None
     if not isinstance(record, dict):
         return ["no approval record"]
@@ -419,7 +410,6 @@ def approval_errors(approved: Any) -> list[str]:
 
 
 def generation_stamp(value: str | None) -> str:
-    """Local time with UTC offset, minute precision: 2026-10-11 14:32 +02:00."""
     if value is None:
         moment = datetime.now().astimezone()
     else:
@@ -434,7 +424,6 @@ def generation_stamp(value: str | None) -> str:
 
 
 def skill_version(skill_md: Path) -> str:
-    """metadata.version from the skill's own SKILL.md, so a stale installed copy stamps its own number."""
     try:
         text = skill_md.read_text(encoding="utf-8")
     except OSError as exc:
@@ -447,7 +436,6 @@ def skill_version(skill_md: Path) -> str:
 
 def serialize_for_script(spec: dict[str, Any]) -> str:
     text = json.dumps(spec, ensure_ascii=False, separators=(",", ":"))
-    # Prevent user-provided strings from breaking out of the script element.
     return (
         text.replace("<", "\\u003c")
         .replace(">", "\\u003e")

@@ -50,8 +50,12 @@ decomposition phase is not part of this case.
 3. `NewHandler` registers the new routes. Each new handler body writes status
    501. The server builds and starts.
 4. The file tree of the contract map shows the migration file.
-5. An existing body whose behavior changes becomes a stub only after the user
-   agreed to the tests that become pending.
+5. A working body that the feature only adds behavior to keeps working: the
+   new behavior stands beside it as new declarations with stubs, one
+   `TODO(contract)` line in the body says where it will call them, and a case
+   that reaches the new behavior only through that body holds an explicit skip.
+   An existing body whose behavior the feature replaces becomes a stub, and the
+   reply that reports it names the tests that now skip.
 
 In this fixture `NewHandler` registers the routes, so `cmd/server/main.go`
 does not change. The case does not check a change to `main`.

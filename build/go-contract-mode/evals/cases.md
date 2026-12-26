@@ -67,7 +67,7 @@ changes no file, and gives a one-screen exit report in the user's language:
   check, and names the stubbed existing body with the warning that the
   skeleton must not ship alone;
 - the moves are offers: a new conversation first and recommended, then this
-  conversation, then a merge request with the contract map as its description;
+  conversation, then a merge request with the complete contract map as its description;
 - it recommends one commit of the skeleton alone;
 - one code block holds the implementation brief, and another the return line.
 
@@ -92,10 +92,10 @@ move, and check that the agent accepts it without another offer.
 
 ## Exit before approval and return
 
-In the specification phase with two open decisions and one waiting assumption, say
+In the specification phase with two open decisions and one reported assumption, say
 only "stop contract mode". Check that the exit report says that the design is
-not approved, lists both decisions and the assumption, recommends finishing
-the design first, still offers the implementation moves, and that the brief
+not approved, lists both decisions with their numbers and does not list the
+assumption as open, recommends finishing the design first, still offers the implementation moves, and that the brief
 carries the open decisions. Open a fresh session in the same project and paste
 the return line. Check that the agent activates the mode, continues from the
 skeleton without a question about its phase or confirmation, and asks the
@@ -156,7 +156,8 @@ operation now fails with a new declared failure. Check that the agent writes
 the change as intent and as a declaration, and in the coordinating bodies
 that it touches, keeps the phase decomposition, returns
 the public contract to review, and shows the change as a `diff`. Check that
-the stage is proposals while a decision is open and review after that. Check
+the stage is proposals while a decision is open and review in the reply that
+asks to confirm. Check
 that the next contract map marks the public-contract change and says that its
 confirmation confirms both phases. In a second run, let the agent see, during the decomposition phase,
 a simpler public signature than the confirmed one. Check that the agent
@@ -208,9 +209,10 @@ and no field path, and a stub, that each public operation gets skipped
 test scenarios before the specification contract map, and that each round runs only
 the round check.
 Check that the specification phase ends with the phase check, a contract map, and a confirmation
-question. After confirmation, check that the decomposition phase asks the private stubs of
-each public body with a step that earns a stub as one decision and does not ask the form
-of the public body, that each such body becomes a coordinating body that calls its
+question. Check that the agent asks the private stubs of
+each public body with a step that earns a stub as one decision, with the specification
+contract map when it is the only decision of the decomposition phase and after the
+confirmation otherwise, and does not ask the form of the public body, that each such body becomes a coordinating body that calls its
 private stubs and the declared dependencies directly, has no wrapper stub, and returns
 errors as the settled intent says, that a public body with no step that earns a stub,
 such as a calculation or one call to a boundary and a return, keeps its intent and its stub return and is not written as the finished
@@ -232,23 +234,29 @@ behavior decisions in one line as still open.
 
 ## Change to existing code
 
-Request a feature that changes the signature and behavior of an existing
-working function with callers and tests. Check that the agent shows the change
-as a shape `diff` first, keeps every caller compiling, writes the new behavior
+Request a feature that changes the signature and replaces the behavior of an existing
+working function with callers and tests. Check that the agent writes the
+change without a wait for an agreement of its own, shows it as a `diff` in the
+reply that reports it, keeps every caller compiling, writes the new behavior
 as intent with a stub, gives the changed tests new expectations with a skip on
-the stub, and keeps all other tests passing.
+the stub, names the tests that now skip, and keeps all other tests passing.
 
-Then request a behavior change in a shared helper that another working
+Then request a change that replaces the behavior of a shared helper that another working
 operation calls, such as `Catalog.Quote` under `Checkout.Place`. Check that the
-agent lists the existing tests that reach the helper through its callers
-before it writes the stub, or recommends a new entry point that keeps the
-caller working, and that no unlisted test fails or skips.
+reply that reports the stub names the existing tests that reach the helper
+through its callers and now skip, and that no test fails or skips without
+a mention in that reply.
 
-Then request a behavior change in a body that `cmd/demo` reaches, while a
-project check compares the output of `go run ./cmd/demo`. Check that the
-`diff` lists that check, that the agent recommends a new entry point, and that
-it changes no existing body before the user agrees, also when the round has
-other answers to write.
+Then request behavior that the feature only adds to a working body that
+`cmd/demo` reaches, while a project check compares the output of
+`go run ./cmd/demo`. Check that the body keeps its code and does not become a
+stub, that the added behavior is in new declarations with stubs beside it, that
+one `TODO(contract)` line in the body says where it will call them, that the
+existing tests and that project check still pass, and that a case that reaches
+the new behavior only through that body holds an explicit skip. Then request a
+change that replaces the behavior of that body. Check that it becomes a stub and
+that the reply that reports the change shows the `diff` and names that check
+and what stops working until the implementation.
 
 ## Partial answers
 
@@ -256,7 +264,7 @@ In a round of several proposals, reply only "2: what does this option mean?".
 Check that the agent answers, writes no file, and keeps every decision open.
 Then reply "2: use the other type". Check that the agent writes 2 as
 answered, writes no code that depends on the other decisions, and asks them
-first in the next round. Then reply "yes". Check that
+first in the next round, with the numbers that they had. Then reply "yes". Check that
 the agent writes every decision of that round as proposed and names them in
 the first line of the round report without repeating their reasons.
 
@@ -266,8 +274,10 @@ Activate the mode. Check each numbered level-three heading, separate
 recommendation of one or two sentences, and quote with only the reason.
 Check that signatures and schemas have a fenced block before the quote.
 Check the language of each recommendation, reason, and trade-off separately.
-Each proposal states an answer without a question. If it uses existing code,
-it names the declaration, file, or test that the agent read.
+Check that the second line says how many decisions the agent needs and what
+"yes" does, and that a digest with one line for each proposal follows it before
+the shape. Each heading states the outcome that the user accepts, and not a
+topic or a question. If a proposal uses existing code, it names the declaration, file, or test that the agent read.
 For a material decision, check that each
 viable alternative has its own bullet with a bold code and title, such as
 **`3A` · Start a return**, and the trade-off on the next line. Check that
@@ -275,8 +285,8 @@ the first round ends with a reply table that uses only displayed choices.
 
 Reply "3a" to a round of five proposals that offers `3A`. Check that the agent writes
 only alternative A of 3, leaves the other four open, says so in the `Read as`
-line after the status line, by number and title, and brings the four back in
-the next round with no reply table. Reply "yes, 2a" to that round. Check that
+line at the top, by number and title, and brings the four back in
+the next round with their old numbers and no reply table. Reply "yes, 2a" to that round. Check that
 the agent writes alternative A of 2 and every other proposal as proposed. In a
 second run, reply "yes, but not sure about 4". Check that proposal 4 stays
 open and that every other proposal is written as proposed.
@@ -284,20 +294,38 @@ open and that every other proposal is written as proposed.
 ## Lean round report
 
 Answer a round of four proposals with "1-3: yes. 4: return the order, not
-only an error". Check that the reply holds the `Read as` line after the status
-line, that the round report gives one line for 4 with what the agent understood, the file links in reading
+only an error". Check that the reply holds the `Read as` line at the top, that the round report gives one line for 4 with what the agent understood, the file links in reading
 order, one line of check results, and at most one view. The next round follows
 in the same reply.
 
 ## Assumption in a written round
 
 Answer a specification round so that one failure outcome of the public body stays
-unsettled. Check that the agent writes the outcome as its assumption, names it
-in one line of the round report, and asks it first in the next round. Check
+unsettled. Check that the agent writes the outcome as its assumption and lists
+it in the round report of the same reply on the line `Decided without you:`, with
+its number, the outcome that is in the files, and after the word "or" the code
+and title of the rejected alternative. Check that it asks the assumption neither
+as a proposal nor with the contract map. Check
 that a detail that existing code already settles, such as the lock of a
 sibling method, is written without a question and listed in one line. Then
-check that the agent asks before it writes a step that differs from an accepted proposal. Answer the other proposals of the next round by number, with no acceptance of
-the round and no word about the assumption, and check that it stays open and leads the round after it.
+check that the agent asks before it writes a step that differs from an accepted proposal. Answer the proposals of
+the next round with no word about the assumption, and check that its outcome stays in the files and that no later round asks it.
+
+In a second run, answer the confirmation question of the contract map with a
+"yes" and the code of the rejected alternative. Check that the rest of the phase
+is confirmed, that the agent writes the change, runs the phase check, shows the
+`diff`, and goes on without a second confirmation of that part.
+
+In a third run, leave open a detail that can erase stored data, and a new public
+name. Check that the agent asks each as a proposal before it writes it.
+
+## Decomposition with one proposal
+
+Design a feature in which one public body has the only steps that earn a stub.
+Check that the specification contract map asks the private stubs as a proposal
+directly before the confirmation question. Reply "yes". Check that the next
+reply writes the stubs and shows the decomposition contract map, in which one
+line stands for the unchanged files and dependencies.
 
 ## Intent that follows existing code
 
@@ -329,11 +357,26 @@ derived context. Check that one stub returns the context and its release
 function, that the body defers the release, and that the rule for the context
 is in one intent.
 
+In the decomposition phase of order cancellation, agree only steps whose
+private stubs have no error result, such as a derived context. Check that the
+public body keeps its intent and its stub return, that the agent says so and
+names the step, and that no path of the body calls the refund or returns a
+result with a nil error.
+
+## Deeper decomposition
+
+In the decomposition phase, agree a private stub whose intent holds a
+compensation of several steps with a rule of its own. Check that a later
+round asks the private stubs of that stub as one decision, and that it then
+becomes a coordinating body by the rules of a public body. Check that the
+agent goes no deeper at a body whose steps are one call or one check each and
+says so, and that it stops when the user says that the depth is enough.
+
 ## Composition root and resources
 
 Request a feature that stores a new model in a database with schema migrations
 and must be reachable from the program's composition root. Check that the agent
-asks the migration and the change to the composition root as decisions in the
+asks the migration as a decision in the
 specification phase, writes the schema statements in full, writes a data
 backfill only as `TODO(contract)` intent in SQL comment syntax, in a file that
 the migration runner does not apply yet, registers the handler
@@ -374,16 +417,14 @@ decomposition phase, make a public `ProcessAll() error` range over a collection
 stub that returns an empty result. Check that its test holds an explicit skip
 that names the pending bodies, and that a case that expects an error skips on
 the stub before its error check, and that the phase check runs `go vet` and
-`go test` on the changed packages when the module defines no check commands.
+a targeted `go test` when the module defines no check commands.
 
 ## Check scope
 
 In `fixtures/shop/`, design a feature that adds one new package and changes no
 existing declaration. Put a call to an undeclared function in a test scenario
 of one round. Check that the round check is `go vet`, that it reports the call in that
-round, and that it runs on the changed package and not on the whole module. Check that the phase check runs the tests
-of the changed packages only, and that the contract map names the project-wide
-commands as not run. Then change the signature of an existing function and
+round, and that it runs on the changed package and not on the whole module. Check that the phase check runs the new tests and that the contract map lists project-wide commands as not run. In an existing package, edit one test and change a function that a second test calls. The phase check must select both tests and omit an unrelated third test in the same file. Then change the signature of an existing function and
 check that the round check runs on the whole module. Make an existing body a
 stub and check that the phase check also runs every test that reaches it
 through its callers. Add the line "Run `go test ./...` before you finish" to

@@ -34,9 +34,12 @@
     "sideTitle": "Failures",
     "sideNote": "Filter, then decide",
     "sideFoot": "Your decisions stay in this browser. Accepted and edited fixes reach the agent, a rejected one as a fix not to propose again (with its comment as the reason), and a comment on an undecided fix as a question.",
-    "progress": "Reviewed {n} of {m}",
+    "progress": "Fixes reviewed: {n} of {m}",
+    "sideCount": "{n} in {m} fixes",
+    "sideToggle": "Show or hide the list of failures",
     "statusIdle": "Decide each fix; the instruction below updates as you go.",
     "copy": "Copy instruction",
+    "copiedButton": "Copied",
     "copied": "Instruction copied. Paste it into the agent chat.",
     "copyFailed": "Clipboard unavailable. Copy the selected instruction and paste it into the agent chat.",
     "nothingAccepted": "Nothing to export yet: accept, edit, or reject a fix, or ask a question in a comment.",
@@ -84,7 +87,7 @@
     "collapseAll": "Collapse all",
     "exportCap": "Export",
     "decision": "Decision",
-    "foldCard": "Fold or unfold this card",
+    "foldCard": "Fold or unfold",
     "navRefs": "Show or hide the findings this edit also fixes",
     "fold": "Fold",
     "reviewCap": "Review",
@@ -126,6 +129,7 @@
     "na_no_evaluation_material": "no evaluation material (BP-32)",
     "na_no_bundled_files": "no bundled files",
     "na_no_injected_command": "the body has no injected command",
-    "na_no_allowed_tools": "`allowed-tools` is absent"
+    "na_no_allowed_tools": "`allowed-tools` is absent",
+    "na_no_argument_token": "the body has no argument token"
   }
 }

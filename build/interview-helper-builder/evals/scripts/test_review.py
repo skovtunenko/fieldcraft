@@ -404,20 +404,20 @@ class TemporaryFileTests(unittest.TestCase):
                               capture_output=True).returncode == 0
 
     def run_cli(self, *args):
-        # Deliberately run outside output-dir.
-        return subprocess.run(self.command + list(map(str, args)), cwd=self.repo, check=True,
+        outside_output_dir = self.repo
+        return subprocess.run(self.command + list(map(str, args)), cwd=outside_output_dir, check=True,
                               capture_output=True, text=True)
 
     def test_registration_precedes_files_and_is_exact_preserving_and_idempotent(self):
         self.output.mkdir()
         ignore = self.output / ".gitignore"
-        original = b"# User rules\r\nuser-cache/"  # Preserve CRLF and a missing final newline.
-        ignore.write_bytes(original)
+        crlf_rules_without_final_newline = b"# User rules\r\nuser-cache/"
+        ignore.write_bytes(crlf_rules_without_final_newline)
         names = ["draft.json", "draft-v4.json", "nested [x]/!#draft*?\\.json ", "юзер [a]?.txt", ":(glob)draft.json"]
         paths = [self.output / name for name in names]
         self.run_cli("ignore", "--output-dir", self.output, "--", *paths)
         first = ignore.read_bytes()
-        self.assertTrue(first.startswith(original + b"\n"))
+        self.assertTrue(first.startswith(crlf_rules_without_final_newline + b"\n"))
         self.assertTrue(all(not path.exists() and self.ignored(path) for path in paths))
         self.run_cli("ignore", "--output-dir", self.output, "--", *paths)
         self.assertEqual(ignore.read_bytes(), first)

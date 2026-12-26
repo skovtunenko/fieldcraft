@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.12.15.1" skillflow-version="2026.12.15.4"
+skillflow 1.0 skill-version="2026.12.26.2" skillflow-version="2026.12.15.4"
 
 context {
 	input request "An audit with optional HTML, a catalogue refresh, a page request or a review follow-up."
@@ -9,7 +9,7 @@ context {
 }
 
 decide request-kind by=llm ref="Choose the branch" "What did the user explicitly request?" {
-	when refresh "Track the refresh checklist. Compare live sources without editing either skill or running an audit." {
+	when refresh "Track the refresh checklist. Compare live sources without running an audit. Edit the catalogue only after a yes." {
 		step fetch by=code file="scripts/source_hashes.py" "Save the sources and compare hashes. Exclude fetch-only entries." {
 			output downloads "Source files and their status."
 			catch "Retry unreachable sources once, then save raw bytes and compare offline. Stop if the article Markdown is still missing. Mark other gaps unchecked."
@@ -31,7 +31,21 @@ decide request-kind by=llm ref="Choose the branch" "What did the user explicitly
 			when none "Skip content comparison."
 		}
 
-		end "Return only the checked drift report, including any gaps and proposed edits."
+		step drift-report by=llm "Send only the checked drift report, with any gaps and the proposed edits."
+
+		decide edits-proposed by=llm "Does the report propose edits?" {
+			when no {
+				end "Stop after the report."
+			}
+		}
+
+		gate approve-edits "Apply these edits to the named copy of the skill?" "Name the copy: the source copy that the user gives, else this skill's folder. Warn that an update replaces edits in an installed folder. Without a yes, change no file."
+
+		step apply-edits by=llm "Apply only the approved edits, then rerun the hash comparison and the rule listing from the edited copy." {
+			catch "Fix a failed check. If the copy cannot be written, change nothing and ask for a source copy."
+		}
+
+		end "Name the changed files, the rule IDs and the snapshot date in force."
 	}
 
 	when page-only ref="Review page" {
@@ -124,5 +138,5 @@ phase report "Preserve reviewer reasons and shared fixes in a fresh snapshot." {
 		catch "Correct named JSON errors and retry until success. If rendering is blocked, report the blocker."
 	}
 
-	step deliver by=llm ref="Delivery" "Answer reviewer questions first. Give counts per catalogue and artifact links from compact stdout in the user's language. Offer a page if omitted."
+	step deliver by=llm ref="Delivery" "Answer reviewer questions first. Give one plain line per problem, most serious first, or say there is none. Name unevaluated rules, link the report and offer an omitted page."
 }

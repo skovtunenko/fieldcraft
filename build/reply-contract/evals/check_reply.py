@@ -69,10 +69,13 @@ def self_test() -> None:
     assert check(ok_ten) == [], check(ok_ten)
     assert check(work, work=True) == []
     assert "last line" in check("Answer without a contract line.")[0]
-    assert check(ok_two.replace("2️⃣ ⤴️", "3️⃣ ⤴️"))  # count mismatch
-    assert check(ok_two.replace("\n\n2️⃣", "\n2️⃣"))  # merged paragraphs
-    assert check(ok_none, work=True)  # work block missing
-    assert check(ok_none.replace("right now.", "right now"))  # not verbatim
+    count_mismatch = ok_two.replace("2️⃣ ⤴️", "3️⃣ ⤴️")
+    merged_paragraphs = ok_two.replace("\n\n2️⃣", "\n2️⃣")
+    not_verbatim = ok_none.replace("right now.", "right now")
+    assert check(count_mismatch)
+    assert check(merged_paragraphs)
+    assert check(ok_none, work=True)
+    assert check(not_verbatim)
     print("check_reply self-test: ok")
 
 

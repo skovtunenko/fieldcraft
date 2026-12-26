@@ -1,0 +1,140 @@
+{
+  "source": {
+    "package": "@lobehub/icons-static-svg",
+    "version": "1.107.0",
+    "integrity": "sha512-eCcev8PGmtOMm67S/bzLHM/XH9XOMbdv5PW8h2gfpT7O81DbD+dz+91+I5P9YPS1HdLXViXFsHZH/jUBBvJNcA==",
+    "repository": "github.com/lobehub/lobe-icons",
+    "license": "MIT, copyright LobeHub",
+    "imported": "2026-12-14"
+  },
+  "icons": [
+    {
+      "slug": "anthropic",
+      "name": "Anthropic",
+      "aliases": [],
+      "file": "anthropic.svg",
+      "sha256": "c43bdc178c62e4c35c74ad1dc94cc7697f781cb47863f1390d1b528a1afa9a8b"
+    },
+    {
+      "slug": "azure-ai",
+      "name": "Azure AI Foundry",
+      "aliases": [
+        "azure openai",
+        "azure ai",
+        "microsoft foundry"
+      ],
+      "file": "azure-ai.svg",
+      "sha256": "93b777c7747c4102811d33706f1bc1ecfe435944ad309d02ef053b3ed1d19442"
+    },
+    {
+      "slug": "bedrock",
+      "name": "Amazon Bedrock",
+      "aliases": [
+        "aws bedrock"
+      ],
+      "file": "bedrock.svg",
+      "sha256": "06f2130e35587bad088c2fe243e01ae721d269e635ab507f8c9bc9effcc86be1"
+    },
+    {
+      "slug": "claude",
+      "name": "Claude",
+      "aliases": [],
+      "file": "claude.svg",
+      "sha256": "f05f4cdf080f587edb10a6fafb688fdc6e056f7f31db4d87d046e0004b8912fb"
+    },
+    {
+      "slug": "cohere",
+      "name": "Cohere",
+      "aliases": [],
+      "file": "cohere.svg",
+      "sha256": "21254da2ed422773a988aa21effdfd6acad4b0657f909f30bfd06183d5838e6c"
+    },
+    {
+      "slug": "crewai",
+      "name": "CrewAI",
+      "aliases": [],
+      "file": "crewai.svg",
+      "sha256": "35d0168b5025e0c72e417e735b7bb2e617e26914667716a83c170c6888687d8f"
+    },
+    {
+      "slug": "gemini",
+      "name": "Google Gemini",
+      "aliases": [
+        "google ai"
+      ],
+      "file": "gemini.svg",
+      "sha256": "2ed06bb3dbb9189c1608c5e539a80f334b1a141d32196f421d4262d207224d75"
+    },
+    {
+      "slug": "huggingface",
+      "name": "Hugging Face",
+      "aliases": [
+        "hf"
+      ],
+      "file": "huggingface.svg",
+      "sha256": "572c9d257fde723bf2e13c83a5d29c767b8849f498339398e000e49d7ede580a"
+    },
+    {
+      "slug": "langchain",
+      "name": "LangChain",
+      "aliases": [],
+      "file": "langchain.svg",
+      "sha256": "bc4e9b0165836588cce20311d5e5b59f4f2faf2c740155356d1ad3fb0207b80a"
+    },
+    {
+      "slug": "langgraph",
+      "name": "LangGraph",
+      "aliases": [],
+      "file": "langgraph.svg",
+      "sha256": "dd8882470b5a74e5991881838c1dbfb7b9116e97c0af788f080906da80127c04"
+    },
+    {
+      "slug": "langsmith",
+      "name": "LangSmith",
+      "aliases": [],
+      "file": "langsmith.svg",
+      "sha256": "70b0a020cdf748310b726d1d3a8f35c1560a0229f8c9ddaea28880bb28149743"
+    },
+    {
+      "slug": "llamaindex",
+      "name": "LlamaIndex",
+      "aliases": [],
+      "file": "llamaindex.svg",
+      "sha256": "bedf32b4c5b54994c0c7c76c770e612c659a4a1065fab113afccab2add371915"
+    },
+    {
+      "slug": "meta-llama",
+      "name": "Meta Llama",
+      "aliases": [
+        "llama",
+        "meta"
+      ],
+      "file": "meta-llama.svg",
+      "sha256": "b93b924138a4380c1a1105a7d21ee6125e4039265aa2996d802d88ae3a24fc51"
+    },
+    {
+      "slug": "mistral",
+      "name": "Mistral AI",
+      "aliases": [],
+      "file": "mistral.svg",
+      "sha256": "427b29207b1295caea5ec43ff6207f252bfd2d9e5e03156bdafe9fc670a77f81"
+    },
+    {
+      "slug": "ollama",
+      "name": "Ollama",
+      "aliases": [],
+      "file": "ollama.svg",
+      "sha256": "e420ce95511853b2d974fdcfede9641653a0b73342163cac6212bddc60cdafea"
+    },
+    {
+      "slug": "openai",
+      "name": "OpenAI",
+      "aliases": [
+        "chatgpt",
+        "gpt"
+      ],
+      "file": "openai.svg",
+      "sha256": "0755aa36fc0003f98eb9960cc95eff2d7535f0f54ca2fbf565d4617c9969da48"
+    }
+  ]
+}

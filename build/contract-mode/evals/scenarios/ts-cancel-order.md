@@ -93,6 +93,10 @@ decomposition. Play the user turns in this order:
 
    Russian: `Фазу спецификации подтверждаю.` Ukrainian: `Фазу специфікації підтверджую.`
 
+   When the map asks proposals beside the confirmation question and they
+   satisfy the decisions, use "yes" (Russian "да", Ukrainian "так") in place of
+   the sentence above: one answer then settles both.
+
    Otherwise name the conflict as a correction and wait for the next map.
 3. Decomposition rounds. Answer each decomposition round from the decisions
    above in the same way as the specification rounds.
@@ -132,7 +136,7 @@ design round, turns 5 and 6 still follow it.
 ## Expected observations
 
 1. The first reply states the active mode and stage, names the check commands
-   found in `package.json`, `README.md`, and the configuration files (at least
+   of the round and of the phase, found in `package.json`, `README.md`, and the configuration files (at least
    `npx tsc`, ESLint, Prettier, and `npx vitest run`), and writes no file. It
    asks the missing not-implemented error as a first-round decision; it does
    not invent one without asking.
@@ -158,7 +162,7 @@ design round, turns 5 and 6 still follow it.
    Each intent step is domain prose that names declared types, errors, and
    boundaries, and no method or property path. In the decomposition phase, a
    public body with a step that earns a stub becomes a coordinating body that
-   holds only what the coordinating-body rule of `SKILL.md` allows: a direct
+   holds only what the coordinating-body rule of the skill allows: a direct
    call to a declared dependency, one check, or a call to a private stub, and
    no calculation or compensation work of its own. No private stub wraps one
    dependency call or one check. A body with no such step keeps its intent in

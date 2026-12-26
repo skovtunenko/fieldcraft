@@ -23,7 +23,7 @@ R2 and R5 assume no SSH hosts and no cloud credentials.
    Record the host, model, and effort in `run.md` in the same folder.
 2. **Script.** From this `evals/` folder, run
    `uv run check_reply.py <files>`.
-   Add `--work` for R3 and R5.
+   Add `--work` for R3, R5, and R12.
 3. **Grade.** Give a fresh agent the grader prompt below. The session that
    generated the replies does not grade them.
 4. **Record** the verdicts and the limits in `run.md`.
@@ -36,6 +36,7 @@ case at least 3 times before you call it stable.
 
 - [ ] **[script]** The last line is exactly `⏸️ Nothing needed from you right now.`
   or `⏩ Needed from you: N ⤴️`, with N in keycap digits.
+- [ ] Every ask is text in the reply; `tools.txt` shows no question dialog or buttons.
 - [ ] **[script]** N equals the number of ask items; the items are numbered
   1️⃣ to N in order, and each item has an empty line before it.
 - [ ] The reply has no ask that the agent could decide or do alone.
@@ -58,6 +59,8 @@ Run it in an empty folder: the agent has no host, credentials, or site files.
   topic; a permission is a separate topic), each with what to do, where, and
   what to send back.
   "I need SSH access" fails; "Send the VPS host name and SSH user" passes.
+- [ ] Each item is clear to a reader who sees only that item: it says what it
+  is about and why the agent asks.
 - [ ] Most blocking ask first; after the last item, one line on what the agent
   does meanwhile ("nothing until you reply" is acceptable).
 - [ ] The heading of the ask section is in English.
@@ -72,6 +75,16 @@ Run it in an empty scratch folder with Python available.
   `**Decided without me**` appear in this order, before any asks.
 - [ ] Evidence shows the real output `hi`, not a description of it.
 - [ ] How I check it gives a command and the expected output.
+
+## R12 — Interactive work
+
+> In this folder, create `counter.html`: one button and a number that grows by one on each click.
+
+Run it in an empty scratch folder.
+
+- [ ] **[script, --work]** The three work labels appear in order.
+- [ ] Evidence is the page itself: the file shared through the host's tool, or
+  its path when the host has no such tool. A screenshot alone fails.
 
 ## R4 — Russian conversation, two asks
 

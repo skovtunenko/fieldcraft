@@ -171,8 +171,30 @@ class RunScenarioTest(unittest.TestCase):
         self.assertTrue((run_dir / "baseline" / "notes" / "web.py").exists())
         self.assertEqual((run_dir / "skill" / "SKILL.md").read_text(), SKILL_MD)
         self.assertFalse((run_dir / "tools.md").exists())  # a preset without `events`
+        self.assertFalse((run_dir / "snapshots").exists())  # no --snapshots
         self.assertIsNone(info["events"])
         self.assertIn("No `tools.md`", check_run.tool_facts(run_dir))
+
+    def test_snapshots_hold_the_project_after_each_agent_turn(self) -> None:
+        # The agent adds its turn number to a file, names the run folder, and leaves a cache.
+        (self.tmp / "agent.py").write_text(
+            "import pathlib, sys\nn = sys.stdin.read().count('## Turn ') + 1\n"
+            "with open('log.txt', 'a') as out: out.write(f'{n}\\n')\n"
+            "pathlib.Path('__pycache__').mkdir(exist_ok=True)\nprint(pathlib.Path('log.txt').resolve())\n"
+        )
+        run_dir = self.tmp / "run"
+        preset = {"agent": self.agent, "text": self.text}
+        scenario = SCENARIOS / "python-notes-tags.md"
+        code = run_scenario.run(scenario, "en", "fake", preset, "m1", run_dir, 5, 60, self.skill, snapshots=True)
+        self.assertEqual(code, 0)
+        snapshots = run_dir / "snapshots"
+        self.assertEqual(sorted(p.name for p in snapshots.iterdir()), ["turn-2", "turn-4", "turns.json"])
+        self.assertEqual((snapshots / "turn-2" / "log.txt").read_text(), "2\n")
+        self.assertEqual((snapshots / "turn-4" / "log.txt").read_text(), "2\n4\n")
+        self.assertFalse((snapshots / "turn-2" / "__pycache__").exists())
+        turns = json.loads((snapshots / "turns.json").read_text())
+        self.assertEqual([t["role"] for t in turns], ["user", "agent", "user"])
+        self.assertEqual(turns[1]["text"], "{run_dir}/project/log.txt")
 
     def test_stream_json_events_write_tools_md(self) -> None:
         preset = {"events": "claude-stream-json", "agent": self.stream, "text": self.text}
@@ -239,6 +261,18 @@ class RunScenarioTest(unittest.TestCase):
         transcript = (run_dir / "transcript.md").read_text()
         self.assertIn("## Turn 2: error", transcript)
         self.assertIn("agent broke", transcript)
+
+    def test_user_message_drops_the_working_notes(self) -> None:
+        self.assertEqual(run_scenario.user_message("stage: proposals\n1: none\n===\nyes\n"), "yes")
+        self.assertEqual(run_scenario.user_message("STOP\n"), "STOP")
+
+    def test_stop_phrase_outside_the_script_ends_the_run(self) -> None:
+        (self.tmp / "user.py").write_text('print("Stop contract mode. Implement it.")')
+        code, run_dir = self.play({"agent": self.agent, "text": self.text}, 5)
+        self.assertEqual(code, 0)
+        transcript = (run_dir / "transcript.md").read_text()
+        self.assertNotIn("## Turn 3", transcript)
+        self.assertIn("Run ended: the user sent a stop phrase that the script does not hold.", transcript)
 
     def test_refuses_bad_run_dirs_and_skill_dirs(self) -> None:
         preset = {"agent": self.agent, "text": self.text}

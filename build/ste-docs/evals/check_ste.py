@@ -6,27 +6,29 @@
 
 Usage: check_ste.py DOC.md...   (exit 1 on any violation)
        check_ste.py --self-test
-Limits: 20 words per sentence in numbered steps, 25 elsewhere;
-6 sentences per paragraph; no claim of STE compliance.
+Limits: 20 words per sentence in numbered steps, 25 elsewhere (20 in a Russian document);
+6 sentences per paragraph; no claim of compliance with a standard.
 Prints sentence statistics so a with-skill run can be compared to a baseline.
 """
 
 import re
 import sys
+from typing import Literal
 
+Kind = Literal["step", "bullet", "paragraph"]
 STEP = re.compile(r"^\s*\d+[.)]\s+")
 BULLET = re.compile(r"^\s*[-*+]\s+")
-COMPLIANCE = re.compile(r"STE[- ]compliant|compliant with (ASD-)?STE", re.I)
+COMPLIANCE = re.compile(r"STE[- ]compliant|compliant with (ASD-)?STE|(соответств|відповіда)\w* (требованиям |вимогам )?(ASD-)?(STE|УТР|ГОСТ Р 58049)", re.I)
+RUSSIAN_NOT_UKRAINIAN = re.compile(r"[ыэъё]", re.I)
 # shortcut: splits on . ! ? followed by space; abbreviations such as "e.g." split early, which only shortens counts.
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
 
-def blocks(text: str) -> list[tuple[str, str]]:
-    """Return (kind, text) for prose: kind is step, bullet, or paragraph."""
+def blocks(text: str) -> list[tuple[Kind, str]]:
     text = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)
     text = re.sub(r"^(```|~~~).*?^\1", "", text, flags=re.S | re.M)
     text = re.sub(r"`[^`]*`", "CODE", text)
-    result: list[tuple[str, str]] = []
+    result: list[tuple[Kind, str]] = []
     paragraph: list[str] = []
 
     def flush() -> None:
@@ -47,8 +49,8 @@ def blocks(text: str) -> list[tuple[str, str]]:
             flush()
             result.append(("bullet", BULLET.sub("", line)))
         elif result and result[-1][0] != "paragraph" and not paragraph and line.startswith(" "):
-            kind, prev = result.pop()  # continuation line of a list item
-            result.append((kind, f"{prev} {stripped}"))
+            kind, item_so_far = result.pop()
+            result.append((kind, f"{item_so_far} {stripped}"))
         else:
             paragraph.append(stripped)
     flush()
@@ -58,10 +60,13 @@ def blocks(text: str) -> list[tuple[str, str]]:
 def check(text: str) -> tuple[list[str], dict]:
     errors: list[str] = []
     lengths: list[int] = []
-    for kind, block in blocks(text):
+    prose = blocks(text)
+    russian = any(RUSSIAN_NOT_UKRAINIAN.search(block) for _, block in prose)
+    for kind, block in prose:
         sentences = [s for s in SENTENCE_END.split(block) if s.strip()]
-        limit = 20 if kind == "step" else 25
         for sentence in sentences:
+            is_question = sentence.endswith("?")
+            limit = 20 if russian or (kind == "step" and not is_question) else 25
             words = len(sentence.split())
             lengths.append(words)
             if words > limit:
@@ -69,7 +74,7 @@ def check(text: str) -> tuple[list[str], dict]:
         if kind == "paragraph" and len(sentences) > 6:
             errors.append(f"paragraph has {len(sentences)} sentences (max 6): {block[:70]}…")
     if COMPLIANCE.search(text):
-        errors.append("claims STE compliance; the skill allows only 'STE style'")
+        errors.append("claims compliance with a standard; the skill allows only 'STE style'")
     stats = {
         "sentences": len(lengths),
         "max_words": max(lengths, default=0),
@@ -85,12 +90,16 @@ def self_test() -> None:
     long_step = "1. " + "word " * 21 + "end."
     assert "step sentence has 22" in check(long_step)[0][0]
     assert check("1. **Buy a service.** " + "word " * 20 + "end.")[0] == [], "labelled option, 25-word limit"
+    assert check("1. " + "word " * 21 + "end?")[0] == [], "numbered question, 25-word limit"
     long_desc = "- " + "word " * 25 + "end."
     assert "bullet sentence has 26" in check(long_desc)[0][0]
     assert check("- " + "word " * 24 + "end.")[0] == []
     seven = " ".join(["One short sentence."] * 7)
     assert "7 sentences" in check(seven)[0][0]
     assert check("This document is STE-compliant.")[0]
+    assert "has 22 words (max 20)" in check("Мы " + "слово " * 20 + "были.")[0][0], "Russian description, 20-word limit"
+    assert check("Ми " + "слово " * 20 + "є.")[0] == [], "Ukrainian description, 25-word limit"
+    assert check("Документ соответствует требованиям ГОСТ Р 58049-2017.")[0]
     wrapped = "- short start\n  " + "word " * 30 + "end."
     assert check(wrapped)[0], "continuation lines belong to the list item"
     print("check_ste self-test: ok")

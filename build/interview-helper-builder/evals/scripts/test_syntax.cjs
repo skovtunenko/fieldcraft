@@ -78,7 +78,6 @@ for (const [index, id] of fields.entries()) {
   buttons.get(id)[1].listeners.click();
   assert.equal(plain(preview.innerHTML), text.value, 'preview did not refresh after edit');
 }
-// Briefing ticks: stamped like marks, rendered and restorable, never prompt evidence.
 const brief = vm.runInContext('CONFIG.candidateBriefing', ctx)[0];
 const briefList = { innerHTML: '', addEventListener() {} };
 let briefShown;

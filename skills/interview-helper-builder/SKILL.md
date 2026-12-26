@@ -2,8 +2,9 @@
 name: interview-helper-builder
 description: Builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback. Use when the user says "use interview helper builder".
 metadata:
-  version: "2026.12.15.1"
+  version: "2026.12.26.3"
   kind: workflow
+  state: stateless
 ---
 
 # Interview Helper Builder
@@ -14,13 +15,7 @@ The UI mechanics stay consistent across candidates. The interview sections, ques
 
 ## Modes
 
-- **Help**: when invoked with `help` or `--help`, or asked how to use this skill,
-  what its flow is, or what it takes in and produces, read
-  [references/usage-help.md](references/usage-help.md). Explain in the conversation
-  language. A help-only request ends with the explanation and preserves any active
-  draft and approvals; candidate gates and artifact generation belong to Build.
-  When the user asks for help and building together, explain briefly, then continue
-  Build from the existing confirmed state.
+- **Help**: when invoked with `help` or `--help`, or asked how to use this skill, what its flow is, or what it takes in and produces, read [references/usage-help.md](references/usage-help.md). Explain in the conversation language. A help-only request ends with the explanation and preserves any active draft and approvals; candidate gates and artifact generation belong to Build. When the user asks for help and building together, explain briefly, then continue Build from the existing confirmed state.
 - **Build**: for interview preparation, follow Workflow below.
 
 ## Workflow
@@ -46,26 +41,7 @@ Keep every artifact free of compensation data: rates, salary, pay ranges, and ot
 
 ### 1. Gate: candidate and role
 
-Build the card and your reading of the role from the working context before asking anything: the conversation, attached files (CV, job description, prior feedback), and sources the user pointed at, such as a calendar invite. Then show both and ask the interviewer to confirm them and fill only the gaps:
-
-```text
-Candidate: <name or identifier>
-Role: <target role>
-Employer: <hiring company or client, if known>
-Role pitch: <1-3 facts to tell the candidate about the role and team, or "unknown">
-Duration: <minutes>
-Date: <interview date, or "unknown">
-Experience: <3-5 lines: CV summary with the strongest claims>
-Prior feedback: <1-3 lines, or "none">
-Language: English (default; name another to change it)
-Missing: <fields still unknown>
-
-Role understanding
-Position: <1-2 lines: what the job does, its level, and the client or team context>
-Hiring bar: <3-6 criteria, each with its source: job description, your remark, or inferred>
-We look for: <2-4 observable signals that would make this candidate a strong hire>
-Red flags: <1-3 signals that would rule a candidate out for this bar>
-```
+Build the card and your reading of the role from the working context before asking anything: the conversation, attached files (CV, job description, prior feedback), and sources the user pointed at, such as a calendar invite. Then show both and ask the interviewer to confirm them and fill only the gaps using the [Candidate and role template](references/gate-templates.md#candidate-and-role).
 
 The role understanding is your reading of the position, so the interviewer confirms it every time. When the user's own statements already meet the card, show the role understanding alone.
 
@@ -85,17 +61,7 @@ Done when the interviewer supplies a list or says to generate the questions, and
 
 ### 3. Gate: requirements match
 
-Match the role's requirements against every piece of evidence about this candidate: the CV, prior feedback, the prepared questions, and any other file found for this candidate. Take the requirements from the job description; without one, from the hiring bar confirmed in step 1. Show the result:
-
-```text
-Requirements match - <role>
-| #  | Requirement   | Evidence (source)               | Status       | Plan      | Prepared |
-| R1 | <requirement> | <CV: led X migration, 2023>     | claimed      | deep-dive | Q2       |
-| R2 | <requirement> | <Round 1 feedback: strong on X> | demonstrated | skip      | -        |
-| R3 | <requirement> | <CV says X; feedback says Y>    | conflict     | probe     | Q5       |
-| R4 | <requirement> | none                            | unknown      | must test | new      |
-Low value for this bar: <prepared topics or areas, or "none">
-```
+Match the role's requirements against every piece of evidence about this candidate: the CV, prior feedback, the prepared questions, and any other file found for this candidate. Take the requirements from the job description; without one, from the hiring bar confirmed in step 1. Show the result using the [Requirements match template](references/gate-templates.md#requirements-match).
 
 Cite a source for every evidence cell, or write `none`. Status sets the plan: `demonstrated` → skip, `claimed` → deep-dive, `conflict` → probe, `unknown` → must test. Write requirement labels in the confirmed content language: they become section and score-dimension names.
 
@@ -125,36 +91,19 @@ Do not include generic coding, trivia, framework definitions, certifications, or
 
 Derive the score dimensions from the matrix requirements.
 
-Start the draft JSON now using the final spec's shape and stable section/question IDs. Read `references/plan-review.md` for draft fields, pre-write temporary-file registration, and the review cycle. Choose the output location from step 6 now. Reuse the same draft, review HTML, saved feedback, and report paths on every iteration; do not create numbered revisions or backup copies. The existing review HTML retains the prior draft for change marks. Before an agent writes a temporary file, register its exact path with `ignore` in `<output-dir>/.gitignore` when inside Git, even when shell cwd differs. Keep final artifacts, the active approved plan, sources, the requirements matrix, and permanent preparation state out of these rules. Fill only known draft fields and defer signals/follow-ups until structure approval.
+Before writing, choose the output directory from step 6 and follow [Temporary files and Draft](references/plan-review.md). In Git, register each temporary path with `ignore` before its first write. Reuse paths across revisions. Start the final JSON shape with known fields and stable IDs. Carry card and matrix evidence into sourced `candidateFacts` and tentative `candidateInsights` when available. Defer signals and follow-ups until approval.
 
-Carry the confirmed candidate card and requirements evidence into optional
-`candidateFacts` and `candidateInsights` entries (`text`, `source`). Facts summarize
-supplied claims or prior observations; insights state tentative interpretations
-worth testing. Cite the existing source in every entry, label inferences, and
-omit unsupported entries. Use only this candidate's material already available
-under the source-access rules above.
-
-Set `candidateBackgroundRequired` to `true` in the draft when a readable CV or
-substantive professional context is available (including prior feedback alone),
-and to `false` when none is available. Preserve it through review and enrichment.
-Read `references/candidate-insights.md` and prepare the sourced factual
-`candidateProfile` automatically; facts/insights in preparation cards do not
-populate the live Background. A separate insights request is unnecessary.
-Extract the complete `candidateCareer` inventory from the full professional
-sources, independently of the 3-5-line candidate card. Preserve every role,
-engagement, and supplied project with its source and original date precision;
-use `[]` only when sources contain no career entries. Preserve this inventory
-through review and enrichment, and reconcile every entry with the source before
-generating. The profile must account for each identity exactly once as a timeline
-row or visible `additionalExperience` with a reason; see the reference for limits.
+Set `candidateBackgroundRequired` to `true` in the draft when a readable CV or substantive professional context is available (including prior feedback alone), and to `false` when none is available. Preserve it through review and enrichment. Read `references/candidate-insights.md` and prepare the sourced factual `candidateProfile` automatically; facts/insights in preparation cards do not populate the live Background. A separate insights request is unnecessary. Extract the complete `candidateCareer` inventory from the full professional sources, independently of the 3-5-line candidate card. Preserve every role, engagement, and supplied project with its source and original date precision; use `[]` only when sources contain no career entries. Preserve this inventory through review and enrichment, and reconcile every entry with the source before generating. The profile must account for each identity exactly once as a timeline row or visible `additionalExperience` with a reason; see the reference for limits.
 
 ### 5. Gate: visual interview structure
 
-Place every proposed question in the draft's timeboxed sections. Derive their number, order, titles, and minutes from the role, matrix, prepared questions, and confirmed duration. Include opening, closing, or candidate-question blocks only when needed; every included section has a question. Set question `origin` to `prepared` or `new` and section `requirementIds` to the matrix IDs it tests (empty for none). Give every question a `basis`: one to three `{text, source}` entries that name the evidence it rests on and where that evidence is, such as `{"text": "Missed end-user authorization propagation", "source": "Round 1 feedback"}` or `{"text": "Vitali's runtime question", "source": "Prepared questions · Vitali Q1"}`. Write each `text` as the concrete claim or observation itself, with its numbers, names, and dates, so the interviewer understands the question without remembering the CV, for example "CV claims a 55-65% inference cost cut at the 2025 freelance client"; never a vague label such as "cost claims". Name the `source` precisely: the document and the place in it, such as "CV · Freelance, 2025" or "Round 1 feedback · Vitali". A question with no evidence behind it does not go in the plan. Write `purpose` as one short line that says what the answer decides; do not restate the question. Write `deepestProbes` and `outOfScope` entries as `{text, source}` as well. List every matrix row in top-level `requirements` as `{id, text}` with a short requirement label, so the review can show which requirements stay tested. Keep intentionally omitted topics. Supplied question estimates are the interviewer's own figures: change one only when the interviewer changes that question's estimate. A section-minute change sets section `minutes` alone; an estimate above its timebox stays, so the review shows the overrun.
+Place all proposed questions in timeboxed sections. Derive their number, order, titles and minutes from the role, matrix, prepared questions and confirmed duration. Include opening, closing and candidate-question sections only as needed. Each section needs a question.
 
-Render the draft with the bundled `scripts/review_plan.py render` command from `references/plan-review.md`. Keep its template as shipped: inject data deterministically rather than writing a reviewer per candidate. It shows editable section titles and question text beside visible comment fields, with compact sidebar section reordering, question move/removal requests, whole-section removal requests, and timing steppers. Ask the interviewer to paste **Copy review prompt** into chat; downloads are not part of this workflow. All returned feedback is a request for the agent to fix the plan, not approval.
+Follow [Draft](references/plan-review.md#draft) for the full matrix, requirement links, question origins, sourced probes and omissions. For each question, give one to three `basis` entries with the concrete observation (numbers, names and dates) and precise source, e.g. `{"text": "CV claims a 55-65% inference cost cut", "source": "CV · Freelance, 2025"}`. Exclude questions without evidence. In one short `purpose` line, say what the answer decides. Change a supplied question estimate only when the interviewer changes that estimate. Section timing edits change only `minutes`, even if the review shows an overrun.
 
-Apply the prompt's structured requests (wording edits, section and question additions, section removals, question moves and removals, and reviewer timing) with `review_plan.py apply` using the same draft path for `--spec` and `--output`, then resolve its comments in that JSON and regenerate the same review HTML. Apply wording edits exactly as written unless they break the plan; ask in chat if they do. On that regenerate, pass the existing review HTML as both `--previous` and `--output`: its embedded previous plan is read before replacement so the page marks what changed without another file; a missing previous file still builds the page. Complete new sections with questions, requirement links, and reconciled timeboxes, and draft each added question from its request text, before asking for approval; keep the reviewer timing values and rebalance the other timeboxes around them. Ask only about unresolved decisions. Keep IDs through edits and moves. Obtain explicit chat approval of the revised plan before enrichment; copying a review prompt never approves it.
+Use [Render and collect comments](references/plan-review.md#render-and-collect-comments) with the bundled template unchanged. Ask for **Copy review prompt** in chat. A pasted prompt requests changes and never approves the plan.
+
+Follow [Apply requests and continue](references/plan-review.md#apply-requests-and-continue) on the same draft. Apply wording edits exactly or ask if they break the plan. Resolve comments, complete additions and rebalance other timeboxes around reviewer timings. Retain IDs. Render again with the same page as `--previous` and `--output`. Ask only about unresolved decisions. Get explicit chat approval before enrichment.
 
 When the interviewer supplied the whole structure (every section with a timebox, together covering the confirmed duration), place the questions into it and skip the approval prompt and review generation unless they ask for visual review. Keep that supplied structure as the approved draft. A partial instruction, such as "sections 1-2 like X's plan", supplies only those sections, so this gate runs.
 
@@ -164,42 +113,16 @@ Done when the visual plan is approved with feedback applied and comments resolve
 
 ### 6. Create the interview spec
 
-After approval, enrich the same draft into the complete JSON spec following `references/spec-schema.md`. It holds exactly the approved plan's included questions, wording, section placement, and order. Add follow-ups/signals without recreating the question list from prose.
+After approval, read the [spec schema](references/spec-schema.md) and enrich the same draft. Keep the approved questions, wording, sections, order, matrix and links. Add missing question `requirementIds` only for requirements directly tested within the section (`[]` for none).
 
-Preserve the approved `requirements` and section `requirementIds`. Add question
-`requirementIds` for the requirements that each question directly tests, using
-only IDs from its section. Use `[]` for a question that tests none. These links
-drive live role coverage; a section link alone does not prove that every question
-tests that requirement. Preserve question links already present in the approval.
+Save the spec and HTML in the user's output directory, else the host's output directory, else the working directory. Never write into the skill folder.
 
-Save the spec and the generated HTML in the output directory: the location the user names, else the host's designated output directory when it has one, else the current working directory. Never write into this skill's own directory.
+- Use concise professional prose in the confirmed language, set its tag for non-English content and keep the candidate's name in its original script.
+- Give sections positive minute strings such as `"10m"` totaling the confirmed duration. Use `"if time"` for reserves. Include `interviewDate` only if gate 1 confirmed it.
+- In `candidateBriefing`, give up to four opening bullets covering the confirmed pitch, approved blocks in order and expectations for answers. Omit unknowns and familiar logistics such as duration and names.
+- Build `candidateProfile` from [candidate insights](references/candidate-insights.md) and the schema. Preserve sources and uncertainty. Ask only about unresolved specifics under Gate rules. Later corrections update the same spec and page without changing approved questions, IDs, order or timing.
 
-For every question in the approved skeleton, write:
-- targeted follow-ups;
-- 8-12 positive and 6-10 negative signals, written per the Signals section of `references/interview-design.md`;
-- a probe pair on each follow-up that elicits one specific positive or negative signal, per the follow-up rules in `references/spec-schema.md`;
-- a short interviewer cue where the answer is likely to drift or needs a timebox, saying only what its section's `coach` line does not.
-
-All descriptive content inside the spec must be in the confirmed language (English by default), even if source materials or the current conversation use another one. Set `language` to its tag (for example `"ru"`) when it is not English.
-
-Preserve the top-level `candidate` name in its original script, including on English pages. Translate descriptive content into concise professional prose in the confirmed language.
-
-Section timeboxes are positive minute strings, such as `"10m"`; they sum to the confirmed duration. Reserve sections use `"if time"`. Draft approval and final generation apply the same timebox check.
-
-Write `interviewDate` as `YYYY-MM-DD` when gate 1 confirmed a date; omit it otherwise.
-
-Write `candidateBriefing`: at most 4 short bullets the interviewer tells the candidate at the start: the confirmed role pitch, the round's structure as the approved skeleton's blocks in order, and what the round expects from answers. Logistics the candidate already has, such as duration and names, stay out. Leave out what is unknown; an empty list hides the block.
-
-Complete `candidateProfile` from the available professional sources under
-`references/candidate-insights.md`: a factual portrait plus only supported career
-data and list entries. Preserve attribution and uncertainty. Prior feedback alone
-supports an attributed overview, with no invented career. With no professional
-sources, omit the profile. Readable supplied evidence needs no profile-approval
-gate; ask only for unresolved specifics under Gate rules. An addition or correction
-after page generation updates the same spec and page while preserving the approved
-questions, IDs, order, and timing.
-
-Done when every approved question has follow-ups, signals within these ranges that each record one observation, and a cue wherever drift is likely. The generator rejects a spec with fewer signals or with timeboxes that miss the duration.
+Done when each question has targeted follow-ups, 8-12 positive and 6-10 negative signals (one observation each, per [Signals](references/interview-design.md)), and a probe pair for each follow-up that elicits a specific signal. Where drift or timing needs a cue, add only what the section's `coach` omits.
 
 ### 7. Generate the HTML deterministically
 
@@ -225,15 +148,7 @@ uv run --script <skill-dir>/scripts/validate_interview_helper.py <output-dir>/<c
 
 Fix all validation errors before returning the artifact.
 
-The validator checks Background presence and career coverage against the full
-inventory separately from HTML structure and JavaScript syntax. Verify inventory
-extraction against the full sources; a passing comparison cannot detect entries
-already lost during extraction. Report approved-plan preservation, Background
-presence, career coverage, and visible rendering as separate results.
-Then use an available browser preview to
-open Background and verify that the portrait and available career data are visible,
-not merely embedded in CONFIG. If browser inspection is unavailable, state that
-rendering was not verified; static/data checks alone are not visual verification.
+The validator checks Background presence and career coverage against the full inventory separately from HTML structure and JavaScript syntax. Verify inventory extraction against the full sources; a passing comparison cannot detect entries already lost during extraction. Report approved-plan preservation, Background presence, career coverage, and visible rendering as separate results. Then use an available browser preview to open Background and verify that the portrait and available career data are visible, not merely embedded in CONFIG. If browser inspection is unavailable, state that rendering was not verified; static/data checks alone are not visual verification.
 
 ### 9. Return only the useful deliverable
 
@@ -241,15 +156,4 @@ Open the generated HTML in the host's preview when available and return a direct
 
 Do not dump the full interview spec into chat unless the user asks for it.
 
-## Resources
-
-- `references/spec-schema.md` - JSON contract used by the generator.
-- `references/plan-review.md` - progressive drafts, bundled visual review, and compact feedback application.
-- `references/interview-design.md` - question selection, time allocation, deep-dive patterns, and signal wording.
-- `references/candidate-insights.md` - automatic factual background, source attribution, and optional interpretations.
-- `references/ux-contract.md` - stable HTML/UX contract; read before changing the template.
-- `assets/interview-helper-template.html` - stable HTML/CSS/JS UI shell.
-- `assets/interview-review-template.html` - fixed offline preparation editor; inject data without rewriting it.
-- `scripts/review_plan.py` - render the preparation reviewer and apply exported changes.
-- `scripts/generate_interview_helper.py` - injects an approved interview spec into the template.
-- `scripts/validate_interview_helper.py` - validates the finished standalone HTML.
+End that reply with one question: may you delete the [temporary files](references/plan-review.md#clean-up) of this run? Name their paths. Delete them only after a yes.

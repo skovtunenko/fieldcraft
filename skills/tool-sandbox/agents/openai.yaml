@@ -1,0 +1,6 @@
+interface:
+  display_name: "Tool Sandbox"
+  short_description: "Disposable Docker sandboxes: one-off runs, project tools, environments"
+  default_prompt: "Use $tool-sandbox to run this software or this project in a disposable container, with nothing installed on the host."
+policy:
+  allow_implicit_invocation: true

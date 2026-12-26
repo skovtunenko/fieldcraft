@@ -52,38 +52,36 @@ HEADER = "| File | URL | Mode | sha256 |"
 USER_AGENT = "Mozilla/5.0 (source-hashes)"
 
 
-class ArticleText(HTMLParser):
-    """Visible text and ids inside <article>; the whole page when it has none."""
-
+class ArticleOrPageText(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
-        self.depth = 0  # nesting inside <article>
-        self.skip = 0  # nesting inside <script>/<style>
+        self.article_depth = 0
+        self.invisible_depth = 0
         self.inside: list[str] = []
         self.everything: list[str] = []
 
     def handle_starttag(self, tag, attrs):
         if tag in ("script", "style"):
-            self.skip += 1
+            self.invisible_depth += 1
         if tag == "article":
-            self.depth += 1
+            self.article_depth += 1
         ident = dict(attrs).get("id")
         if ident:
             self._add(f"#{ident}")
 
     def handle_endtag(self, tag):
-        if tag in ("script", "style") and self.skip:
-            self.skip -= 1
-        if tag == "article" and self.depth:
-            self.depth -= 1
+        if tag in ("script", "style") and self.invisible_depth:
+            self.invisible_depth -= 1
+        if tag == "article" and self.article_depth:
+            self.article_depth -= 1
 
     def handle_data(self, data):
-        if not self.skip:
+        if not self.invisible_depth:
             self._add(data)
 
     def _add(self, piece: str) -> None:
         self.everything.append(piece)
-        if self.depth:
+        if self.article_depth:
             self.inside.append(piece)
 
     def text(self) -> str:
@@ -92,7 +90,7 @@ class ArticleText(HTMLParser):
 
 def digest(data: bytes, mode: str) -> str:
     if mode == "text":
-        parser = ArticleText()
+        parser = ArticleOrPageText()
         parser.feed(data.decode("utf-8", errors="replace"))
         data = parser.text().encode()
     return hashlib.sha256(data).hexdigest()

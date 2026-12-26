@@ -11,7 +11,7 @@ import {basename, join, resolve, sep} from "node:path";
 import {pathToFileURL} from "node:url";
 import {parseArgs} from "node:util";
 import {deflateRawSync} from "node:zlib";
-import {kinds, playground, repo, starts} from "./catalog.mjs";
+import {kinds, playground, repo, starts, states} from "./catalog.mjs";
 import {esc, icon, inline} from "./exhibits.mjs";
 
 const SITE = import.meta.dirname;
@@ -24,7 +24,6 @@ const fail = (message) => { console.error(`build: ${message}`); process.exit(1);
 const read = (path) => { try { return readFileSync(path, "utf8"); } catch (error) { fail(`cannot read ${path}: ${error.message}`); } };
 const words = (text) => text.trim().split(/\s+/).length;
 
-/** The lines from the first line that starts with `from` through the next line that starts with `to`, without their common indent; null when an anchor is missing. */
 function slice(text, from, to) {
   const lines = text.split("\n"), starts = (line, anchor) => line.trimStart().startsWith(anchor);
   const first = lines.findIndex((line) => starts(line, from));
@@ -37,32 +36,31 @@ function slice(text, from, to) {
 assert.equal(slice("a\n  b1\n   c\n  d\ne", "b", "d"), "b1\n c\nd");
 assert.equal(slice("a\nb", "b", "missing"), null);
 
-function skillKind(frontmatter) {
+function choice(frontmatter, key, known) {
   const blocks = [...frontmatter.matchAll(/^metadata:[ \t]*\n((?:[ \t]+.*(?:\n|$))*)/gm)];
   if (blocks.length !== 1) return null;
-  const lines = blocks[0][1].split("\n").filter((line) => /^  kind:/.test(line));
-  const kind = lines.length === 1 && /^  kind:[ \t]+([a-z]+)[ \t]*$/.exec(lines[0])?.[1];
-  return Object.hasOwn(kinds, kind) ? kind : null;
+  const lines = blocks[0][1].split("\n").filter((line) => line.startsWith(`  ${key}:`));
+  const value = lines.length === 1 && /^[ \t]+([a-z]+)[ \t]*$/.exec(lines[0].slice(key.length + 3))?.[1];
+  return Object.hasOwn(known, value) ? value : null;
 }
-assert.equal(skillKind("metadata:\n  version: \"1\"\n  kind: mode"), "mode");
+assert.equal(choice("metadata:\n  version: \"1\"\n  kind: mode\n  state: stateless", "kind", kinds), "mode");
+assert.equal(choice("metadata:\n  version: \"1\"\n  kind: mode\n  state: stateless", "state", states), "stateless");
 for (const invalid of ["", "  kind: action", "  kind: tool\n  kind: rule", "  notes: |\n    kind: rule"]) {
-  assert.equal(skillKind("metadata:\n" + invalid), null);
+  assert.equal(choice("metadata:\n" + invalid, "kind", kinds), null);
 }
 
-/** One skill folder: its frontmatter facts, and the checked ways for a site module to read it. */
 function skillAt(dir) {
   const name = basename(dir), at = (path) => `skills/${name}/${path}`, file = (path) => read(join(dir, path));
   const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(file("SKILL.md"))?.[1] ?? fail(`${at("SKILL.md")} has no frontmatter`);
   const version = /^metadata:\n(?:[ \t]+.*\n)*?[ \t]+version:\s*"([^"]+)"/m.exec(`${frontmatter}\n`)?.[1] ?? fail(`${at("SKILL.md")} has no metadata.version`);
-  const kind = skillKind(frontmatter) ?? fail(`${at("SKILL.md")} needs exactly one metadata.kind: ${Object.keys(kinds).join(", ")}`);
+  const one = (key, known) => choice(frontmatter, key, known) ?? fail(`${at("SKILL.md")} needs exactly one metadata.${key}: ${Object.keys(known).join(", ")}`);
+  const kind = one("kind", kinds), state = one("state", states);
   const description = /^description:[ \t]*(.*(?:\n[ \t]+.*)*)/m.exec(frontmatter)?.[1] ?? fail(`${at("SKILL.md")} has no description`);
-  // the flow of a skill sits in the build folder that mirrors its skill folder: skills/<path>/ → build/<path>/flow.kdl
-  const cut = dir.lastIndexOf(`${sep}skills${sep}`), flowPath = cut < 0 ? null : join(dir.slice(0, cut), "build", dir.slice(cut + 8), "flow.kdl");
+  const cut = dir.lastIndexOf(`${sep}skills${sep}`), flowInMirroredBuildFolder = cut < 0 ? null : join(dir.slice(0, cut), "build", dir.slice(cut + 8), "flow.kdl");
   return {
-    name, version, kind, frontmatter, description, read: file,
-    flow: flowPath && existsSync(flowPath) ? read(flowPath) : null,
+    name, version, kind, state, frontmatter, description, read: file,
+    flow: flowInMirroredBuildFolder && existsSync(flowInMirroredBuildFolder) ? read(flowInMirroredBuildFolder) : null,
     fail: (message) => fail(`${name}: ${message}`),
-    /** `text`, after a check that `path` contains it character for character. The result is a string that also names its file. */
     quote(path, text) {
       if (!file(path).includes(text)) fail(`${at(path)} no longer contains the quote: ${text}`);
       return Object.assign(new String(text), {file: path});
@@ -83,10 +81,9 @@ try {
 if (!args.out || !dirs.length) fail("usage: node build.mjs --out <dir> <skill-dir>...");
 const skills = new Map(dirs.map((dir) => [basename(resolve(dir)), skillAt(resolve(dir))]));
 if (skills.size !== dirs.length) fail("two skill folders have the same name");
-// a name goes into ids, links, and commands as it is
-for (const name of skills.keys()) if (!/^[a-z0-9-]+$/.test(name)) fail(`skill folder "${name}": a name has only lower-case letters, digits, and hyphens`);
+const SAFE_UNESCAPED_IN_IDS_LINKS_AND_COMMANDS = /^[a-z0-9-]+$/;
+for (const name of skills.keys()) if (!SAFE_UNESCAPED_IN_IDS_LINKS_AND_COMMANDS.test(name)) fail(`skill folder "${name}": a name has only lower-case letters, digits, and hyphens`);
 
-// 1. Derive sections from the published folders, independent of input order.
 const groups = Object.entries(kinds).map(([kind, {title}]) => ({
   kind, title,
   skills: [...skills.values()].filter((skill) => skill.kind === kind).map((skill) => skill.name).sort(),
@@ -94,7 +91,6 @@ const groups = Object.entries(kinds).map(([kind, {title}]) => ({
 const listed = groups.flatMap((group) => group.skills);
 for (const module of readdirSync(join(SITE, "skills")).filter((file) => file.endsWith(".mjs"))) if (!listed.includes(basename(module, ".mjs"))) fail(`site module skills/${module} has no skill`);
 
-// 2. each module builds its card from the skill; the description confirms the phrase that starts it
 const cards = new Map();
 for (const name of listed) {
   const path = join(SITE, "skills", `${name}.mjs`), skill = skills.get(name);
@@ -108,20 +104,17 @@ for (const name of listed) {
   cards.set(name, card);
 }
 
-// 3. the palette comes from the page template of interview-helper-builder; site.css adds its own tokens and the dark values
 const tokens = /:root\{([^}]*)\}/.exec(skills.get("interview-helper-builder")?.read("assets/interview-helper-template.html") ?? fail("interview-helper-builder is not among the skill folders; the site takes its palette from that skill"))?.[1]
   ?? fail("the page template of interview-helper-builder has no :root block of tokens");
 const css = read(join(SITE, "site.css"));
 const dark = /:root\[data-theme=dark\]\{([^}]*)\}/.exec(css)?.[1] ?? fail("site.css has no :root[data-theme=dark] block");
 const names = (text) => new Set([...text.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
-// a token that only the dark block sets has no value in the light theme
-const defined = names(`${tokens};${css.replace(dark, "")}`);
-for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) if (!defined.has(name)) fail(`site.css uses ${name}, which site.css and the template do not define`);
-for (const name of names(dark)) if (!defined.has(name)) fail(`site.css sets ${name} for the dark theme only`);
+const definedInLightTheme = names(`${tokens};${css.replace(dark, "")}`);
+for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) if (!definedInLightTheme.has(name)) fail(`site.css uses ${name}, which site.css and the template do not define`);
+for (const name of names(dark)) if (!definedInLightTheme.has(name)) fail(`site.css sets ${name} for the dark theme only`);
 // the dark values apply twice: on a chosen dark theme, and on a dark system when the reader chose no theme; paper stays light
 const style = `:root{${tokens}}\n${css}\n@media screen and (prefers-color-scheme:dark){:root:not([data-theme=light]){${dark}}}`;
 
-// 4. the page
 const blob = (name, path) => `https://github.com/${repo}/blob/main/skills/${name}/${path.split("/").map(encodeURIComponent).join("/")}`;
 
 function ask(name, card) {
@@ -129,14 +122,12 @@ function ask(name, card) {
   return `<div class="ask-box"><div class="ask-label">${starts[card.start].label}</div><div class="ask-text">${text}</div>${card.note ? `<div class="ask-note">${inline(card.note)}</div>` : ""}</div>`;
 }
 
-/** The nodes of a flow in file order: kind, executor, and the number of the phase that holds it. A gate is human; a step and a decide name their executor. */
 function flowNodes(text, fail) {
   const nodes = [];
-  let phase = 0, prose = false;
+  let phase = 0, inTripleQuotes = false;
   for (const line of text.split("\n")) {
-    // a """ string can hold a line that starts with a node name
-    const toggles = line.split('"""').length - 1, kind = prose ? null : /^\s*(phase|step|decide|gate)\s/.exec(line)?.[1];
-    if (toggles % 2) prose = !prose;
+    const toggles = line.split('"""').length - 1, kind = inTripleQuotes ? null : /^\s*(phase|step|decide|gate)\s/.exec(line)?.[1];
+    if (toggles % 2) inTripleQuotes = !inTripleQuotes;
     if (kind === "phase") phase += 1;
     else if (kind) nodes.push({kind, phase, by: kind === "gate" ? "human" : /\bby=(llm|code|human)\b/.exec(line)?.[1] ?? fail(`flow.kdl: a ${kind} names no executor: ${line.trim()}`)});
   }
@@ -144,7 +135,6 @@ function flowNodes(text, fail) {
 }
 assert.deepEqual(flowNodes('step a by=llm """\n\tstep b by=code\n\t"""\nphase p {\n\tgate g "q?"\n\tdecide d "q?" by=code\n}', assert.fail).map((n) => `${n.kind}:${n.by}:${n.phase}`), ["step:llm:0", "gate:human:1", "decide:code:1"]);
 
-/** A sketch of the flow on its link, drawn in SkillFlow's notation: one mark for each node in file order, coloured by executor; a tick between phases. */
 function ribbon(nodes) {
   const STEP = 11, GAP = 10, Y = 9, marks = [], ticks = [];
   let x = 6, phase = nodes[0].phase;
@@ -162,7 +152,6 @@ function ribbon(nodes) {
 /** A link that leaves the site, as a tile that names where it goes. `label` is the full accessible name; it contains the visible text. */
 const dest = ({href, cls = "", mark, name, where, label, extra = ""}) => `<a class="dest${cls}" href="${href}" target="_blank" rel="noopener" aria-label="${esc(label)}">${mark}<span class="dest-body"><span class="dest-name">${name}</span><span class="dest-where">${where}</span></span>${icon("external")}${extra}</a>`;
 
-/** The tile that opens the skill's flow in the SkillFlow playground (SkillFlow's #kdl= address: deflate-raw, base64url); "" for a skill with no flow. */
 function flowLink(skill) {
   if (skill.flow === null) return "";
   const link = `${playground}#kdl=${deflateRawSync(skill.flow).toString("base64url")}`;
@@ -184,7 +173,7 @@ function article(name, index) {
   const github = (file, path, href) => dest({href, mark: `<span class="dest-mark">${icon(file)}</span>`, name: path, where: "github.com", label: `${path} of ${name} on github.com, opens in a new tab`});
   return `<article class="question" id="${name}" data-skill="${name}" data-kind="${skill.kind}" data-start="${card.start}">
 <header class="question-header"><div class="q-index">${index}</div><div><h3 class="q-title">${name}</h3><p class="q-purpose">${inline(card.does)}</p></div>
-<div class="q-tools"><span class="pill">${esc(kinds[skill.kind].label)} · v${esc(skill.version)}</span><button type="button" class="btn small kit-btn js-only" data-kit="${name}" aria-pressed="false">${icon("plus")}${icon("check")}Add to kit<span class="sr-only"> ${name}</span></button></div>
+<div class="q-tools"><span class="pill">${esc(kinds[skill.kind].label)} · ${esc(states[skill.state])} · v${esc(skill.version)}</span><button type="button" class="btn small kit-btn js-only" data-kit="${name}" aria-pressed="false">${icon("plus")}${icon("check")}Add to kit<span class="sr-only"> ${name}</span></button></div>
 <div class="dock">${github("file", "SKILL.md", blob(name, "SKILL.md"))}${github("target", "Evals", `https://github.com/${repo}/tree/main/build/${name}/evals`)}${flowLink(skill)}</div></header>
 <div class="question-body"><div class="card-top"><div class="signal-panel negative"><div class="signal-panel-title">${icon("alert")}Problem</div><p>${inline(card.problem)}</p></div><div class="signal-panel positive"><div class="signal-panel-title">${icon("star")}Why use it</div><p>${inline(card.why)}</p></div></div>
 ${ask(name, card)}

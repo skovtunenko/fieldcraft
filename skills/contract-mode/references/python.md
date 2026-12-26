@@ -2,7 +2,7 @@
 
 These rules of the mode go against common habits of Python code. They hold for every new declaration, test code included. Where existing project code or a framework imposes the other form, follow it there and name it in the round report.
 
-Write a new operation async when it does infrastructure, service, orchestration, or external I/O work, and sync when it is a pure function, a calculation, a validation, or a data transformation: `async def` only where the operation needs asynchronous execution, never with blocking I/O in the event loop, and one API has one form, never a sync and an async version. Name the form of each new public operation in one line of the first round, and ask it as a decision only when the user objects; in Python this replaces the question on the form in [Contract design](design.md).
+Write a new operation async when it does infrastructure, service, orchestration, or external I/O work, and sync when it is a pure function, a calculation, a validation, or a data transformation: `async def` only where the operation needs asynchronous execution, never with blocking I/O in the event loop, and one API has one form, never a sync and an async version. Name the form of each new public operation in one line of the first round, and ask it as a decision only when the user objects; in Python this replaces the question on the form in the contract design reference.
 
 ## The not-implemented marker
 
@@ -28,7 +28,7 @@ def cancel(self, order_id: OrderId, *, reason: CancelReason | None) -> None: ...
 
 ## No `Any`
 
-In Python, `Any` is the type that switches the static check off, and `object` is the type that accepts every value and permits no operation without a check. Annotate a value of unknown shape, such as parsed JSON or the result of an untyped library, as `object`, and narrow it before use; otherwise use a declared type, a type parameter, or a `Protocol`.
+In Python, `Any` is the type that switches the static check off, and `object` is the type that accepts every value and permits no operation without a check. Write a JSON object of unknown shape as `dict[str, object]`, after one check that it is a dict. Annotate any other value of unknown shape, such as the result of an untyped library, as `object`, and narrow it before use; otherwise use a declared type, a type parameter, or a `Protocol`.
 
 ```py
 def load_schema(path: Path) -> dict[str, object]:

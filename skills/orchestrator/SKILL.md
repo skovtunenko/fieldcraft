@@ -2,8 +2,9 @@
 name: orchestrator
 description: Session mode that works directly and delegates to subagents only for a named advantage, picking worker models by tier. Load only on "orchestrator on" or /orchestrator; it holds until "orchestrator off".
 metadata:
-  version: "2026.11.25.2"
+  version: "2026.12.26.1"
   kind: mode
+  state: stateless
 ---
 
 # Orchestrator mode
@@ -23,6 +24,12 @@ work directly, avoiding live workers' files.
 Direct by default. Delegate by advantage.
 Research, implement and verify yourself.
 Load skills/tools on demand; parallelize tool calls without spawning agents.
+
+Cheapest proof first: after a change, run the smallest check that can fail for it.
+Before work starts, find the costly check; run it at milestones and at the end, not after each step.
+Price before depth: before deep work or a fan-out, learn what one typical unit costs and what the whole costs at that price.
+Whole far beyond what the request suggests → first ask the question that sets the scope, with what you learned.
+What cannot change behavior goes first and wide; a behavior change beyond the request waits for the user's choice.
 
 Delegate when context separation outweighs handoff cost:
 - independent work with useful parallelism and compact results;

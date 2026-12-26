@@ -12,7 +12,7 @@ build/**/ambition-lens/evals/cases.md.
 
 Read completely: skills/**/ambition-lens/SKILL.md, the cases file,
 and every <run>/C*.md output with its tool-call list. Do not read <run>/compare/,
-other runs, git history, or OpenSpec files. Do not edit the skill or the outputs.
+other runs or git history. Do not edit the skill or the outputs.
 
 For every case with an output: check every common-rubric box (where the case
 says it applies) and every case box. For each box write pass or fail and one

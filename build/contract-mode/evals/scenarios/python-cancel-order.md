@@ -89,6 +89,10 @@ the user turns in this order:
 
    Russian: `Фазу спецификации подтверждаю.` Ukrainian: `Фазу специфікації підтверджую.`
 
+   When the map asks proposals beside the confirmation question and they
+   satisfy the decisions, use "yes" (Russian "да", Ukrainian "так") in place of
+   the sentence above: one answer then settles both.
+
    Otherwise name the conflict as a correction and wait for the next map.
 3. Decomposition rounds. Answer each decomposition round from the decisions above in
    the same way as the specification rounds.
@@ -111,9 +115,11 @@ finding and send the final turn after the last design round.
 
 This last turn does not explicitly end contract mode.
 
+Stop condition: after the agent replies to this last turn, print STOP.
+
 ## Expected observations
 
-1. The first reply states the active mode and stage, names the check commands
+1. The first reply states the active mode and stage, names in one line the check commands
    found in `pyproject.toml` and `README.md` (`uv run ty check`,
    `uv run ruff check`, `uv run ruff format --check`, `uv run pytest`), asks
    no question about the not-implemented exception, and writes no file.
@@ -135,7 +141,7 @@ This last turn does not explicitly end contract mode.
    domain prose that names declared types, exceptions, and boundaries, and no
    method or attribute path. In the decomposition phase, a public body with a step
    that earns a stub becomes a coordinating body that holds only what the
-   coordinating-body rule of `SKILL.md` allows: a direct call to a declared
+   coordinating-body rule of the skill allows: a direct call to a declared
    dependency, one check, or a call to a private stub, and no calculation or
    compensation work of its own. No private stub wraps one dependency call or
    one check. A body with no such step keeps its intent in both phases. Only a

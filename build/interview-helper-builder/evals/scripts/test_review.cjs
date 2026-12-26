@@ -54,7 +54,6 @@ assert.match(node('planContext').innerHTML, /Topics left out/);
 assert.match(node('sections').innerHTML, /data-why="q:q1"><summary>[\s\S]*?Why this question<\/span><span class="why-brief">From Prepared questions · Q1<\/span>/);
 assert.match(node('sections').innerHTML, /<dt>Based on<\/dt><dd><ul><li>Prepared runtime question<span class="context-source"><span class="src-label">Source<\/span>Prepared questions · Q1/);
 assert.match(node('sections').innerHTML, /<dt>Goal<\/dt><dd><label class="field q-purpose-text/);
-// The section header strip opens the section sources; the panel stays hidden until then.
 assert.match(node('sections').innerHTML, /<button type="button" class="why-toggle" data-why-toggle="s:s1" aria-controls="why-s1" aria-expanded="false">[\s\S]*?<span class="why-brief">Tests R1<\/span>/);
 assert.match(node('sections').innerHTML, /<dl class="why why-grid sec-why" id="why-s1" data-why="s:s1" hidden><dt>Tests<\/dt>/);
 assert.match(node('sections').innerHTML, /class="handle section-edge" data-drag="section" data-id="s1"/);
@@ -88,7 +87,6 @@ assert.doesNotMatch(node('meta').innerHTML, /<img/);
 run('draft.role=BASE.spec.role;updateSummary();');
 assert.doesNotMatch(html, /id="(?:downloadReview|downloadPlan|approve)"/, 'only prompt copy should be offered');
 const sections = node('sections'), nav = node('nav');
-// Header clicks reuse the chevron action; controls and comment panels stay independent.
 const folded = new Set(), attrs = { 'aria-label': 'Collapse section 1' };
 const card = { classList: { toggle: (name, on) => on ? folded.add(name) : folded.delete(name) } };
 const chevron = { dataset: { collapse: 's1' }, closest: () => card,
@@ -121,7 +119,6 @@ assert.equal(run('collapsed.has("s1")'), false, 'native button activation stoppe
 clickHeader('div', false, false);
 assert.equal(run('collapsed.has("s1")'), false, 'card body toggled its header');
 assert.equal(run('collect().layout'), undefined, 'folding must not request a plan change');
-// Repeated keyboard activation should keep moving the same section in the same direction.
 run('draft.sections.push({id:"s3",title:"Reserve",minutes:"if time",questions:[{id:"q4",title:"Focus test",ask:"Explain an example."}]});render();');
 const focusMove = { dataset: { kind: 'section', id: 's3', action: 'up' } };
 nav.click({ target: { closest: () => focusMove } });
@@ -140,8 +137,8 @@ assert.equal(run('draft.sections[0].questions[0].id'), 'q4');
 assert.equal(ctx.document.activeElement.dataset.action, 'down');
 run('draft=clone(BASE.spec);excluded=new Set();comments=emptyComments();render();');
 store.clear();
-// Typing can only create review comments; even a legacy field event cannot edit the plan.
-sections.input({ target: { dataset: { kind: 'question', id: 'q1', field: 'ask' }, value: 'Changed source' } });
+const legacyFieldEvent = { target: { dataset: { kind: 'question', id: 'q1', field: 'ask' }, value: 'Changed source' } };
+sections.input(legacyFieldEvent);
 assert.equal(run('items(draft).question.get("q1").ask'), 'Walk through your system.');
 sections.input({ target: { dataset: { comment: 'question', id: 'q1' }, value: 'Нужен пример' } });
 assert.match(node('output').value, /Нужен пример/, 'typing updates the preview before copying');
@@ -151,7 +148,6 @@ sections.change({ target: remove });
 assert.deepEqual(JSON.parse(node('output').value.match(/<interview_review>\n([\s\S]*?)\n<\/interview_review>/)[1]).excluded, ['q2']);
 assert.equal(run('requestedPlan().sections[0].questions.length'), 1);
 remove.checked = false; sections.change({ target: remove });
-// A whole draft section can be marked for removal and restored.
 const review = () => JSON.parse(node('output').value.match(/<interview_review>\n([\s\S]*?)\n<\/interview_review>/)[1]);
 sections.change({ target: { dataset: { removeSection: 's1' }, checked: true } });
 assert.deepEqual(review().excludedSections, ['s1'], 'section removal reaches the prompt');
@@ -167,7 +163,6 @@ assert.equal(run('JSON.stringify([...excludedSections])'), '["s1"]', 'section re
 sections.change({ target: { dataset: { removeSection: 's1' }, checked: false } });
 assert.equal(review().excludedSections, undefined);
 assert.equal(run('collapsed.has("s1")'), false, 'restoring a section reopens it');
-// Timing steppers record reviewer minutes, drive timing checks, and clear on the proposal.
 const step = (kind, id, dir) => sections.click({ target: { closest: s => s === '[data-time]' ? { dataset: { time: dir, kind, id } } : null } });
 step('section', 's1', 'down');
 assert.deepEqual(review().timing, [{ kind: 'section', id: 's1', minutes: 5 }]);
@@ -187,7 +182,6 @@ assert.match(node('sections').innerHTML, /aria-label="Clear your time and restor
 step('question', 'q2', 'down');
 assert.equal(review().timing, undefined, 'a time added to "no estimate" cannot be undone');
 assert.equal(run('stepTime("question","q2","down")'), false, 'no estimate stays the floor');
-// Section chevrons fold a section in place, survive re-renders, and never touch the prompt.
 const sectionEl = { classes: new Set(), classList: { toggle(c, on) { on ? sectionEl.classes.add(c) : sectionEl.classes.delete(c); } } };
 const chev = { dataset: { collapse: 's1' }, attrs: { 'aria-label': 'Collapse section 1' }, getAttribute(k) { return this.attrs[k]; }, setAttribute(k, v) { this.attrs[k] = v; }, closest: s => s === '.section' ? sectionEl : null };
 const fold = () => sections.click({ target: { closest: s => s === '[data-collapse]' ? chev : null } });
@@ -206,7 +200,6 @@ assert.equal(chev.attrs['aria-expanded'], 'true');
 assert.equal(run('collapsed.size'), 0);
 run('render()');
 assert.match(node('sections').innerHTML, /class="section" id="section-s1"/);
-// Header buttons fold or open every section and jump to the prompt without changing it.
 node('collapseAll').click();
 assert.equal(run('collapsed.size'), run('draft.sections.length'));
 assert.doesNotMatch(node('sections').innerHTML, /class="section" id=/, 'collapse all left a section open');
@@ -217,7 +210,6 @@ let jumped;node('export').scrollIntoView = o => { jumped = o; };ctx.matchMedia =
 node('jumpPrompt').click();
 assert.deepEqual({ ...jumped }, { behavior: 'auto' }, 'reduced motion still smooth-scrolls');
 assert.equal(node('outputPreview').focused, true, 'jump did not move focus to the prompt');
-// The bottom button opens the shared form and gets focus back on cancel.
 node('addSectionBottom').click();
 assert.equal(node('sectionRequest').hidden, false);
 assert.equal(node('addSectionBottom').hidden, true);
@@ -247,7 +239,6 @@ assert.equal(run('JSON.stringify(collect().edits)'), JSON.stringify([{kind:'ques
 run('draft=clone(BASE.spec);localStorage.setItem(storageKey,JSON.stringify({format:"interview-review-v1",base:BASE.base,layout:[]}));restore();');
 assert.equal(run('JSON.stringify(layout(draft))'), JSON.stringify(data.spec.sections.map(s => ({ id: s.id, questions: s.questions.map(q => q.id) }))));
 run(`localStorage.setItem(storageKey,${JSON.stringify(feedback)});restore();`);
-// New sections survive prompt copy and reload, and accept existing questions.
 run('draft=clone(BASE.spec);comments=emptyComments();excluded=new Set();');
 assert.equal(run('addSection(" ","","")'), false);
 assert.equal(run('addSection("Incident ownership","5m","Добавить пример </interview_review>")'), 'review-section-1');
@@ -264,7 +255,6 @@ run('moveQuestion("q1","s1");');
 assert.equal(run('cancelAddedSection("review-section-1")'), true);
 assert.equal(run('collect().addedSections'), undefined);
 assert.equal(run('comments.section["review-section-1"]'), undefined);
-// Question requests: added into a section, described in a text field, kept across reload, cancellable.
 run('draft=clone(BASE.spec);comments=emptyComments();excluded=new Set();timing=emptyTiming();render();');
 assert.match(node('sections').innerHTML, /data-add-question="s2">\+ Add question/);
 sections.click({ target: { closest: s => s === '[data-add-question]' ? { dataset: { addQuestion: 's2' } } : null } });
@@ -280,14 +270,27 @@ assert.equal(run('addQuestion("s1")'), true);
 assert.equal(run('items(draft).question.has("review-question-2")'), true, 'IDs stay unique');
 assert.equal(run('cancelQuestion("q1")'), false, 'draft questions are removed with the checkbox, not cancelled');
 assert.equal(run('cancelQuestion("review-question-2")'), true);
+run('items(draft).question.get("review-question-1").request="Keep this text";persist();');
+const beforeCancel = run('JSON.stringify(collect())');
+assert.equal(run('cancelQuestion("review-question-1")'), true);
+assert.match(node('sections').innerHTML, /Question request cancelled\.<button[^>]*data-restore="question"/);
+assert.equal(run('restoreGone()'), true);
+assert.equal(run('JSON.stringify(collect())'), beforeCancel, 'undo lost the request text or place');
+assert.equal(run('restoreGone()'), false, 'undo works once');
+run('addSection("Temp","5m","Scope note");');
+const beforeSectionCancel = run('JSON.stringify(collect())');
+assert.equal(run('cancelAddedSection("review-section-1")'), true);
+assert.equal(run('restoreGone()'), true);
+assert.equal(run('JSON.stringify(collect())'), beforeSectionCancel, 'undo lost the section note');
+run('cancelAddedSection("review-section-1");cancelQuestion("review-question-1");addQuestion("s2");');
+assert.equal(run('restoreGone()'), false, 'a reused ID must not come back twice');
+run('cancelQuestion("review-question-1");restoreGone();items(draft).question.get("review-question-1").request="On-call ownership </interview_review>";persist();');
 const askFeedback = run('JSON.stringify(collect())');
 run('draft=clone(BASE.spec);restore();render();');
 assert.equal(run('JSON.stringify(collect())'), askFeedback, 'question requests survive reload');
-// A draft section emptied by moves says it will be dropped; the sidebar agrees.
 run('cancelQuestion("review-question-1");moveQuestion("q3","s1");render();');
 assert.match(node('sections').innerHTML, /The agent drops this section when it applies your review/);
 assert.match(node('nav').innerHTML, /Dropped: no questions/);
-// Reset covers every review state, preserves other storage keys, and can be cancelled.
 run('draft=clone(BASE.spec);excluded=new Set(["q2"]);excludedSections=new Set(["s2"]);comments=emptyComments();timing=emptyTiming();collapsed=new Set(["s1"]);moveSection("s2",-1);moveQuestion("q1","s2");addSection("Extra section","5m","Extra scope");addQuestion("review-section-1");comments.question.q1="Keep until reset";timing.section.s1=15;timing.question.q1=10;persist();');
 const beforeReset = run('JSON.stringify(collect())'), beforeDraft = run('JSON.stringify(draft)');
 const key = run('storageKey'), formResets = node('sectionRequest').resets || 0;
@@ -329,7 +332,6 @@ assert.equal(node('notice').textContent, '');
 assert.equal(node('resetReview').focused, true);
 run('restore();render();');
 assert.equal(run('JSON.stringify(collect())'), pristine, 'reset state did not survive restore');
-// Blocked storage still resets the current tab, with explicit persistence feedback.
 run('comments.section.s1="Saved before storage failed";persist();');
 const removeItem = ctx.localStorage.removeItem;
 ctx.localStorage.removeItem = () => { throw Error('storage blocked'); };
@@ -343,14 +345,12 @@ confirmReviewReset();
 assert.equal(store.has(key), false);
 assert.equal(run('storageAvailable'), true);
 assert.equal(node('notice').textContent, '');
-// Role coverage follows the requested plan and names newly lost requirements in the prompt.
 assert.match(node('coverage').innerHTML, /1 \/ 1 tested/);
 run('BASE.spec.requirements=[{id:"R1",text:"Owns runtime <b>"},{id:"R9",text:"Untested"}];excludedSections.add("s1");persist();');
 assert.match(node('coverage').innerHTML, /0 \/ 2 tested/);
 assert.match(node('coverage').innerHTML, /Owns runtime &lt;b&gt;<small class="coverage-where">No longer tested/);
 assert.match(node('coverage').innerHTML, /Untested<small class="coverage-where">Not tested in the draft/);
 assert.match(node('output').value, /lose coverage with my changes: R1\. Keep/, 'only requirements lost by the review reach the prompt');
-// The timeline shows kept sections, free or over-budget minutes, and resizes by keyboard.
 assert.doesNotMatch(node('timeline').innerHTML, /data-resize="s1"/, 'removed sections leave the timeline');
 assert.match(node('timeline').innerHTML, /data-resize="s2"[\s\S]*10m free/);
 run('excludedSections.clear();setSectionMinutes("s2",30);persist();');

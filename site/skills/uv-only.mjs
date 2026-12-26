@@ -8,7 +8,7 @@ export default (skill) => {
     note: `The PATH interceptors below are opt-in: say “${skill.quote("SKILL.md", "initialize uv-only")}”.`,
     does: "Sends all Python work through [uv](https://docs.astral.sh/uv/): `uv run` for project code, scripts, and project tools, `uvx` for one-off tools, and uv subcommands for dependencies, environments, and Python versions.",
     problem: "The agent runs a bare `python3`, installs with `pip`, or runs `python -m venv`. Which interpreter and which packages a run gets then depends on the machine.",
-    why: "uv resolves the interpreter and the packages of each run. The same holds for a Python command that the agent writes into docs, CI, Docker files, task runners, or subagent instructions.",
+    why: "uv resolves the interpreter and packages of each run, also for commands in docs, CI, and Docker files. A file for people without uv names python3 as the fallback.",
     facts: [`${commands.length} intercepted commands: ${commands.join(", ")}`],
     exhibit: terminal([
       "pip install requests",

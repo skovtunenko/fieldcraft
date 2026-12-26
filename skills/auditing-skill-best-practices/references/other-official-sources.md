@@ -16,12 +16,13 @@ page disagrees with the article, the catalogue follows the article (see
 - [Body and runtime behaviour (OS-09 to OS-11)](#body-and-runtime-behaviour-os-09-to-os-11)
 - [Security (OS-12 to OS-17)](#security-os-12-to-os-17)
 - [Packaging (OS-18)](#packaging-os-18)
+- [Argument placeholders (OS-19)](#argument-placeholders-os-19)
 - [Settled divergences](#settled-divergences)
 - [Retired rules](#retired-rules)
 
 ## Snapshot
 
-- Snapshot date: 2026-12-11. Every source was fetched that day.
+- Snapshot date: 2026-12-21. Every source was fetched that day.
 - Sources:
   - <https://code.claude.com/docs/en/skills> (Claude Code skills reference)
   - <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview>
@@ -30,6 +31,7 @@ page disagrees with the article, the catalogue follows the article (see
     (Skills API)
   - <https://platform.claude.com/docs/en/manage-claude/plugins-api>
   - <https://support.claude.com/en/articles/12512180-using-skills-in-claude>
+  - <https://claude.com/docs/skills/how-to> (Create custom skills)
   - <https://github.com/anthropics/skills> (`skill-creator` and its
     validator `scripts/quick_validate.py`)
   - <https://agentskills.io> (the Agent Skills open standard that the Claude
@@ -41,7 +43,7 @@ page disagrees with the article, the catalogue follows the article (see
   `description` at 200 characters. Refresh compares every source with its
   hash in [source-hashes.md](source-hashes.md) and re-checks the rules that
   cite a changed page.
-- Rules: 18 (OS-01 to OS-18); 7 mechanical, 11 judgment; levels: 13 must,
+- Rules: 19 (OS-01 to OS-19); 7 mechanical, 12 judgment; levels: 14 must,
   5 should, 0 consider
 - Mechanical rules: OS-01, OS-02, OS-03, OS-04, OS-06, OS-08, OS-11.
   `scripts/check_mechanical.py` decides exactly this set.
@@ -160,18 +162,21 @@ Source: <https://code.claude.com/docs/en/skills#frontmatter-reference>; <https:/
 
 Type: judgment · Level: must · Applies to: frontmatter, body · Hosts: claude.ai, API
 
-Source: <https://code.claude.com/docs/en/skills#using-skill-frontmatter-outside-claude-code>; <https://github.com/anthropics/skills/blob/main/skills/skill-creator/scripts/quick_validate.py#L42>
+Source: <https://code.claude.com/docs/en/skills#using-skill-frontmatter-outside-claude-code>; <https://github.com/anthropics/skills/blob/main/skills/skill-creator/scripts/quick_validate.py#L42>; <https://claude.com/docs/skills/how-to#add-scripts>
 
 - Rule: a portable skill's frontmatter uses only `name`, `description`,
   `license`, `compatibility`, `metadata`, and `allowed-tools`, and its body
   relies on no Claude Code-only feature: injected commands, `$ARGUMENTS` or
-  `$name` substitution, `${CLAUDE_SKILL_DIR}` and other `${CLAUDE_*}`
-  variables.
+  `$name` substitution, and `${CLAUDE_*}` variables. One exception:
+  `${CLAUDE_SKILL_DIR}/<path>` may name a bundled file when `<path>` is that
+  file's path from the skill root.
 - Why: outside Claude Code, packaging or upload fails on any other key, and
-  Claude Code-only body features do nothing.
-- Pass when: no other key and no such feature appears, or each feature sits
-  in a section marked Claude Code-only with a portable fallback. n/a when the
-  target hosts are Claude Code only.
+  Claude Code-only body features do nothing. Claude Code and Cowork replace
+  `${CLAUDE_SKILL_DIR}`; on the other hosts Claude reads
+  `SKILL.md` from the skill folder and finds the file by the relative part.
+- Pass when: no other key and no such feature appears outside the exception,
+  or each feature sits in a section marked Claude Code-only with a portable
+  fallback. n/a when the target hosts are Claude Code only.
 - Fail when: a portable skill has another key, or its instructions depend on
   a Claude Code-only feature.
 - Fix: drop the Claude Code-only keys and replace injected context with an
@@ -435,30 +440,57 @@ Source: <https://code.claude.com/docs/en/skills#pre-approve-tools-for-a-skill>; 
 
 ### OS-18 — Skill folder passes upload limits
 
-Type: judgment · Level: should · Applies to: bundled files · Hosts: API, plugins
+Type: judgment · Level: must · Applies to: bundled files · Hosts: API, plugins
 
 Source: <https://platform.claude.com/docs/en/build-with-claude/skills-guide#creating-a-skill>; <https://platform.claude.com/docs/en/manage-claude/plugins-api#upload-requirements>
 
 - Rule: the skill folder can be uploaded where it is distributed: under 30 MB
   uncompressed for the Skills API; for the plugin store, no symbolic links,
   no nested `.zip`, file paths made only of letters, digits, spaces, and
-  `_ . - / ( ) ,`, at most 12 levels deep and 472 characters long, and file
-  or folder names of at most 255 characters.
+  `_ . - / ( ) ,`, at most 12 levels deep and 472 characters long, file
+  names of at most 255 characters, and no two paths that differ only in
+  letter case, Unicode normalization, or trailing dots and spaces.
 - Why: the Skills API and the plugin store reject an upload that breaks these
   limits.
 - Pass when: every check for a target host passes: total size of regular
   files under 30 MB; no symbolic link; no file ending `.zip`; every path
-  character a letter, digit, or one of the listed characters; path depth,
-  path length, and name length within the limits, counted from the skill
-  folder. n/a when the target hosts include neither the API nor the plugin
-  store. The checks are exact; only the host decision is judgment. The
-  plugin store also limits the whole upload (200 MB, 5,000 files, no
+  character a letter, digit, or one of the listed characters; no two paths
+  that the plugin store treats as the same; path depth (the file name counts
+  as a level), path length, and file name length within the limits, counted
+  from the plugin root, or from `skills/` when the plugin is not shown. n/a
+  when the target hosts include neither the API nor the plugin store. The
+  checks are exact; only the host decision is judgment. The plugin store also limits the whole upload (200 MB, 5,000 files, no
   top-level `bin/`); one skill folder cannot show those, so they are not
   graded.
 - Fail when: a check for a target host fails.
 - Fix: move large data out or compress it, replace symlinks with real files,
-  unpack nested archives, rename files with other characters, shorten or
-  flatten long paths.
+  unpack nested archives, rename files with other characters or colliding
+  paths, shorten or flatten long paths.
+
+## Argument placeholders (OS-19)
+
+### OS-19 — A literal `$` before an argument token is escaped
+
+Type: judgment · Level: should · Applies to: body · Hosts: Claude Code
+
+Source: <https://code.claude.com/docs/en/skills#available-string-substitutions>; <https://claude.com/docs/skills/how-to#write-the-instructions>
+
+- Rule: in the `SKILL.md` body, each `$` directly before a digit,
+  `ARGUMENTS`, or a name declared in the `arguments` field is an argument
+  that the skill means to receive. A literal one is escaped with exactly one
+  backslash (`\$5,000`) or written without the sign (`USD 5,000`).
+- Why: Claude Code replaces such a token with the invocation argument, so the
+  `$5` of `$5,000` can become an unrelated word. With no matching argument
+  an indexed token such as `$5` stays unchanged, so the damage shows only in
+  some runs, and a declared name becomes an empty string.
+- Pass when: every unescaped token is an intended argument. n/a when the body
+  has no such token, or the target hosts exclude Claude Code. `${CLAUDE_*}`
+  variables are not argument tokens.
+- Fail when: an unescaped token is literal text: an amount, an `awk` field, a
+  shell parameter, a regular-expression group. `\\$5` counts as unescaped.
+- Fix: write `\$5` when Claude Code is the only target. For a portable skill,
+  drop the sign or move the command into a bundled script, because other
+  hosts can show the backslash.
 
 ## Settled divergences
 
