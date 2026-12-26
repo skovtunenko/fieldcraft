@@ -40,10 +40,9 @@ class SourceHashesTest(unittest.TestCase):
             + f"| `a.md` | <https://example.com/a.md> | bytes | {ZERO} |\n"
             + f"| `page.html` | <https://example.com/page> | text | {ZERO} |\n"
             + "| `raw.html` | <https://example.com/raw> | none | — |\n")
-        # Store the live hashes through the script's own table output.
-        printed = cli(self.files, "--offline", "--print-table", "--table", self.table)
-        self.assertEqual(printed.returncode, 0, printed.stderr)
-        self.table.write_text("Intro\n\n" + printed.stdout)
+        with_live_hashes = cli(self.files, "--offline", "--print-table", "--table", self.table)
+        self.assertEqual(with_live_hashes.returncode, 0, with_live_hashes.stderr)
+        self.table.write_text("Intro\n\n" + with_live_hashes.stdout)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -82,9 +81,8 @@ class SourceHashesTest(unittest.TestCase):
         self.assertFalse(out["all_unchanged"])
         self.assertEqual(out["unreachable"], ["a.md", "page.html"])
         self.assertTrue(all(s["error"] for s in out["sources"] if s["status"] == "unreachable"))
-        # An unreadable row keeps its stored hash in the printed table.
-        printed = cli(self.files, "--offline", "--print-table", "--table", self.table)
-        self.assertEqual("Intro\n\n" + printed.stdout, self.table.read_text())
+        with_unreadable_rows = cli(self.files, "--offline", "--print-table", "--table", self.table)
+        self.assertEqual("Intro\n\n" + with_unreadable_rows.stdout, self.table.read_text())
 
     def test_bad_input_exits_2(self):
         for text in ("no table here\n",
@@ -108,7 +106,8 @@ class SourceHashesTest(unittest.TestCase):
         self.assertFalse(out["all_unchanged"])
         self.assertEqual(out["sources"][0]["file"], "best-practices.md")
         self.assertEqual(len(out["unreachable"]), len(out["sources"]))
-        for name in ("best-practices.html", "claude-code-skills.md"):  # names refresh.md relies on
+        names_in_refresh_md = ("best-practices.html", "claude-code-skills.md")
+        for name in names_in_refresh_md:
             self.assertIn(name, [s["file"] for s in out["sources"]])
 
 

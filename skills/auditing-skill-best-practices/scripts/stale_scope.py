@@ -49,10 +49,9 @@ def baseline_path(findings: Path) -> Path:
 
 
 def save_baseline(target: Path, findings: Path) -> None:
-    """Called by the renderer; an unavailable baseline selects full audit later."""
     path = baseline_path(findings)
     if path.exists():
-        return  # Rendering a historical snapshot again must not move its audit boundary.
+        return
     try:
         data = snapshot(target)
         data["findings_sha256"] = hashlib.sha256(findings.read_bytes()).hexdigest()

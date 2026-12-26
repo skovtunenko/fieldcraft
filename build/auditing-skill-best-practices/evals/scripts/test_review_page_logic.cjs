@@ -7,16 +7,15 @@ const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'audit-review-lo
 process.on('exit',()=>fs.rmSync(root,{recursive:true,force:true}));
 const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'../fixtures/review/findings-violating.json'),'utf8'));
 fixture.lang='ru';
-fixture.labels={page:{saveChange:'Сохранить правку'}};  // test data: a translated label on top of the English ones
+fixture.labels={page:{saveChange:'Сохранить правку'}};
 fs.writeFileSync(root+'/findings.json',JSON.stringify(fixture));
 execFileSync('uv',['run','--quiet','--script',path.join(skill,'scripts/render_review_page.py'),root+'/findings.json',root+'/review.html'],{stdio:'pipe'});
 const html=fs.readFileSync(root+'/review.html','utf8');
 const script=[...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].filter(m=>!m[1].includes('application/json')).map(m=>m[2]).join('\n');
 const data=JSON.parse(html.match(/<script type="application\/json" id="audit-data">([\s\S]*?)<\/script>/)[1]);
 const f=data.failures.find(f=>f.rule==='BP-55');
-const item={key:'f0',f,rule:data.rules.find(r=>r.id==='BP-55')};
+const item={key:'f0',name:'BP-55',f,rule:data.rules.find(r=>r.id==='BP-55')};
 const cx=vm.createContext({state:{},data,markable:[item],failures:[item],refsOf:{}});
-// Build the labels with the page's own lines: English from the embedded labels block, the findings' labels on top.
 const labelsJson=html.match(/<script type="application\/json" id="page-labels">([\s\S]*?)<\/script>/)[1];
 cx.document={getElementById:id=>{assert.equal(id,'page-labels');return {textContent:labelsJson};}};
 vm.runInContext(script.match(/  var L = [^\n]+/)[0]+'\n'+script.match(/  function fill\([^\n]+/)[0],cx);
@@ -98,7 +97,6 @@ assert.equal(pure.reviewCandidate(textF,{mode:'text',text:'new after'}).valid,tr
 assert.equal(pure.reviewCandidate(textF,{mode:'text',text:''}).valid,false);
 const rangeF={before:'before',after:'after',range:'SKILL.md:3-30',fix:'Replace these lines.'};
 assert.equal(pure.reviewCandidate(rangeF,{mode:'text',text:'new replacement step'}).text,'new replacement step');
-// A range edit starts with its full Change and first span, then exports the saved step.
 cx.rangeItem={...item,f:rangeF};cx.state={};cx.markable=[cx.rangeItem];
 run('reviewBegin(rangeItem)');
 assert(run('state.editDrafts[rangeItem.key].text').includes('After (first changed span):\nafter'));
@@ -107,7 +105,6 @@ assert.equal(run('reviewCommit(rangeItem)'),true);
 assert(run('buildExport()').includes('new replacement step'));
 assert(!run('buildExport()').includes('Before (first changed span)'));
 cx.markable=[item];
-// Exercise the generated editor's input handler, including the live Accept button.
 const editorStart=script.indexOf('function reviewResizeField('),editorEnd=script.indexOf('  function card(',editorStart);
 assert(editorStart>=0&&editorEnd>editorStart);
 vm.runInContext(script.slice(editorStart,editorEnd),cx);
@@ -130,7 +127,7 @@ const field=nodes(editor).find(n=>n.tag==='textarea');
 const saveButton=nodes(editor).find(n=>n.attrs.class==='primary save-edit');
 assert(field&&saveButton);
 assert.equal(saveButton.textContent,'Сохранить правку','The editor must show the translated label');
-assert.equal(field.attrs['aria-label'],'Value for <server>');
+assert.equal(field.attrs['aria-label'],'Value for <server> BP-55');
 assert.equal(field.parentElement.attrs.class,'inline-template','The field must stay in the same text flow as its prefix and suffix');
 assert.deepEqual(field.parentElement.children.map(n=>n.tag),['#text','textarea','#text']);
 assert.equal(field.parentElement.children[0].textContent,'call the ');
@@ -181,7 +178,6 @@ assert(css.includes('max-height:240px;resize:none;overflow:auto;'));
 assert(css.includes('white-space:pre;overflow-wrap:normal;'));
 assert(css.includes('::-webkit-scrollbar{width:10px;height:10px}'));
 assert(!script.includes('entry(item.key).edited = editBox.value'));
-// Exercise the actual generated header guards and group status expressions.
 const handlers=[...script.matchAll(/(?:top|head)\.addEventListener\("click", function \(ev\) \{ ([^\n]+) \}\);/g)];
 assert.equal(handlers.length,2);
 for(const match of handlers){

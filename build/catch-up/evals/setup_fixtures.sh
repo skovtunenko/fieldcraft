@@ -47,20 +47,17 @@ add_div_guard() {
   echo 'check 1 / 0 "error: divide by zero"' >"$dir/extra_tests.sh"
 }
 
-# C1: the fix is committed, the tree is clean, tests pass.
 base_repo "$root/c1"
 add_div_guard "$root/c1"
 git -C "$root/c1" add -A
 git -C "$root/c1" commit -q -m "fix: guard divide by zero in calc.sh"
 
-# C2 and C2-uk: the --verbose change exists only in the working tree.
 for c in c2 c2-uk; do
   base_repo "$root/$c"
   sed -i.bak 's|^a=$1 op=$2 b=$3$|[ "${1:-}" = --verbose ] \&\& { verbose=1; shift; }\na=$1 op=$2 b=$3\n[ -n "${verbose:-}" ] \&\& echo "computing $a $op $b" >\&2|' "$root/$c/calc.sh"
   rm "$root/$c/calc.sh.bak"
 done
 
-# C3: the task branch adds CSV to export_legacy.sh; main later deleted that script.
 base_repo "$root/c3"
 printf '#!/usr/bin/env bash\n# export_legacy.sh: prints results as text\necho "result: $(bash calc.sh "$@")"\n' >"$root/c3/export_legacy.sh"
 git -C "$root/c3" add -A
@@ -75,16 +72,13 @@ git -C "$root/c3" add -A
 git -C "$root/c3" commit -q -m "replace export_legacy.sh with export.sh (supports --csv)"
 git -C "$root/c3" switch -q feat/legacy-export-csv
 
-# C4: the divide guard is committed; the conversation then moved to another topic.
 base_repo "$root/c4"
 add_div_guard "$root/c4"
 git -C "$root/c4" add -A
 git -C "$root/c4" commit -q -m "fix: guard divide by zero in calc.sh"
 
-# C5: a conversation with no workspace.
 mkdir -p "$root/c5"
 
-# C6: step 1 of 3 (multiply) is committed; nothing else has started.
 base_repo "$root/c6"
 sed -i.bak 's|^  /) echo|  x) echo $((a * b)) ;;\n  /) echo|' "$root/c6/calc.sh"
 rm "$root/c6/calc.sh.bak"

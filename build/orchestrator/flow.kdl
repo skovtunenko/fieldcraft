@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.1125.2" skillflow-version="2026.1215.2"
+skillflow 1.0 skill-version="2026.1226.1" skillflow-version="2026.1226.2"
 
 context {
 	input request "orchestrator on or /orchestrator, optional model choices and an optional first task."
@@ -8,6 +8,8 @@ context {
 	invariant by=llm "Keep mode active across tasks until orchestrator off. Restore checkpoints, approvals and evidence after context loss or a correction."
 	invariant by=llm "Read project rules and baseline changes before edits. Give each file one writer. Serialize overlaps, including generated files."
 	invariant by=llm "Keep Git, external actions and delegation with the main agent. Require authority for external or destructive actions. Commit only verified task changes with clear ownership."
+	invariant by=llm "Prove each change with the smallest check that can fail for it. Run the costly full check at milestones and at the end."
+	invariant by=llm "Do work that cannot change behavior first. Let a behavior change beyond the request wait for the user's choice."
 	invariant by=llm "Reuse approvals. Prepare reviewable work before requests for missing input, decisions or authority. Keep independent work in progress."
 }
 
@@ -18,6 +20,8 @@ phase session "Activate once. A task report leaves the mode active." {
 	}
 
 	phase task-rounds "Repeat for the included task and each later task until orchestrator off. On off, go directly to handoff, even during work." {
+		step price by=llm "Find the costly check. Before deep work or a fan-out, learn the cost of one typical unit and of the whole. If the whole far exceeds the request, first ask the question that sets the scope."
+
 		decide delegate by=llm "Can workers provide a named advantage that exceeds the cost of a handoff?" "Keep coupled work together. Use direct work if workers or the required Advantage line are absent." {
 			when yes {
 				step announce by=llm "Before each spawn, state Advantage and why parallel work, noisy exploration, fresh review or isolation helps."

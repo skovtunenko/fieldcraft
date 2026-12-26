@@ -1,0 +1,37 @@
+# managed-by: tool-sandbox
+# <name>: <one-line purpose>. Built locally, never pushed. See README.md.
+#
+# Every input is pinned: the base and the mise image by digest, apt packages by
+# version, mise tools through mise.lock. README.md "Bump pins" holds the
+# commands that read current values.
+FROM debian:trixie-slim@sha256:<base-digest>
+
+# --- apt: only what mise cannot provide (reason per package in README.md) ---
+# Read the versions the mirror carries now with:
+#   docker run --rm debian:trixie-slim@sha256:<base-digest> \
+#     sh -c 'apt-get update -qq && apt-cache policy <pkg> ...'
+# Keep ca-certificates whenever the mise block below exists: mise downloads
+# over HTTPS at build time. Keep it too when the tool makes TLS calls
+# at run time. Otherwise drop it.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates=<version> \
+      <pkg>=<version> \
+ && rm -rf /var/lib/apt/lists/*
+
+# --- mise: every package it provides for linux-x64 and linux-arm64 ---
+# Delete this block, mise.toml and mise.lock when the tool has no mise packages.
+COPY --from=ghcr.io/jdx/mise:<mise-version>@sha256:<mise-digest> /usr/local/bin/mise /usr/local/bin/mise
+ENV MISE_DATA_DIR=/opt/mise MISE_CACHE_DIR=/tmp/mise-cache
+WORKDIR /opt/mise/project
+COPY mise.toml mise.lock ./
+# mise is a build-time installer only: each exposed command is linked onto PATH
+# so run time never starts mise.
+RUN mise trust \
+ && mise install --locked \
+ && for cmd in <cmd> ...; do ln -s "$(mise which "$cmd")" "/usr/local/bin/$cmd"; done \
+ && rm -rf /tmp/mise-cache
+
+WORKDIR /
+# The shim passes the command name; Docker resolves it on the image's PATH.
+ENTRYPOINT []

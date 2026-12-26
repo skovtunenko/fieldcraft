@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.1215.1" skillflow-version="2026.1215.4"
+skillflow 1.0 skill-version="2026.1225.2" skillflow-version="2026.1215.4"
 
 context {
 	input task "The current conversation, a supplied task or another conversation."
@@ -38,8 +38,8 @@ phase proposals "Test every lens independently. Several can apply to the same ta
 
 	decide matches by=llm "Does the evidence trigger any lens?" {
 		when yes {
-			step rank by=llm "Rank up to three candidates by value for effort. Use the user's language and English lens tags. Give the evidence, larger outcome, first step and effort. Explain departures from prior decisions."
-			step adapt by=llm "For finished work, target the next run. Name the skill change that would make the best proposal standard, if applicable. Give a ready prompt only for a separate session."
+			step rank by=llm "Rank up to three candidates by ambition, the boldest first. Use the user's language and English lens tags. Give the evidence, larger outcome, first step and effort. Explain departures from prior decisions."
+			step adapt by=llm "For finished work, target the next run. Name the skill change that would make the first proposal standard, if applicable. Give a ready prompt only for a separate session."
 		}
 
 		when no {

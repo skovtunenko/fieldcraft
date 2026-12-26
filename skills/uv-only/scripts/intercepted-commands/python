@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Changed from mitsuhiko/agent-stuff, Apache-2.0: see CREDITS.md of the uv-only skill.
 
 set -uo pipefail
 

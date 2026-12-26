@@ -2,7 +2,7 @@ import {esc, rewrite} from "../exhibits.mjs";
 
 export default (skill) => {
   // the list of forms comes from the skill, so the count cannot go stale
-  const forms = skill.excerpt("SKILL.md", "Named forms:", "range, and empty closer.").text
+  const forms = skill.excerpt("SKILL.md", "Named forms:", "").text.trim()
     .replace(/\s+/g, " ").replace(/^Named forms: /, "").replace(/\.$/, "").split(", ").map((form) => form.replace(/^and /, ""));
   const chips = forms.map((form) => `<span class="form${form === "setup-reversal" ? " hit" : ""}">${esc(form)}</span>`).join("");
   return {

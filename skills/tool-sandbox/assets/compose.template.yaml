@@ -1,0 +1,30 @@
+# managed-by: tool-sandbox
+# Disposable environment of <project>. Start, use, delete: sandbox/README.md.
+name: sandbox-<project>
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: sandbox/Dockerfile
+    init: true
+    working_dir: /work
+    volumes:
+      - ..:/work
+      - .:/work/sandbox:ro
+      # One named volume per dependency directory inside the project tree:
+      # - <deps>:/work/<deps-dir>
+    security_opt: ["no-new-privileges:true"]
+    # Network: open is the default and needs no line. Delete the two other
+    # choices, or keep exactly one of them in place of open.
+    # ports: ["127.0.0.1:<port>:<port>"]    # open with a port
+    # network_mode: none                    # none
+    # networks: [internal]                  # internal; on every service
+    command: ["sleep", "infinity"]
+
+# volumes:
+#   <deps>:
+
+# networks:        # only for the internal choice
+#   internal:
+#     internal: true

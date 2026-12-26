@@ -35,7 +35,7 @@ HEADINGS = SKILL / "scripts" / "headings.py"
 CATALOGUE = SKILL / "references" / "best-practices-rules.md"
 OS_CATALOGUE = SKILL / "references" / "other-official-sources.md"
 ARTICLE = "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices"
-CHECKLIST_ROWS = {44, 45, 46, 47}  # article-headings rows that map checklist items, not Section citations
+CHECKLIST_ITEM_ROWS = {44, 45, 46, 47}
 HOSTS = {"all", "Claude Code", "API", "claude.ai", "plugins"}
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -57,9 +57,8 @@ EXPECTED = {
         "OS-06": "n/a", "OS-08": "n/a", "OS-11": "fail",
     },
 }
-BROKEN_LINK = "See [the form rules](form-rules.md) for field limits.\n"  # OS-11 target, line 123 of basics.md
+BROKEN_LINK = "See [the form rules](form-rules.md) for field limits.\n"
 FOLDER = {"compliant": "filling-pdf-forms", "violating": "violating"}
-# Findings that must point at a specific file (and line, when given).
 EXPECTED_FINDINGS = {
     "violating": [
         ("BP-21", "references/doc2.md", None),
@@ -120,12 +119,11 @@ def skill(tmp: Path, label: str, text: str) -> dict:
     return json.loads(result.stdout)["rules"]
 
 
-def check_os_catalogue() -> set[str]:
-    """Structure of the OS catalogue; returns its mechanical rule IDs."""
+def check_os_catalogue_structure() -> set[str]:
     text = OS_CATALOGUE.read_text(encoding="utf-8")
     ids = re.findall(r"^### (OS-\d\d)\b", text, re.MULTILINE)
     check(ids == [f"OS-{n:02d}" for n in range(1, len(ids) + 1)], f"OS IDs are contiguous OS-01..OS-{len(ids):02d}")
-    check(12 <= len(ids) <= 18, f"OS catalogue holds 12 to 18 rules (got {len(ids)})")
+    check(12 <= len(ids) <= 19, f"OS catalogue holds 12 to 19 rules (got {len(ids)})")
     blocks = re.split(r"^### ", text, flags=re.MULTILINE)[1:len(ids) + 1]
     meta = [re.search(r"^Type: (mechanical|judgment) · Level: (must|should|consider) · Applies to: .+ · Hosts: (.+)$", b, re.MULTILINE)
             for b in blocks]
@@ -174,7 +172,7 @@ def main() -> int:
     missing = [(rid, h.strip()) for rid, sec, _ in cited for h in sec.split(";") if rid not in column.get(h.strip(), set())]
     check(not missing, f"article-headings Rules column covers every rule's Section field (missing: {missing})")
     sections = {rid: {h.strip() for h in sec.split(";")} for rid, sec, _ in cited}
-    drift = [(h, rid) for n, h, _, c in rows if int(n) not in CHECKLIST_ROWS for rid in expand(c) if h not in sections.get(rid, set())]
+    drift = [(h, rid) for n, h, _, c in rows if int(n) not in CHECKLIST_ITEM_ROWS for rid in expand(c) if h not in sections.get(rid, set())]
     check(not drift, f"article-headings rows outside the checklist list only rules that cite them (drift: {drift})")
     wrong = [rid for rid, sec, src in cited
              if src != "; ".join(f"<{ARTICLE}#{anchor.get(h.strip(), '?')}>" for h in sec.split(";"))]
@@ -183,7 +181,7 @@ def main() -> int:
           "rules under \"Solve, don't defer\" link #solve-dont-punt, the page's real id")
     check(next(s for r, s, _ in cited if r == "BP-18").startswith("Progressive disclosure patterns"),
           "BP-18 cites its parent section Progressive disclosure patterns")
-    mechanical |= check_os_catalogue()
+    mechanical |= check_os_catalogue_structure()
 
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)
@@ -210,10 +208,10 @@ def main() -> int:
         check(r["BP-05"]["status"] == "pass", "BP-05: a YAML inline comment after a quoted name is ignored")
         r = skill(tmp, "comparison", "---\nname: pdf-tools\ndescription: Checks that x <= 5 and y >= 3.\n---\n")
         check(r["BP-10"]["status"] == "pass", "BP-10: <= and >= are not tags")
-        block = "\n".join("  " + "a" * 99 for _ in range(10)) + "\n  " + "a" * 14  # 10 x 99 + 10 breaks + 14 = 1014
-        r = skill(tmp, "literal-clip", f"---\nname: pdf-tools\ndescription: |\n{block}{'a' * 10}\n---\n")
+        block_of_1014_chars = "\n".join("  " + "a" * 99 for _ in range(10)) + "\n  " + "a" * 14
+        r = skill(tmp, "literal-clip", f"---\nname: pdf-tools\ndescription: |\n{block_of_1014_chars}{'a' * 10}\n---\n")
         check(r["BP-09"]["status"] == "fail", "BP-09: literal block of 1024 chars plus YAML's kept newline is 1025")
-        r = skill(tmp, "literal-strip", f"---\nname: pdf-tools\ndescription: |-\n{block}{'a' * 10}\n---\n")
+        r = skill(tmp, "literal-strip", f"---\nname: pdf-tools\ndescription: |-\n{block_of_1014_chars}{'a' * 10}\n---\n")
         check(r["BP-09"]["status"] == "pass", "BP-09: |- strips the final newline, 1024 passes")
         line = "  " + "b" * 1023
         r = skill(tmp, "folded-clip", f"---\nname: pdf-tools\ndescription: >\n{line}\n---\n")
@@ -229,8 +227,8 @@ def main() -> int:
               "missing description: BP-08 fail, BP-09 and BP-10 n/a")
         r = skill(tmp, "no-frontmatter", "# Title\n\nBody.\n")
         check(r["BP-04"]["status"] == "fail" and r["BP-05"]["status"] == "n/a", "no frontmatter: BP-04 fail, BP-05 n/a")
-        folded = "\n".join("  " + "word " * 20 for _ in range(12))  # 12 lines x 99 chars + 11 spaces = 1199
-        r = skill(tmp, "folded-long", f"---\nname: pdf-tools\ndescription: >-\n{folded}\n---\n")
+        folded_1199_chars = "\n".join("  " + "word " * 20 for _ in range(12))
+        r = skill(tmp, "folded-long", f"---\nname: pdf-tools\ndescription: >-\n{folded_1199_chars}\n---\n")
         check(r["BP-09"]["status"] == "fail", "folded description over 1024 fails BP-09")
         folded = "\n".join("  " + "word " * 20 for _ in range(5))
         r = skill(tmp, "folded-short", f"---\nname: pdf-tools\ndescription: >-\n{folded}\nmetadata:\n  version: \"1\"\n---\n")
@@ -427,7 +425,7 @@ def main() -> int:
         (target / "shared").mkdir(parents=True)
         (tmp / "outside").mkdir()
         (tmp / "outside" / "guide.md").write_text("# Guide\n", encoding="utf-8")
-        (target / "shared" / "loop").symlink_to(target, target_is_directory=True)  # cycle back to the root
+        (target / "shared" / "loop").symlink_to(target, target_is_directory=True)
         (target / "references").symlink_to(tmp / "outside", target_is_directory=True)
         (target / "SKILL.md").write_text("---\nname: pdf-tools\ndescription: Does a thing.\n---\n\nNo links.\n", encoding="utf-8")
         result = run(target)
@@ -444,7 +442,6 @@ def main() -> int:
         result = subprocess.run(["uv", "run", "--quiet", "--script", str(SCRIPT)], capture_output=True, text=True, check=False)
         check(result.returncode == 2 and "expected exactly one argument" in result.stderr, "no argument: exit 2")
 
-    # not_applicable: judgment rules the skill's composition alone decides as n/a.
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)
         bare = tmp / "bare"
@@ -455,22 +452,28 @@ def main() -> int:
                                     catalogue, re.MULTILINE)) - {"BP-32"}
         check({k for k, v in skipped.items() if "evaluation" in v} == evaluation - {"BP-54"} and len(evaluation) == 8,
               f"a skill with no evaluation folder: every evaluation judgment rule but BP-32 is n/a (got {sorted(skipped)})")
-        check(skipped.get("BP-52") == skipped.get("BP-54") == "no bundled files" and {"OS-10", "OS-17"} <= set(skipped),
-              "a bare skill: BP-52, BP-54, OS-10, OS-17 are n/a with their reasons")
+        check(skipped.get("BP-52") == skipped.get("BP-54") == "no bundled files" and {"OS-10", "OS-17", "OS-19"} <= set(skipped),
+              "a bare skill: BP-52, BP-54, OS-10, OS-17, OS-19 are n/a with their reasons")
         check(not set(skipped) & mechanical, "not_applicable never names a mechanical rule")
         full = tmp / "full"
         (full / "tools" / "evals").mkdir(parents=True)
         (full / "references").mkdir()
         (full / "references" / "guide.md").write_text("# Guide\n", encoding="utf-8")
         (full / "SKILL.md").write_text("---\nname: full\ndescription: Does a thing.\nallowed-tools: Bash(git status *)\n---\n\n"
-                                       "Branch: !`git status`\n\nSee [guide](references/guide.md).\n", encoding="utf-8")
+                                       "Branch: !`git status` $ARGUMENTS\n\nSee [guide](references/guide.md).\n", encoding="utf-8")
         check(json.loads(run(full).stdout)["not_applicable"] == {},
-              "nested evaluation folder, bundled file, injected command, allowed-tools: nothing is pre-decided")
+              "nested evaluation folder, bundled file, injected command, allowed-tools, argument token: nothing is pre-decided")
+        for body, judged in (("Costs $5,000.", True), (r"Costs \$5,000.", False), (r"Costs \\$5,000.", True),
+                             ("Run ${CLAUDE_SKILL_DIR}/scripts/a.py with $HOME.", False)):
+            (bare / "SKILL.md").write_text(f"---\nname: bare\ndescription: Does a thing.\n---\n\n{body}\n", encoding="utf-8")
+            check(("OS-19" not in json.loads(run(bare).stdout)["not_applicable"]) == judged, f"OS-19 judged is {judged}: {body}")
+        (bare / "SKILL.md").write_text("---\nname: bare\ndescription: Does a thing.\n---\n\nBody.\n", encoding="utf-8")
         result = subprocess.run(["uv", "run", "--quiet", "--script", str(SCRIPT.with_name("judgment_rules.py")), str(bare)],
                                 capture_output=True, text=True, check=False)
         printed = set(re.findall(r"^### ((?:BP|OS)-\d\d) ", result.stdout, re.MULTILINE))
         judgment = set(re.findall(r"^### ((?:BP|OS)-\d\d)\b.*\n\nType: judgment", catalogue + OS_CATALOGUE.read_text(encoding="utf-8"),
                                   re.MULTILINE))
+        check(set(skipped) <= judgment, "every pre-decided n/a rule is still in a catalogue (a refresh cannot drop one silently)")
         check(result.returncode == 0 and printed == judgment - set(skipped) and "Type: mechanical" not in result.stdout,
               "judgment_rules.py prints exactly the judgment rules left to the model")
         check(result.stdout.count("## Terms") == 2 and "## Retired rules" not in result.stdout and "Left out" in result.stdout,

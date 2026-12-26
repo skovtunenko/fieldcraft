@@ -1,18 +1,19 @@
-skillflow 1.0 skill-version="2026.1125.1" skillflow-version="2026.1215.2"
+skillflow 1.0 skill-version="2026.1225.2" skillflow-version="2026.1215.2"
 
 context {
 	input source "A design document, RFC, ADR or specification to write or edit."
 
 	output "Document text in STE style."
 
-	invariant by=llm "Preserve all source facts, numbers and decisions. Keep code, identifiers and required template keywords unchanged. Leave chat style unchanged."
+	invariant by=llm "Set the language, not the content. When the user gives the facts, keep every fact and add none. When the user leaves the content to the agent, work it out as without this skill. Write in the language of the document: Russian by Simplified Technical Russian, another language by its own controlled language if its text is available, otherwise by the same principles. Keep code, identifiers and template keywords unchanged. Leave chat style unchanged. In an edit, change only the requested part."
 }
 
 phase documents "Apply the rule whenever a document in scope is written or edited." {
 	phase passage-rounds "Repeat for each passage in the document." {
-		step write by=llm "Start with the topic. Define terms by first use. Put known information before new information. Name logical links. Record missing decisions as open questions."
-		step check by=llm "Use active voice and simple tenses. Limit procedures to 20 words per sentence and descriptions to 25. Keep one topic and at most six sentences per paragraph."
+		step write by=llm "Start with the topic. Define terms by first use. Write each logical link as a word."
+		step check by=llm "Use active voice and simple tenses. Limit procedures to 20 words per sentence and descriptions to 25, or to 20 in Russian. Keep one topic and at most six sentences per paragraph."
 	}
 
-	step describe by=llm "If you describe the result, call it STE style. The dictionary is unavailable."
+	step compare by=llm "Read the text next to the source and correct it: each given fact is there, nothing is added to them, and each reason, contrast and condition has its link word."
+	step report by=llm "Name the path in one line. Call the style STE style, and claim compliance with no standard."
 }

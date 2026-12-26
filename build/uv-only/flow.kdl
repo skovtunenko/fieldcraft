@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.1215.1" skillflow-version="2026.1215.2"
+skillflow 1.0 skill-version="2026.1226.3" skillflow-version="2026.1225.6"
 
 context {
 	input task "the Python task"
@@ -6,18 +6,24 @@ context {
 	output result "the task done with every Python command routed through uv or uvx"
 
 	invariant ref="Contract" "uv resolves every interpreter, tool, and package; an interpreter that the host or OS mandates is a named scope exception."
+	invariant ref="Files for others" "Only a file that people outside the project run, and who may not have uv, names `python3`, as the fallback after uv."
 	invariant "The skill changes PATH only on the user's request, and it calls the interceptors active only after a check passes."
 }
 
-// ? A request to activate or verify the interceptors without `initialize uv-only` has no fixed path (SKILL.md:9, SKILL.md:127, interceptors.md:19)
-decide mode "Did the user say `initialize uv-only`?" by=llm {
+decide mode "Did the user say `initialize uv-only`, or ask to activate or verify the interceptors?" by=llm "A request to verify ends after the check. A request to activate runs the same steps." {
 	when yes ref="Initialize" {
 		step check by=code file="scripts/initialize-interceptors.sh" "Run `check`; on a cache write error, run it again with a workspace cache." {
 			output check-result "pass, or the reason why the interceptors are not active"
-			catch "The check fails: the interceptors are not active, then continue."
+
+			catch "The check fails for another reason: the interceptors are not active, then continue." {
+				decide uv-missing "Is uv missing?" by=llm {
+					when yes {
+						end "ask the user to install uv"
+					}
+				}
+			}
 		}
 
-		// ? When `check` fails because uv is missing, an install cannot help; the skill gives no exit (initialize-interceptors.sh:43, SKILL.md:29)
 		decide initialized "Did the check pass?" by=llm {
 			when yes {
 				end "report already initialized"
@@ -31,21 +37,18 @@ decide mode "Did the user say `initialize uv-only`?" by=llm {
 		step install by=code file="scripts/initialize-interceptors.sh" "Run `install <absolute-target>`. It copies only missing files." {
 			output interceptors "the five command files in the target folder"
 
-			// ? The skill does not say what follows a refusal (interceptors.md:51)
 			catch "The target is not absolute, is too broad, or holds a conflicting file." {
-				end "report the refusal"
+				end "report the refusal and its reason; no file is overwritten"
 			}
 		}
 
-		gate path-change "Does the user permit the PATH change?" "The skill shows how it puts the target first in PATH in the native configuration."
+		gate path-change "Does the user permit the PATH change?" "The skill shows how it puts the target first in PATH in the native configuration. After a no, it changes no configuration and reports that the interceptors are not active."
 
-		// ? The skill gives no exit when the user refuses the PATH change (interceptors.md:56)
 		step activate by=llm "Put the target first in PATH, and keep the existing configuration." {
 			output path-config "the PATH entry in the shell or harness configuration"
 		}
 
-		// ? The skill does not say who reloads the shell or harness, or what follows a failed second check (interceptors.md:58)
-		step recheck by=code file="scripts/initialize-interceptors.sh" "After a reload of the shell or harness, run `check` again." {
+		step recheck by=code file="scripts/initialize-interceptors.sh" "Run `check` again in a new shell, or after the user restarts a harness that the agent cannot restart." {
 			catch "The check fails." {
 				end "report no success"
 			}
@@ -57,10 +60,9 @@ decide mode "Did the user say `initialize uv-only`?" by=llm {
 
 phase python-work "Apply whenever a task touches Python. Initialization is a separate request." {
 	phase command-rounds "Repeat for each Python operation. Check uv resolution before execution or delivery. Keep a cache override local to this run." {
-		// ? The skill says to report a missing uv or uvx, but not whether the flow stops (SKILL.md:28)
-		step prepare by=llm ref="Sandbox cache" "In a sandbox, inspect the uv cache, configuration, and writable roots. When the cache is not writable, set `UV_CACHE_DIR` for this run." {
+		step prepare by=llm ref="Sandbox cache" "In a sandbox, inspect the uv cache, configuration, and writable roots. When the cache is not writable, set `UV_CACHE_DIR` for this run and name the permanent setting in the reply." {
 			catch "uv or uvx is absent." {
-				end "report the blocker"
+				end "report the blocker and ask the user to install uv; run nothing through python3"
 			}
 		}
 
@@ -68,8 +70,9 @@ phase python-work "Apply whenever a task touches Python. Initialization is a sep
 			output result
 
 			catch """
-				- A cache permission error: use the workspace cache, then continue.
+				- A cache permission error: use the workspace cache, name the permanent setting in the reply, then continue.
 				- `Failed to fetch` from PyPI: run again with both hosts allowed, then end the reply with the allowlist note.
+				- `invalid peer certificate` with an `OSStatus` code: set `UV_TLS_CA_STORE=bundled` for this command, and name it in the note.
 				""" {
 				output result
 			}
@@ -84,6 +87,5 @@ phase python-work "Apply whenever a task touches Python. Initialization is a sep
 		}
 	}
 
-	// ? The skill runs this check "before execution or delivery"; the flow puts it before delivery only (SKILL.md:121)
-	step self-check by=llm ref="Self-check" "Verify that uv resolves every command, tool, package, and entrypoint. Report each boundary that uv cannot satisfy."
+	step self-check by=llm ref="Self-check" "Before each run and before delivery, verify that uv resolves every command, tool, package, and entrypoint. Report each boundary that uv cannot satisfy."
 }

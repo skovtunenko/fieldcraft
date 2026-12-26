@@ -29,7 +29,6 @@ def require(condition: bool, message: str) -> None:
 
 
 def sourced_entries(entries: Any) -> bool:
-    """A list of {text, source} entries, each naming the evidence it rests on."""
     return isinstance(entries, list) and all(
         isinstance(x, dict) and set(x) == {"text", "source"}
         and all(isinstance(x[k], str) and x[k].strip() for k in ("text", "source")) for x in entries)
@@ -90,7 +89,6 @@ def _minutes(value: Any) -> Any:
 
 
 def _moved(old: list[str], new: list[str]) -> set[str]:
-    """IDs outside the longest run kept in the old relative order, so one move marks one item."""
     common = [key for key in new if key in old]
     rank = {key: i for i, key in enumerate(key for key in old if key in common)}
     best: list[list[str]] = []
@@ -191,7 +189,6 @@ def apply_feedback(spec: dict[str, Any], feedback: dict[str, Any]) -> tuple[dict
         key = ask["id"]
         require(isinstance(key, str) and bool(key.strip()) and key not in items["question"], "duplicate or invalid added question ID")
         require(isinstance(ask["text"], str), "added question text must be text")
-        # Empty title and ask keep the plan unapprovable until the agent drafts the question from the request text.
         items["question"][key] = {"id": key, "origin": "new", "title": "", "ask": ""}
     require(not asks or feedback.get("layout") is not None, "added questions need a layout that places them")
     require(not asks or not feedback["approved"], "new question requests require another review before approval")
@@ -256,7 +253,6 @@ def apply_feedback(spec: dict[str, Any], feedback: dict[str, Any]) -> tuple[dict
         require(isinstance(kind, str) and kind in items and isinstance(key, str) and key in items[kind], "unknown comment target")
         require(isinstance(comment["text"], str) and bool(comment["text"].strip()), "empty comment")
 
-    # Layout already ran, so a removed section drops only the questions it holds in the requested order.
     updated["sections"] = [s for s in updated["sections"] if s["id"] not in excluded_sections]
     for section in updated["sections"]:
         section["questions"] = [q for q in section["questions"] if q["id"] not in excluded]
@@ -293,8 +289,7 @@ def read_feedback(path: Path) -> Any:
     return _parse(blocks[0], path)
 
 
-# What the person running the review should do next, keyed by the internal check that failed.
-ADVICE = {
+ADVICE_BY_FAILED_CHECK = {
     "feedback belongs to a different draft revision": "This review was made for a different version of the plan. "
         "Open the latest review page, carry your notes over, and copy the review prompt again.",
     "feedback prompt needs exactly one interview_review block": "The pasted text holds no review, or more than one. "
@@ -311,14 +306,13 @@ ADVICE = {
 
 
 def explain(exc: Exception, stage: str) -> str:
-    """Turn a failed check into a sentence that says what happened and what to do."""
     if isinstance(exc, FileNotFoundError):
         return f"File not found: {exc.filename}. Check the path and run the command again."
     if isinstance(exc, OSError):
         return f"Cannot use {exc.filename or 'a file'}: {exc.strerror or exc}. Check the path and its permissions."
     message = str(exc)
-    if message in ADVICE:
-        return ADVICE[message]
+    if message in ADVICE_BY_FAILED_CHECK:
+        return ADVICE_BY_FAILED_CHECK[message]
     if "is not valid JSON" in message:
         return f"{message}. Fix the file or create it again."
     if stage == "temporary":
@@ -330,7 +324,6 @@ def explain(exc: Exception, stage: str) -> str:
 
 
 def previous_changes(path: Path, spec: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
-    """Change marks against the previous draft, or a warning; a bad previous draft never blocks the review."""
     skip = "The review page is built without change marks."
     try:
         text = path.read_text(encoding="utf-8")
@@ -356,7 +349,6 @@ def write_json(path: Path, value: Any) -> None:
 
 
 def ignore_temporary(output_dir: Path, paths: list[Path]) -> None:
-    """Register exact temporary paths before any caller writes them."""
     root = output_dir.resolve()
     relative = []
     for path in paths:

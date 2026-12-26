@@ -18,7 +18,6 @@ from generate_interview_helper import career_coverage_status, untranslated_cyril
 
 
 def validate_embedded_spec(text: str) -> list[str]:
-    """Validate data bound to the live renderer, not a candidate name elsewhere in the page."""
     match = re.search(r"\bconst CONFIG\s*=\s*", text)
     if not match:
         return ["embedded interview CONFIG is missing"]

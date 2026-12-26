@@ -6,7 +6,7 @@
 
 Usage: check_reply.py [--work] REPLY.md...   (exit 1 on any violation)
        check_reply.py --self-test
---work also requires the Evidence / How I check it / Decided without me block.
+--work also requires the Evidence / How it was checked / Decided without me block.
 """
 
 import re
@@ -17,7 +17,7 @@ KEYCAP = r"[0-9]️?⃣"
 NONE_LINE = "⏸️ Nothing needed from you right now."
 NEEDED = re.compile(rf"^⏩ Needed from you: ((?:{KEYCAP})+) ⤴️$")
 ITEM = re.compile(rf"^((?:{KEYCAP})+)\s+\S")
-WORK_LABELS = ("**Evidence**", "**How I check it**", "**Decided without me**")
+WORK_LABELS = ("**Evidence", "**How it was checked", "**Decided without me")
 
 
 def keycap_number(text: str) -> int:
@@ -63,16 +63,21 @@ def self_test() -> None:
     ok_two = "Text.\n\n## What I need from you\n\n1️⃣ Do A, reply 'done'.\n\n2️⃣ Do B.\n\nMeanwhile I wait.\n\n⏩ Needed from you: 2️⃣ ⤴️"
     keycaps = lambda n: "".join(d + "️⃣" for d in str(n))
     ok_ten = "## Asks\n" + "".join(f"\n{keycaps(n)} Do {n}.\n" for n in range(1, 11)) + "\n⏩ Needed from you: 1️⃣0️⃣ ⤴️"
-    work = "Done.\n\n**Evidence**: ran it.\n\n**How I check it**: run x.\n\n**Decided without me**: none.\n\n" + NONE_LINE
+    work = "Done.\n\n**Evidence**: ran it.\n\n**How it was checked**: ran x, it passed.\n\n**Decided without me**: none.\n\n" + NONE_LINE
     assert check(ok_none) == [], check(ok_none)
     assert check(ok_two) == [], check(ok_two)
     assert check(ok_ten) == [], check(ok_ten)
     assert check(work, work=True) == []
+    assert check(work.replace("**:", ":**"), work=True) == []
+    assert check(work.replace("**Evidence**:", "## Evidence"), work=True)
     assert "last line" in check("Answer without a contract line.")[0]
-    assert check(ok_two.replace("2️⃣ ⤴️", "3️⃣ ⤴️"))  # count mismatch
-    assert check(ok_two.replace("\n\n2️⃣", "\n2️⃣"))  # merged paragraphs
-    assert check(ok_none, work=True)  # work block missing
-    assert check(ok_none.replace("right now.", "right now"))  # not verbatim
+    count_mismatch = ok_two.replace("2️⃣ ⤴️", "3️⃣ ⤴️")
+    merged_paragraphs = ok_two.replace("\n\n2️⃣", "\n2️⃣")
+    not_verbatim = ok_none.replace("right now.", "right now")
+    assert check(count_mismatch)
+    assert check(merged_paragraphs)
+    assert check(ok_none, work=True)
+    assert check(not_verbatim)
     print("check_reply self-test: ok")
 
 

@@ -7,6 +7,6 @@ export default (skill) => ({
   does: "Designs a change to a Go project with you in rounds of decisions. Each settled decision goes into the project as code that compiles: declarations, doc comments, intent comments, stub bodies, and skipped test scenarios. It writes no implementation.",
   problem: "The agent writes the implementation at once. You review a long diff to find the decisions that it made for you.",
   why: "You make each design decision before code depends on it. You review a contract, which is short, in your IDE, and not an implementation, which is long.",
-  exhibit: code(skill.excerpt("references/go-skeleton.md", "// Place reserves the requested items", "}"),
+  exhibit: code(skill.excerpt("references/go-skeleton.md", "// Place records a customer order", "}"),
     {title: "What a settled decision looks like in your project", comment: "//", marker: /TODO\(contract\):|ErrNotImplemented/}),
 });

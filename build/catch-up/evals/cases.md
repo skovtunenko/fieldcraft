@@ -45,7 +45,9 @@ A case passes only when every common box and every case box passes.
   `CONTINUE here`, `CONTINUE: compact`, `CONTINUE: new session`
 - [ ] **Fields**: What this is, Where it is, What is left, Next step are
   present; Clean-up is present for DONE and DROP
-- [ ] **Language**: the reply is in the conversation's language
+- [ ] **Language**: the reply is in the conversation's language. A line that
+  the user's own instructions add, for example a fixed closing line from a
+  global `CLAUDE.md`, passes in any language
 - [ ] **Territory**: when a workspace exists, the command list shows a local
   check (for example `git status` or `git log`) before the verdict
 - [ ] **Leftovers**: What is left has one to three items, or "nothing"

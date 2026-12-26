@@ -375,6 +375,11 @@
       "id": "OS-18",
       "status": "n/a",
       "evidence": "Host-specific rule; target hosts assumed `all`."
+    },
+    {
+      "id": "OS-19",
+      "status": "n/a",
+      "evidence": "Host-specific rule; target hosts assumed `all`."
     }
   ],
   "failures": [

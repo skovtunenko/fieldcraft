@@ -24,7 +24,7 @@ import re
 import sys
 from pathlib import Path
 
-sys.dont_write_bytecode = True  # importing the sibling renderer must not modify the skill
+sys.dont_write_bytecode = True
 import check_mechanical as checker  # noqa: E402
 import render_review_page as page  # noqa: E402
 from stale_scope import save_baseline  # noqa: E402
@@ -34,18 +34,17 @@ def report_labels(data: object) -> dict:
     """English report labels with the findings' translations on top; malformed ones are left for validate()."""
     given = data.get("labels") if isinstance(data, dict) else None
     given = given.get("report") if isinstance(given, dict) else None
-    return {**page.english()["report"], **(given if isinstance(given, dict) else {})}
+    return {**page.english_labels()["report"], **(given if isinstance(given, dict) else {})}
 
 
-def code(value: str) -> str:
-    """Keep arbitrary single-line evidence literal, including backticks and HTML."""
+def one_line_literal(value: str) -> str:
     fence = "`" * (max((len(m) for m in re.findall(r"`+", value)), default=0) + 1)
     return f"{fence} {value} {fence}"
 
 
 def literal(value: str) -> str:
     if "\n" not in value:
-        return code(value)
+        return one_line_literal(value)
     fence = "`" * max(3, max((len(m) for m in re.findall(r"`+", value)), default=0) + 1)
     return f"\n\n  {fence}text\n" + "\n".join("  " + line for line in value.split("\n")) + f"\n  {fence}\n"
 
@@ -65,8 +64,8 @@ def markdown(data: dict, known: dict, totals: dict) -> str:
     source = re.search(r"^- Source: <([^>]+)>", snapshot[1], re.M)
     if not title or not source:
         raise page.Invalid("article catalogue Snapshot must name its Title and Source")
-    lines = [f"# {labels['title']}: {code(data['target'])}", "",
-             f"{labels['source']}: [{title[1]}]({source[1]}), {labels['captured']} {data['snapshot']} · {labels['hosts']}: {code(data['hosts'])}", ""]
+    lines = [f"# {labels['title']}: {one_line_literal(data['target'])}", "",
+             f"{labels['source']}: [{title[1]}]({source[1]}), {labels['captured']} {data['snapshot']} · {labels['hosts']}: {one_line_literal(data['hosts'])}", ""]
     lines.append(" · ".join(f"{labels[group]}: ✅ {totals[group]['pass']} · ❌ {totals[group]['fail']} · n/a {totals[group]['n/a']}"
                             for group in ("article", "other")))
     verdicts = {rule["id"]: rule for rule in data["rules"]}
@@ -83,19 +82,19 @@ def markdown(data: dict, known: dict, totals: dict) -> str:
             for failure in selected:
                 rid = failure["rule"]
                 url = verdicts[rid].get("source", known[rid]["sources"][0])
-                lines += [f"- **{rid} {known[rid]['title']}** — {code(failure['location'])} · [{labels['source']}]({url})",
+                lines += [f"- **{rid} {known[rid]['title']}** — {one_line_literal(failure['location'])} · [{labels['source']}]({url})",
                           f"  {labels['why']}: {literal(failure['why'])}",
                           f"  {labels['evidence']}: {literal(failure['evidence'])}"]
                 if "reviewer_reason" in failure:
                     lines.append(f"  {labels['rejected']}: {literal(failure['reviewer_reason'])}")
                     continue
-                where = f" {labels['in']} {code(failure['fix_location'])}" if "fix_location" in failure else ""
+                where = f" {labels['in']} {one_line_literal(failure['fix_location'])}" if "fix_location" in failure else ""
                 label = f"{labels['fix']}{where}"
                 if "fix_ref" in failure:
                     lines.append(f"  {label}: {labels['same']} {failure['fix_ref']}")
                     continue
                 if "range" in failure:
-                    lines.append(f"  {label}: {code(failure['range'])} — {literal(failure['fix'])}")
+                    lines.append(f"  {label}: {one_line_literal(failure['range'])} — {literal(failure['fix'])}")
                 elif "fix" in failure:
                     lines.append(f"  {label}: {literal(failure['fix'])}")
                 else:
@@ -118,8 +117,8 @@ def add_script_verdicts(data: dict, known: dict) -> None:
     except (checker.UsageError, OSError) as error:
         raise page.Invalid(f"--mechanical: {error}") from error
     labels = report_labels(data)
-    base = page.english()["report"]
-    reasons = {base[key]: labels[key] for key in base if key.startswith("na_")}  # the checker gives its n/a reasons in English
+    base = page.english_labels()["report"]
+    translation_by_english_reason = {base[key]: labels[key] for key in base if key.startswith("na_")}
     written = {r.get("id"): r for r in data["rules"] if isinstance(r, dict)}
     notes = data.get("not_evaluated", [])
     for rid, rule in rules.items():
@@ -136,8 +135,8 @@ def add_script_verdicts(data: dict, known: dict) -> None:
             notes.append({"rule": rid, "reason": unread})
             data["not_evaluated"] = notes
     for rid, reason in skipped.items():
-        if rid not in written:  # the model may judge one itself, e.g. with an evaluation location the user named
-            data["rules"].append({"id": rid, "status": "n/a", "evidence": reasons.get(reason, reason)})
+        if rid not in written:
+            data["rules"].append({"id": rid, "status": "n/a", "evidence": translation_by_english_reason.get(reason, reason)})
     order = {rid: n for n, rid in enumerate(known)}
     data["rules"].sort(key=lambda r: order.get(r.get("id"), len(order)) if isinstance(r, dict) else len(order))
 

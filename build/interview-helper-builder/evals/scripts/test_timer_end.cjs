@@ -37,7 +37,7 @@ const endAt = value => { node('#timerEndAt').value = value;ctx.setTimerEnd(); };
 
 reset();ctx.startTimer();
 assert.equal(node('#timerStart').disabled, true, 'Start stays active while the timer runs');assert.equal(node('#timerPause').disabled, false);
-{ // the prompt carries only marked evidence and only the task sentences it needs
+{
   const qd = run('CONFIG.sections[0].questions[0]'), [pos, pos2] = qd.positives, [neg, neg2] = qd.negatives;
   run(`setMark(qState(${JSON.stringify(qd.id)}),sigKey('positive',${JSON.stringify(pos)}),'+')`);
   ctx.generatePrompt();const pr = node('#promptOutput').value;
@@ -49,7 +49,7 @@ assert.equal(node('#timerStart').disabled, true, 'Start stays active while the t
   assert.match(pr, / @ \d+:\d\d\n/, 'a mark lost its short elapsed time');
   run('state.questions={}');
 }
-{ // the editable instructions replace the standing task; data notes stay automatic
+{
   const qd = run('CONFIG.sections[0].questions[0]'), [pos] = qd.positives;
   run(`setMark(qState(${JSON.stringify(qd.id)}),sigKey('positive',${JSON.stringify(pos)}),'+')`);
   run(`state.final.instructions='1. Rate the candidate on our L1-L5 ladder.\\n\\n- Answer in Russian <briefly>.'`);
@@ -58,7 +58,7 @@ assert.equal(node('#timerStart').disabled, true, 'Start stays active while the t
   assert.ok(!pr.includes('Respond in English'), 'default instructions leaked past the edit');
   run(`state.final.instructions='   '`);ctx.generatePrompt();pr = node('#promptOutput').value;
   assert.ok(pr.includes('Stay within my marks') && pr.includes('Respond in English'), 'empty instructions did not fall back to the default');
-  // the language line follows the spec language; an unknown tag falls back to English
+  assert.match(pr, /internal note[^\n]*\n\d+\. Write both so that the candidate could read them word for word[^\n]*said or did[^\n]*personality[^\n]*protected traits[^\n]*client names[^\n]*\n\d+\. Respond in English/, 'the default task does not ask for objective feedback that is safe to forward');
   for (const [tag, line] of [['ru', 'Respond in Russian.'], ['uk', 'Respond in Ukrainian.'], ['qqq', 'Respond in English.'], ['not a tag', 'Respond in English.']]) {
     run(`CONFIG.language=${JSON.stringify(tag)}`);ctx.generatePrompt();
     assert.ok(node('#promptOutput').value.includes(line), `language ${tag} did not give "${line}"`);
@@ -66,7 +66,7 @@ assert.equal(node('#timerStart').disabled, true, 'Start stays active while the t
   run('delete CONFIG.language');
   run('delete state.final.instructions;state.questions={}');
 }
-{ // paired cues sit on their follow-up's line, not in the signal blocks
+{
   const qd = run('CONFIG.sections[0].questions[0]'), id = JSON.stringify(qd.id), [pos] = qd.positives, [neg] = qd.negatives, fu = qd.followups[0];
   run(`CONFIG.sections[0].questions[0].probes=[{text:${JSON.stringify(fu)},listenFor:${JSON.stringify(pos)},warnIf:${JSON.stringify(neg)}}]`);
   run(`const q=qState(${id});setMark(q,sigKey('followup',${JSON.stringify(fu)}),'+');setMark(q,sigKey('positive',${JSON.stringify(pos)}),true);setMark(q,sigKey('negative',${JSON.stringify(neg)}),true)`);
@@ -122,7 +122,6 @@ reset();clock(12, 0);run('saveTimer({running:true,elapsed:10*60000,startedAt:Dat
 endAt('2026-11-06T12:30:00');assert.equal(ctx.loadTimer().elapsed, 40 * 60000, 'known legacy running interval lost its prior elapsed prefix');
 const prior = JSON.stringify(ctx.loadTimer());endAt('2026-11-06T11:50:00');assert.equal(JSON.stringify(ctx.loadTimer()), prior);
 
-// Backup fallback uses the corrected frozen timer; an existing LocalStorage timer wins.
 const timerCopy = ctx.timerForBackup();
 storage.clear();run('storageAvailable=false');ctx.backup = timerCopy;run('embeddedTimer=backup');
 assert.equal(ctx.loadTimer().elapsed, 40 * 60000);
@@ -131,7 +130,7 @@ assert.equal(ctx.loadTimer().elapsed, 1000);
 ctx.resetTimer();assert.equal(ctx.loadTimer().elapsed, 0);assert.equal(ctx.loadTimer().endedAt, undefined);
 run('storageAvailable=false;embeddedTimer=null');ctx.startTimer();assert.equal(ctx.loadTimer().running, false);
 assert.equal(ctx.loadTimer().historyFrom, undefined, 'unavailable timer invented a run interval');
-{ // pace rail: timed sections only, labeled; needle tag reads time left, then time over
+{
   const rail = node('#paceRail');run('state.questions={}');
   run('renderPaceRail(0)');
   assert.equal((rail.innerHTML.match(/class="pace-seg/g) || []).length, 2, 'a section without numeric minutes got a segment');
@@ -145,5 +144,14 @@ assert.equal(ctx.loadTimer().historyFrom, undefined, 'unavailable timer invented
   run('renderPaceRail(32.5)');
   assert.ok(rail.innerHTML.includes(' · +3m over"'), 'overrun is not tagged');assert.equal(rail.className, 'pace-rail over');
   assert.match(rail.attributes['aria-label'], /32 of 30 min, \+3m over; by the clock in section 2 of 2, Deep dive/);
+}
+{
+  reset();run('state.flags=[{id:"a",note:"first",at:1},{id:"b",note:"second",at:2}];deleteFlag("a")');
+  assert.equal(run('state.flags.map(f=>f.id).join()'), 'b');
+  assert.match(node('#flagList').innerHTML, /Flag deleted\.[\s\S]*data-flag-undo[\s\S]*data-flag-note="b"/, 'undo is not in the flag\'s place');
+  run('restoreFlag()');
+  assert.equal(run('state.flags.map(f=>f.id+f.note).join()'), 'afirst,bsecond');
+  run('deleteFlag("a");addFlag()');
+  assert.ok(!node('#flagList').innerHTML.includes('data-flag-undo'), 'a new flag kept the old undo');
 }
 console.log('Timer end: late pause, local date/time, pauses, midnight, start edits, repeat edits, resume, legacy limits, post-end marks, prompt, backup, storage priority, reset, and pace rail pass');

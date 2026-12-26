@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Check the frontmatter of each skill"
+#MISE description="Check the frontmatter of each skill and run the self-tests of the eval scripts"
 
 set -euo pipefail
 
@@ -32,5 +32,16 @@ if [ "$count" -eq 0 ]; then
   echo "No skills/*/SKILL.md found" >&2
   exit 1
 fi
-[ "$status" -eq 0 ] && echo "$count skills passed"
-exit "$status"
+[ "$status" -eq 0 ] || exit "$status"
+echo "$count skills passed"
+
+uv run --quiet --script build/reply-contract/evals/check_reply.py --self-test
+uv run --quiet --script build/ste-docs/evals/check_ste.py --self-test
+uv run --quiet --script build/ste-docs/evals/check_cases.py --self-test
+bash build/interview-helper-builder/evals/scripts/test_generator.sh
+audit=build/auditing-skill-best-practices/evals/scripts
+for test in check_mechanical render_review_page render_report stale_scope source_hashes; do
+  uv run --quiet --script "$audit/test_$test.py"
+done
+node "$audit/test_review_page_logic.cjs"
+sh build/tool-sandbox/evals/scripts/test-check.sh

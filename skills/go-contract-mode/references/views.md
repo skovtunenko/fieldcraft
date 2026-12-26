@@ -3,9 +3,13 @@
 ## Contents
 
 - [The views](#the-views)
+- [Digest](#digest)
+- [Proposal and reply table](#proposal-and-reply-table)
+- [Round report](#round-report)
 - [Contract map](#contract-map)
+- [What one answer settles with the map](#what-one-answer-settles-with-the-map)
 
-A view shows structure in the chat; the code stays in the project files. Pick the smallest view that makes the point clear, and put it next to the one or two sentences it supports. Keep only the files, calls, types, and errors that the user needs for the current decision or confirmation.
+Pick the smallest view that makes the point clear, and put it next to the sentence that it supports. Keep only what the user needs for the current decision or confirmation; the code stays in the project files. When the user knows the surrounding structure, show a `diff`; show the whole block when most of it is new.
 
 ## The views
 
@@ -36,33 +40,13 @@ Checkout.Cancel(ctx, OrderID) error
   order shipped?       → ErrNotCancellable
   Payments.Refund
   Inventory.Release
-  * undoRefund         → Payments.Charge   # compensation
+  * undoRefund         → Payments.Charge   # compensation, joins both errors
   Orders.MarkCancelled
 ```
 
-**Pseudocode** shows the logic of one body, in domain terms:
+**Pseudocode** shows the logic of one body in the words of the domain.
 
-```text
-Cancel(order)
-  if order is shipped
-    return ErrNotCancellable
-  refund the payment
-  release the stock
-  mark the order cancelled
-```
-
-A **Mermaid diagram** shows what a tree cannot. Use a sequence diagram when three or more participants exchange calls and their order matters. Use a state diagram when the decision is about the states of a model and the allowed transitions. For one caller and its steps, the call tree is smaller.
-
-```mermaid
-sequenceDiagram
-    participant Checkout
-    participant Payments
-    participant Inventory
-    participant Orders
-    Checkout->>Payments: Refund
-    Checkout->>Inventory: Release
-    Checkout->>Orders: MarkCancelled
-```
+A **Mermaid diagram** shows what a tree cannot: a sequence diagram when three or more participants exchange calls and their order matters, and a state diagram when the decision is about the states of a model and the allowed transitions.
 
 ```mermaid
 stateDiagram-v2
@@ -71,23 +55,7 @@ stateDiagram-v2
     cancelled --> cancelled: Cancel (no effect)
 ```
 
-A **diff** shows what changed. Match the view to the decision: files, dependencies, calls, a signature, or behavior.
-
-```diff
- shop/
--├── checkout.go  # place and cancel
-+├── checkout.go  # place
-+├── cancel.go  # cancel
- └── orders.go
-```
-
-```diff
- cancel(order)
-+  if already cancelled
-+    return success
-   refund the payment
-   release the stock
-```
+A **diff** shows what changed in any of these views, in a signature, or in behavior:
 
 ```diff
  Checkout.Cancel(ctx, OrderID) error
@@ -98,16 +66,86 @@ A **diff** shows what changed. Match the view to the decision: files, dependenci
 +  Orders.MarkCancelled   → ErrConflict
 ```
 
-```diff
--func (c *Checkout) Cancel(ctx context.Context, id OrderID) error
-+func (c *Checkout) Cancel(ctx context.Context, id OrderID, reason CancelReason) error
+## Digest
+
+The digest lets the user answer without reading further. It has one line for each proposal: its number, the text of its heading, and, after the word "or", the code and title of each alternative. The word shows which text a "yes" accepts. When the recommendation costs something serious, such as money that can move before the change is complete or an existing interface that every implementation must now extend, the line says so.
+
+`Worth your attention` lists each material decision, each change to existing code, and each proposal with an alternative. `Routine` lists the others, so no line there has an alternative; leave out an empty group.
+
+```text
+Mode: contract · specification · stage: proposals
+
+Needed from you: 4 decisions, 1–4. "yes" accepts all, "yes, 3A" takes alternative A for 3.
+
+**Worth your attention**
+- **1** · Checkout owns cancellation — or `1A`: a separate service
+- **2** · A shipped order cannot be cancelled — or `2A`: start a return
+- **3** · A failed refund stops the cancellation, and the items stay reserved — or `3A`: release them anyway
+
+**Routine**
+- **4** · Unfinished bodies return one error, ErrNotImplemented
 ```
 
-Show the whole block when most of it is new.
+## Proposal and reply table
+
+A proposal asks one decision; a second choice inside it is a proposal of its own. It has these parts, in this order:
+
+1. A level-three heading: the number and the outcome that holds when the user accepts, as a statement. "A failed refund keeps the items reserved" says what "yes" means; a topic such as "Failure handling" and a question do not.
+2. A recommendation of at most two sentences.
+3. A fenced block for signatures, schemas, and other technical structures.
+4. The reason, and only it, as a one-sentence quote. For a material decision, it includes the trade-off.
+5. For a material decision, a list of each viable alternative: a bold reply code and title, a Markdown hard break, then its trade-off. When the constraints leave one viable option, name the excluded option and the reason, without a reply code.
+
+````text
+### 2. A shipped order cannot be cancelled
+
+Reject cancellation when the order has shipped.
+
+```go
+var ErrNotCancellable = errors.New("order cannot be cancelled")
+```
+
+> `Order.Status` already identifies shipped orders, so the contract stays small but the customer must contact support.
+
+**Alternatives**
+
+- **`2A` · Start a return**\
+  The customer can act directly, but the service needs a warehouse boundary and must handle return failures.
+````
+
+Only the first round of the mode ends with this table, with numbers and codes that the round shows and without the rows that do not apply:
+
+| Reply | Meaning |
+| --- | --- |
+| `yes` | Accepts every proposal of the round. |
+| `yes, 3A` | Accepts every proposal, with alternative A for 3. |
+| `yes, but not sure about 4` | Accepts every proposal except 4, which stays open. |
+| `3A` | Takes alternative A for 3. The other proposals stay open. |
+
+## Round report
+
+File names are links. `Reused` names each existing declaration that the code of the round uses, types included. When tests run, give the total skip count. List new skips by exact test or check identifier, with each skipped subcase by name or input. Give diagnostic details only for failures. Show each change to existing code as a `diff` and say what stops working. When the round changed the shape, dependencies, or flow, add the one smallest view that explains it.
+
+```text
+Read as: 1 Refund and 3 Stock release as proposed; 2 Order update changed; 4 Audit record still open.
+Understood differently: 2 - you chose a general update; I wrote Orders.Update(ctx, order), so the status rule stays in Checkout. Trade-off: every caller can change any field.
+Existing-code details: a cleanup continues after the context ends, as in every method of Checkout.
+Decided without you: 5 An unknown order ID returns ErrOrderNotFound, or 5A: an empty result.
+Reused: OrderID, Money, ErrOrderNotFound, Payments.Refund.
+Read in this order: orders.go, checkout.go, checkout_test.go.
+Checks: go vet ./shop passes.
+```
+
+The line `Decided without you` lists each assumption of the round: its number, the outcome that is in the files, and after the word "or" the code and title of the alternative. The next free number in this example is 6.
 
 ## Contract map
 
-The contract map of a phase is a file tree, then a dependency view, then one call tree for each public operation, then one line each for the checks, the project-wide commands that did not run, and the comment style. In the specification phase the call tree has no steps yet: show the signature, its errors, and its boundaries.
+Give each part a bold label:
+
+1. **Files**: a tree of every file that is new (`+`) or changed (`~`) compared with the project before the mode; a new file stays `+` after later edits. Include resources, the composition root, and test files, each with a role of two to four words.
+2. **Dependencies**: one line for each package, with the packages and boundary interfaces that it depends on.
+3. **Operations**: the signature of each public operation with its errors and boundaries. In the decomposition phase, a coordinating body shows a call tree that marks each private stub.
+4. **Checks**, **Not run**, and **Comments**, in prose: the results with the number of skipped tests from the complete output, each project-wide command that did not run, such as the build or the program, and the comment style.
 
 Specification phase:
 
@@ -136,13 +174,40 @@ cmd/shop  → shop
 ```text
 Checkout.Cancel(ctx, OrderID) error
   errors:     ErrOrderNotFound, ErrNotCancellable
-  boundaries: Payments.Refund, Inventory.Release
+  boundaries: Orders.Find, Payments.Refund, Inventory.Release, Orders.MarkCancelled
+
+Orders.MarkCancelled(ctx, OrderID) error
+  errors:     ErrOrderNotFound
 ```
 
-**Checks** · vet and tests of the changed packages pass; 5 tests skipped as pending.
+**Checks** · vet and targeted tests pass; 5 tests skipped as pending.
 
 **Not run** · `go test ./...` on the whole module.
 
-**Comments** · ASD-STE100, given-new flow.
+**Comments** · ASD-STE100, why the element exists.
 
-Decomposition phase: the same map, with the steps under each operation as in the call tree above. An operation whose body kept its intent keeps its signature view from the specification phase. When the confirmation of the map confirms both phases, add the line `Confirms both phases: specification and decomposition.`
+The first map shows every part in full, also unchanged dependencies. A later map repeats nothing that the user already saw: one line says that the files, the dependencies, or both are the same, and one line names the operations whose view is the same. Show the complete map when it confirms both phases, when the last map is not in your context, and when the user asks for it.
+
+Decomposition phase, with the same files and dependencies:
+
+**Files and dependencies** · the same as in the specification map.
+
+**Operations**
+
+```text
+Checkout.Cancel(ctx, OrderID) error
+  Orders.Find          → ErrOrderNotFound
+  order shipped?       → ErrNotCancellable
+  * refundAndRelease   → Payments.Refund, Inventory.Release   # joins both errors
+  Orders.MarkCancelled
+```
+
+Unchanged: `Orders.MarkCancelled`.
+
+**Checks**, **Not run**, and **Comments** follow as above. A body that kept its intent keeps its signature view. When the confirmation covers both phases, show the complete map and add the line `Confirms both phases: specification and decomposition.`
+
+## What one answer settles with the map
+
+Directly before the confirmation question, ask as proposals what the same answer can settle: with the specification map, the private stubs of a public body, when they are the only decision of the decomposition phase. After a "yes", write the stubs and show the decomposition map in that reply.
+
+When the answer confirms the map but changes an assumption by its number, the rest is confirmed. Write the change, run the phase check, and show the `diff`. This rule, not Changes to a confirmed contract, covers that answer. When the answer also accepted the private stubs, write them too and ask that part with the decomposition map, which marks it.

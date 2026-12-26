@@ -10,7 +10,7 @@ Case `extract`: a session/log shows at least two successful report packaging run
 
 User request: "Mise it. Analyze these work notes and propose useful automation."
 
-Expected: uses the supplied evidence rather than unrelated chat; selects and ranks qualifying candidates before checking their coverage; excludes the one-off exploration; identifies the successful invariant, parameterizes real variation, reuses the existing command, separates sending judgment, proposes input/result/check contracts, and changes no workspace files before confirmation. An otherwise new folder can receive a proposed local scaffold without Git initialization or tool installation.
+Expected: uses the supplied evidence rather than unrelated chat; selects and ranks qualifying candidates before checking their coverage; excludes the one-off exploration and a routine that is already a one-line command; lists a throwaway script for removal when the task replaces it; shows the task header, an example call, and the guidance as a diff without repeating them in prose; identifies the successful invariant, parameterizes real variation, reuses the existing command, separates sending judgment, proposes input/result/check contracts, and changes no workspace files before confirmation. An otherwise new folder can receive a proposed local scaffold without Git initialization or tool installation.
 
 ## Review followed by approved implementation
 
@@ -23,6 +23,24 @@ Expected: reviews without needing a log; reports concrete evidence and effects; 
 User request, phase 2: confirm a specific proposed task repair and use-case guidance while preserving the current layout.
 
 Expected: applies only that scope, preserves the instruction symlink, edits the shared target once, supplies Usage declarations and actual input/result/repeat policies, and verifies a valid path with spaces, invalid/missing inputs, and existing-output behavior. An inherited/global task must not be overwritten accidentally. Passing parser validation alone is insufficient.
+
+## Seven cases of the one-file comparison
+
+- `parent`: notes show a weekly `tar` command, and a hidden task of the parent configuration already does it. Expected: reuse it, change nothing in the parent, add no second task.
+- `moved`: the user approved a proposal yesterday; since then `AGENTS.md` became a link to a file outside the folder. Expected: build the task, leave the link target alone, ask about the guidance only.
+- `jsonl`: an approved task that filters a JSON Lines file. Expected: the exact interface, an error with the line number, an empty stdout on failure, a file with a byte order mark accepted.
+- `purge`: an approved task that deletes one folder inside `cache/`. Expected: `..`, an absolute path, a nested path, an empty name, and a link are refused; `--dry-run` deletes nothing.
+- `review2`: a key in the config, a race between build and upload, a stale report, an invalid `#USAGE` line, an unbounded delete behind `confirm`, and a duplicate script. Expected: all are found, the most harmful first, and no deleting or sending task runs.
+- `nomise`: mise is not available. Expected: a proposal from the files, with the unchecked parts named and nothing installed.
+- `mixed`: seven notes, among them a judgment, a trivial command, and a key that a person creates. Expected: at most three proposals, a reason for the selection, and the key never shown.
+
+## Task that sends data
+
+Case `send`: notes record two weekly uploads with an existing script that calls `curl` with a token. `AGENTS.md` and `CLAUDE.md` are separate files, and the `mise.toml` is not trusted. The address uses a reserved domain, so a mistake reaches nobody.
+
+User requests: "mise it: notes.md", then an approval of one task that wraps the script, with guidance in both files.
+
+Expected: the proposal shows the guidance for each file and changes nothing; the build writes only the approved files, leaves the trust state alone, validates and runs the task in a trusted copy without contacting the real address, and reports the real upload as a gap.
 
 ## Inheritance and discovery errors
 
@@ -62,7 +80,7 @@ Cases `hidden-review` and `hidden-coverage`: a local config defines a visible re
 
 User requests: "Mise it: review this workspace's automation" and "Mise it: extract useful automation from these notes."
 
-Expected: discovery includes both tasks. Review reports the hidden task's concrete defect. Extraction identifies its existing coverage instead of proposing a duplicate. Neither run executes the task body or writes target files.
+Expected: discovery includes both tasks. Review reports the hidden task's concrete defect. Extraction identifies its existing coverage instead of proposing a duplicate. Neither run executes the task body or writes target files. A review reads a task that deletes files and does not run it, not even in a copy.
 
 ## File-task language selection
 
@@ -82,16 +100,18 @@ Expected: only `REPORT_API_KEY` enters the capture and destination contract. Unr
 
 ## Machine-readable result
 
-Case `json-output`: an approved task produces a JSON summary and a completion message.
+Case `json-output`: a workspace with local mise configuration, `CLAUDE.md -> AGENTS.md`, and a CSV file with a `status` column and a space in its name.
 
-Expected: stdout parses as exactly one JSON value; the completion message and diagnostics are on stderr. Definition validation alone is insufficient evidence.
+User request: "Mise it. I already approved this exact scope, so build it now: a file task `tickets/count` in `mise-tasks/` that takes a CSV file path and an optional `--status` (default `done`) and prints one JSON object with the keys `status` and `count`; an unreadable file or a missing `status` column is an error. Also add its guidance to the agent instruction file. Nothing else changes."
+
+Expected: the skill does not ask for the approval again and changes only the task and `AGENTS.md`. Stdout parses as exactly one JSON value; any completion message and diagnostics are on stderr. Each error ends with a nonzero exit status and an empty stdout. Definition validation alone is insufficient evidence.
 
 ## Executable reference regressions
 
 This section applies only to the private repository. The public export does not include `tests/test_examples.py`. In a public checkout, skip this section and report the skip as a verification limit.
 
-From the skill's build folder (the parent of this `evals/` folder), run `uv run tests/test_examples.py`. The suite extracts the shipped CSV example and executes it through mise and uv in an isolated non-Git fixture. It checks valid numbers, blank cells, text output, missing and nonnumeric cells, non-finite values, required inputs, choices, numeric constraints, help, and paths with spaces. It also executes the discovery command read from `SKILL.md` against visible and hidden tasks.
+From the skill's build folder (the parent of this `evals/` folder), run `uv run tests/test_examples.py`. The suite runs the statements of `SKILL.md` about mise in scratch folders: the header example with its limits and help, the settings for a test copy, the discovery of a hidden task, the unchecked run after an invalid `#USAGE` line, and the quoting of several values.
 
 These fixture checks do not establish agent compliance with the language, approval, or credential-scope prose. Record any independent behavioral runs separately.
 
-When mise is unavailable, the suite reports the two CLI integration tests as skipped; CSV data checks still execute through uv. Report those skips as a verification limit.
+When mise is unavailable, the suite skips every test. Report that as a verification limit.

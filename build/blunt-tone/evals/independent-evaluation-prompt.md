@@ -12,8 +12,7 @@ Read completely:
 - `skills/**/blunt-tone/agents/openai.yaml`
 - `build/**/blunt-tone/evals/cases.md`
 
-Do not read earlier blunt-tone run results, git history, the active
-OpenSpec change, or earlier conclusions until grading is complete. Do not edit the
+Do not read earlier blunt-tone run results, git history, or earlier conclusions until grading is complete. Do not edit the
 skill.
 
 Verify I0 mechanically. Run every generation case in `evals/cases.md`. Use isolated
@@ -35,5 +34,5 @@ the results folder that I name, containing:
 
 After the report is written, you may read prior runs only to compare regressions. End
 with one of these verdicts: `release-ready`, `revise`, or `evaluation-inconclusive`,
-followed by the smallest evidence-backed next action. Do not archive the OpenSpec change.
+followed by the smallest evidence-backed next action.
 ```

@@ -29,7 +29,7 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
-FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")  # CommonMark: 4+ spaces of indent make an indented code line, not a fence
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 HEADING = re.compile(r"^ {0,3}(#{2,4})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$")
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
@@ -47,15 +47,15 @@ class HeadingIds(HTMLParser):
 
 def headings(text: str) -> list[str]:
     found: list[str] = []
-    fence = ""  # the open fence's marker, empty outside code
+    open_fence = ""
     for line in text.splitlines():
         match = FENCE.match(line)
-        if fence:
-            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence) and not match.group(2).strip():
-                fence = ""
+        if open_fence:
+            if match and match.group(1)[0] == open_fence[0] and len(match.group(1)) >= len(open_fence) and not match.group(2).strip():
+                open_fence = ""
             continue
         if match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
-            fence = match.group(1)
+            open_fence = match.group(1)
             continue
         heading = HEADING.match(line)
         if heading:

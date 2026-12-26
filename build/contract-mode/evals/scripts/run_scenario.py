@@ -2,6 +2,7 @@
 
 Usage: uv run run_scenario.py SCENARIO --lang en|ru|uk --agent PRESET
        --model NAME --run-dir DIR --max-turns N [--skill-dir DIR] [--fixture NAME]
+       [--snapshots]
 
 The agent and the simulated user are commands from agents.toml. The fixture
 comes from fixtures.toml: the scenario names it, or --fixture overrides it,
@@ -9,6 +10,7 @@ so that a scenario of the go- or python-contract-mode evals runs unchanged.
 --skill-dir picks the skill (default: contract-mode), for a baseline run with
 an older skill. The run folder gets project/, baseline/, skill/, run.json,
 transcript.md, diff.patch, and tools.md when the preset declares `events`.
+--snapshots adds snapshots/: the project after each agent turn and the turns, for make_probe.py.
 """
 
 import argparse
@@ -32,6 +34,7 @@ REPO = next(p for p in EVALS.parents if (p / "skills").is_dir())
 LANGUAGES = {"en": "English", "ru": "Russian", "uk": "Ukrainian"}
 # Caches, environments, and the harness folder of a fixture; fixtures.toml `exclude` adds more.
 IGNORED = ("__pycache__", "*.pyc", ".venv", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".claude")
+STOP_PHRASE = "stop contract mode"
 TURN_TIMEOUT = 1800  # seconds for one agent or user turn
 SETUP_TIMEOUT = 900  # seconds for one fixture setup command
 EVENT_FORMATS = ("claude-stream-json",)  # values of the `events` key of a preset
@@ -189,15 +192,20 @@ def call(template: list[str], values: dict[str, str], prompt: str, cwd: Path, ti
     return done.stdout.strip()
 
 
+def replace_run_dir(text: str, run_dir: Path, replacement: str) -> str:
+    """Replace the path of the run folder, with its final slash."""
+    # The agent can name the run folder with or without the /private prefix of macOS.
+    for prefix in sorted({str(run_dir), str(run_dir).removeprefix("/private")}, key=len, reverse=True):
+        text = text.replace(prefix + "/", replacement)
+    return text
+
+
 def tool_key(tool_input: dict, run_dir: Path) -> str:
     """Return the key input of one tool call on one line, with the run folder left out of paths."""
     key = next((str(tool_input[k]) for k in TOOL_KEYS if k in tool_input), None)
     if key is None:
         key = json.dumps(tool_input, ensure_ascii=False)
-    # The agent can name the run folder with or without the /private prefix of macOS.
-    for prefix in sorted({str(run_dir), str(run_dir).removeprefix("/private")}, key=len, reverse=True):
-        key = key.replace(prefix + "/", "")
-    key = key.replace("\n", "\\n")
+    key = replace_run_dir(key, run_dir, "").replace("\n", "\\n")
     return key if len(key) <= TOOL_LINE_LIMIT else key[: TOOL_LINE_LIMIT - 1] + "…"
 
 
@@ -248,10 +256,21 @@ def user_prompt(scenario: Scenario, lang: str, turns: list[tuple[str, str]]) -> 
     )
 
 
-def write_diff(run_dir: Path, exclude: tuple[str, ...]) -> None:
+def user_message(output: str) -> str:
+    """Drop the working notes that judges/user.md asks for before the line `===`."""
+    return re.split(r"(?m)^===[ \t]*$", output)[-1].strip()
+
+
+def write_turns(path: Path, turns: list[tuple[str, str]], run_dir: Path) -> None:
+    """Write the turns for a probe; {run_dir}/ stands for the run folder, because a probe runs in another folder."""
+    data = [{"role": role, "text": replace_run_dir(text, run_dir, "{run_dir}/")} for role, text in turns]
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def write_diff(run_dir: Path, exclude: tuple[str, ...], before: str = "baseline") -> None:
     excludes = [arg for pattern in exclude for arg in ("-x", pattern)]
     done = subprocess.run(
-        ["diff", "-ruN", *excludes, "baseline", "project"],
+        ["diff", "-ruN", *excludes, before, "project"],
         cwd=run_dir,
         capture_output=True,
         text=True,
@@ -281,16 +300,8 @@ def run_setup(fixture: Fixture, folder: Path) -> None:
             raise SystemExit(f"setup `{command}` in {folder} exited with {done.returncode}:\n{done.stdout}{done.stderr}")
 
 
-def prepare(
-    scenario_path: Path,
-    lang: str,
-    preset_name: str,
-    preset: dict,
-    model: str,
-    run_dir: Path,
-    skill: Path,
-    fixture_name: str | None,
-) -> tuple[Scenario, Fixture, dict[str, str]]:
+def check_inputs(preset_name: str, preset: dict, run_dir: Path, skill: Path) -> tuple[Path, Path]:
+    """Return the resolved run and skill folders; end the program when an input cannot be used."""
     run_dir = run_dir.resolve()
     if run_dir.is_relative_to(REPO.resolve()):
         raise SystemExit(f"run dir {run_dir} is inside the repository; choose a folder outside it")
@@ -303,6 +314,20 @@ def prepare(
     skill = skill.resolve()
     if not (skill / "SKILL.md").is_file():
         raise SystemExit(f"{skill} has no SKILL.md; pass --skill-dir")
+    return run_dir, skill
+
+
+def prepare(
+    scenario_path: Path,
+    lang: str,
+    preset_name: str,
+    preset: dict,
+    model: str,
+    run_dir: Path,
+    skill: Path,
+    fixture_name: str | None,
+) -> tuple[Scenario, Fixture, dict[str, str]]:
+    run_dir, skill = check_inputs(preset_name, preset, run_dir, skill)
     scenario = parse_scenario(scenario_path)
     fixture = load_fixture(fixture_name or scenario.fixture)
     for copy in ("project", "baseline"):
@@ -352,6 +377,7 @@ def run(
     timeout: int,
     skill: Path,
     fixture_name: str | None = None,
+    snapshots: bool = False,
 ) -> int:
     """Play the scenario; max_turns counts agent replies. Return the exit code."""
     scenario, fixture, values = prepare(scenario_path, lang, preset_name, preset, model, run_dir, skill, fixture_name)
@@ -365,9 +391,13 @@ def run(
     tools = run_dir / "tools.md"
     if events:
         tools.write_text(f"# Tool calls: {scenario_path.stem} ({lang})\n", encoding="utf-8")
+    if snapshots:
+        (run_dir / "snapshots").mkdir()
     ended, code = f"stopped at --max-turns {max_turns}", 0
     try:
         for n in range(max_turns):
+            if snapshots:
+                write_turns(run_dir / "snapshots" / "turns.json", turns, run_dir)
             template = preset["agent"] if replay else preset["first" if n == 0 else "next"]
             reply = call(template, values, agent_prompt(turns, replay, run_dir / "skill" / "SKILL.md"), run_dir / "project", timeout)
             if events:
@@ -376,13 +406,20 @@ def run(
                     out.write(f"\n## Turn {len(turns) + 1}: agent\n\n" + ("\n".join(lines) or "No tool call.") + "\n")
             turns.append(("agent", reply))
             transcript.write_text(title + conversation(turns) + "\n", encoding="utf-8")
+            if snapshots:
+                snapshot = run_dir / "snapshots" / f"turn-{len(turns)}"
+                shutil.copytree(run_dir / "project", snapshot, ignore=shutil.ignore_patterns(*fixture.exclude))
             if n == max_turns - 1:
                 break
-            message = call(preset["text"], values, user_prompt(scenario, lang, turns), run_dir / "user", timeout)
+            message = user_message(call(preset["text"], values, user_prompt(scenario, lang, turns), run_dir / "user", timeout))
             if not message:
                 raise CommandError("the user command printed nothing")
             if message.splitlines()[0].strip() == "STOP":
                 ended = "the user printed STOP"
+                break
+            if STOP_PHRASE in message.lower() and STOP_PHRASE not in scenario.user_script.lower():
+                # The simulated user copied the phrase from the agent: the script is over.
+                ended = "the user sent a stop phrase that the script does not hold"
                 break
             turns.append(("user", message))
             transcript.write_text(title + conversation(turns) + "\n", encoding="utf-8")
@@ -405,13 +442,14 @@ def main() -> int:
     parser.add_argument("--max-turns", required=True, type=int, help="maximum number of agent replies")
     parser.add_argument("--skill-dir", type=Path, default=default_skill(), help="skill folder (default: contract-mode)")
     parser.add_argument("--fixture", help="fixtures.toml entry; overrides the fixture that the scenario names")
+    parser.add_argument("--snapshots", action="store_true", help="keep the project after each agent turn, for make_probe.py")
     args = parser.parse_args()
     if args.skill_dir is None:
         parser.error("no contract-mode skill found under skills/; pass --skill-dir")
     preset = load_preset(args.agent)
     code = run(
         args.scenario, args.lang, args.agent, preset, args.model, args.run_dir, args.max_turns, TURN_TIMEOUT,
-        args.skill_dir, args.fixture,
+        args.skill_dir, args.fixture, args.snapshots,
     )
     print(f"{args.run_dir.resolve()}/transcript.md")
     return code

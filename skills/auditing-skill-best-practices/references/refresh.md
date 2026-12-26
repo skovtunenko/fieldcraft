@@ -3,7 +3,8 @@
 Read this only when the user asks to refresh the catalogue, or to check it
 against the live article. Refresh downloads every source document, compares
 each with its stored hash, and reads only the documents that changed. It
-reports drift and proposes catalogue edits; it edits no file in either skill.
+shows the drift with the catalogue edits it proposes, and applies them only
+after the user's yes in the chat.
 Every reply, including a failure, is in the conversation language.
 
 The best-practices article is the primary source. The other official pages
@@ -18,12 +19,13 @@ and the interpreter fallback in SKILL.md's Rules apply to every command here.
 - [Steps](#steps)
 - [Report template](#report-template)
 - [Proposed edits](#proposed-edits)
+- [Apply after a yes](#apply-after-a-yes)
 
 ## Steps
 
 Copy this checklist into your task list and tick items off. It is your own
-tracking; the final reply is the drift report alone. Steps 2 to 6 each run
-only for a changed source, as step 1 decides.
+tracking; the reply is the drift report alone. Steps 2 to 6 each run
+only for a changed source, as step 1 decides; step 9 runs only after a yes.
 
 ```text
 - [ ] 1. Sources fetched and hashes compared
@@ -33,7 +35,8 @@ only for a changed source, as step 1 decides.
 - [ ] 5. Skills page: OS-04 fields compared
 - [ ] 6. Other changed pages: OS rules compared
 - [ ] 7. Drift report assembled
-- [ ] 8. Drift report checked
+- [ ] 8. Drift report checked and sent
+- [ ] 9. Approved edits applied and verified
 ```
 
 1. Fetch every source and compare it with [source-hashes.md](source-hashes.md):
@@ -105,8 +108,11 @@ only for a changed source, as step 1 decides.
      `#L<line>` still holds the check the rule describes;
    - compare the rule's Rule, Why, Pass when, and Fail when lines with what
      the page now states. A different limit, scope, or host behaviour makes
-     it a **changed rule**; a requirement the page no longer states makes it
-     a **dropped rule**.
+     it a **changed rule**. When the cited section no longer states the
+     requirement, search the rest of the page and every other page in the
+     rule's Source line. Found elsewhere: a **changed rule** with corrected
+     Source links. Stated on none of them: a **dropped rule**; name the
+     places you searched. A page that is not checked never drops a rule.
 
    Propose a **new rule** only for a hard requirement that the page states
    and no rule covers; advice stays out, as the catalogue's Snapshot section
@@ -127,7 +133,12 @@ only for a changed source, as step 1 decides.
    unused, including by retired rules, and above the highest ID of its
    catalogue; every changed rule keeps its ID; every proposal carries all the
    fields and updates listed below. Fix any mismatch and check again before
-   sending.
+   sending. When the report proposes edits, end it with one question: apply
+   them to `<copy>`? Then wait. `<copy>` is the source copy that the user
+   names, else this skill's own folder; for an installed folder, add that the
+   next install or update of the skill replaces the edits.
+9. After a yes in the chat, follow [Apply after a yes](#apply-after-a-yes).
+   Without one, change no file.
 
 ## Report template
 
@@ -175,7 +186,9 @@ Proposed edits follow the catalogue's own conventions:
   difference, also proposes an update of each place that holds a snapshot
   value:
   - the table in `source-hashes.md`, replaced by the printed table, and the
-    snapshot date of both catalogues, set to the fetch date;
+    snapshot date of both catalogues, set to the fetch date only when no source
+    is unchecked (the printed table keeps the stored hash of an unchecked
+    source);
   - the changed catalogue's Snapshot section: rule count, type and level
     counts, and the mechanical-rule list;
   - the catalogue's contents list and section headings, which carry ID ranges;
@@ -185,10 +198,34 @@ Proposed edits follow the catalogue's own conventions:
   - the rule set in `scripts/check_mechanical.py`, for any new or retired
     mechanical rule, and its `EVALUATION_RULES` list, for any new or retired
     rule that applies to evaluation material;
+  - for a retired rule that the checker can report under `not_applicable`: that
+    entry in `scripts/check_mechanical.py`, its reason in `SKILL.md` Audit
+    step 1, and its `na_` label in `assets/labels.json`;
   - for a changed OS-04, its Rule line in `other-official-sources.md` and
     `KNOWN_KEYS` in `scripts/check_mechanical.py`, with the same fields.
 
   `SKILL.md` and its report template hold no rule count, ID range, or date;
   they read these from the catalogue at run time. A proposal keeps it that
-  way. Script locations above name follow-up maintenance work only; derive
-  the proposals from the catalogues and the fetched documents.
+  way. Derive the proposals from the catalogues and the fetched documents,
+  never from a script's source.
+
+## Apply after a yes
+
+1. Make exactly the edits the user approved, in `<copy>`, and nothing else.
+   Open a script only for an approved edit that names it. When the user takes
+   only some edits, keep the stored hash of every source with a refused edit
+   and both snapshot dates, so that the next refresh shows the rest again.
+2. Verify with the scripts of `<copy>`, and fix a failure before you report:
+
+   ```bash
+   uv run --script <copy>/scripts/source_hashes.py "$TMPDIR/skill-sources" --offline
+   uv run --script <copy>/scripts/judgment_rules.py <copy> > "$TMPDIR/rules.txt"
+   ```
+
+   The first lists under `changed` only sources whose hash you kept. The
+   second exits 0, and `rules.txt` holds the new and changed judgment rules.
+3. Reply with the files changed, the IDs of the new, changed, and retired
+   rules, and the snapshot date now in force.
+
+When `<copy>` cannot be written, change nothing, say so, and ask for a source
+copy to edit.

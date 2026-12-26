@@ -22,7 +22,7 @@ and writes nothing. It prints one JSON object to stdout:
 
 "not_applicable" maps judgment rules to the reason they are n/a for this
 skill, decided from what the skill ships: no evaluation or test folder, no
-bundled files, no injected command, no `allowed-tools`. A reader with facts
+bundled files, no injected command, no `allowed-tools`, no argument token. A reader with facts
 the script lacks (an evaluation location the user names) may still judge them.
 
 "line" is null when a finding concerns a whole file. "not_evaluated" appears
@@ -42,23 +42,22 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote
 
-NAME_MAX = 64  # article: `name` at most 64 characters
-DESCRIPTION_MAX = 1024  # article: `description` at most 1024 characters
-BODY_LIMIT = 500  # article: keep the SKILL.md body under 500 lines
-TOC_THRESHOLD = 100  # article: reference files longer than 100 lines need a TOC
-TOC_WINDOW = 30  # a TOC heading counts only near the top of the file
-TOC_MIN_LINKS = 3  # fewer anchor links than this is not a table of contents
-LISTING_MAX = 1536  # Claude Code docs: description + when_to_use are cut at 1,536 characters in the listing
-COMPATIBILITY_MAX = 500  # Agent Skills specification: compatibility is 1 to 500 characters
+NAME_MAX = 64
+DESCRIPTION_MAX = 1024
+BODY_LINES_LIMIT = 500
+TOC_REQUIRED_ABOVE_LINES = 100
+TOC_SEARCHED_LINES = 30
+TOC_MIN_LINKS = 3
+CLAUDE_CODE_LISTING_CUTOFF = 1536
+COMPATIBILITY_MAX = 500
 QUOTE_MAX = 40  # characters of an offending line quoted in a message: enough to find it, short enough for one line
 BINARY_SNIFF_BYTES = 8192  # a NUL in the first 8 KiB marks a binary file; text never holds NUL, and 8 KiB is cheap to read
 
 SKIP_DIRS = {"__pycache__", "node_modules"}
-# Judgment rules that apply to evaluation material; BP-32 alone reports its absence (catalogue Terms).
 EVALUATION_RULES = ("BP-03", "BP-33", "BP-34", "BP-35", "BP-36", "BP-37", "BP-38", "BP-54")
-DEV_DIR = re.compile(r"^(?:eval|test)(?:s|uations?)?$")  # evaluation and test folders: development files, not skill content
+DEVELOPMENT_DIR = re.compile(r"^(?:eval|test)(?:s|uations?)?$")
 TEST_FILE = re.compile(r"^test_.*|.*[._]test\.[a-z]+$")  # unit tests sit beside code; Claude never reads them
-TAG = re.compile(r"</?[A-Za-z][\w:.-]*(?:\s[^<>]*)?/?>")  # an element tag; `<=`, `>=`, `a < b` are not tags
+XML_TAG = re.compile(r"</?[A-Za-z][\w:.-]*(?:\s[^<>]*)?/?>")
 RESERVED = re.compile(r"anthropic|claude", re.IGNORECASE)
 NAME_CHARS = re.compile(r"^[a-z0-9-]+$")
 DRIVE_PATH = re.compile(r"(?<![\w\\])[A-Za-z]:\\{1,2}[\w.$-]+(?:\\{1,2}[\w.$-]+)*")
@@ -66,20 +65,21 @@ BACKSLASHES = re.compile(r"\\+")
 # A backslash path: word segments joined by one or two backslashes, not preceded by a
 # backslash (so regex escapes such as \d\d are skipped).
 BACKSLASH_PATH = re.compile(r"(?<![\\\w.$%-])[\w.$-]+(?:\\{1,2}[\w.$-]+)+")
-FILE_SEGMENT = re.compile(r"^[\w-]{2,}[\w.-]*\.[A-Za-z][A-Za-z0-9]{0,4}$")  # name.ext: 2+ char name, ext starts with a letter
-COMMON_DIRS = {"scripts", "references", "reference", "assets", "templates", "examples",
-               "docs", "src", "lib", "bin", "data", "tools", "config"}  # skill folders a path may start with
-MD_LINK = re.compile(r"\]\(\s*(?:<([^>\n]*)>|([^)\s]+))")  # inline link: <path with spaces> or a bare path
-REF_DEF = re.compile(r"^ {0,3}\[(?!\^)[^\]]+\]:\s*(?:<([^>\n]*)>|(\S+))")  # reference-style link definition
+FILE_NAME_SEGMENT = re.compile(r"^[\w-]{2,}[\w.-]*\.[A-Za-z][A-Za-z0-9]{0,4}$")
+COMMON_SKILL_DIRS = {"scripts", "references", "reference", "assets", "templates", "examples",
+                     "docs", "src", "lib", "bin", "data", "tools", "config"}
+INLINE_LINK = re.compile(r"\]\(\s*(?:<([^>\n]*)>|([^)\s]+))")
+LINK_DEFINITION = re.compile(r"^ {0,3}\[(?!\^)[^\]]+\]:\s*(?:<([^>\n]*)>|(\S+))")
 TOC_HEADING = re.compile(r"^#{1,3}\s+(?:table of )?contents\b", re.IGNORECASE)
-TOC_LINE = re.compile(r"^\s*(?:table of )?contents\b", re.IGNORECASE)  # plain-text files have no "#" headings
+PLAIN_TEXT_TOC = re.compile(r"^\s*(?:table of )?contents\b", re.IGNORECASE)
 ANCHOR_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s.*\]\(#")
 HEADING = re.compile(r"^#{1,6}\s")
 FENCE = re.compile(r"^\s*(```|~~~)")
-FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")  # CommonMark fence: closed only by the same character, at least as long
+COMMONMARK_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+LIST_ITEM = re.compile(r"^-(?:\s|$)")
 CODE_SPAN = re.compile(r"(`+).+?\1")
+ARGUMENT_TOKEN = re.compile(r"(?<!(?<!\\)\\)\$(?:\d|ARGUMENTS\b)")
 URL_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
-# Claude Code frontmatter fields as of the OS catalogue's snapshot (OS-04).
 KNOWN_KEYS = {"name", "description", "when_to_use", "argument-hint", "arguments", "disable-model-invocation",
               "user-invocable", "allowed-tools", "disallowed-tools", "model", "effort", "context", "agent",
               "background", "hooks", "paths", "shell", "metadata", "license", "compatibility"}
@@ -105,22 +105,20 @@ class UsageError(Exception):
     pass
 
 
-def read_text(path: Path) -> str | None:
-    """Return file text, or None for binary or unreadable files."""
+def utf8_text_or_none(path: Path) -> str | None:
     try:
         return path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return None
 
 
-def load(path: Path) -> tuple[str | None, str | None]:
-    """Return (text, problem). Binary files give (None, None); unreadable or non-UTF-8 text gives a problem."""
+def text_and_problem(path: Path) -> tuple[str | None, str | None]:
     try:
         data = path.read_bytes()
     except OSError as error:
         return None, f"cannot read: {error.strerror or error}"
     if b"\0" in data[:BINARY_SNIFF_BYTES]:
-        return None, None  # binary (image, archive): not text, nothing to check
+        return None, None
     try:
         return data.decode("utf-8"), None
     except UnicodeDecodeError as error:
@@ -128,21 +126,20 @@ def load(path: Path) -> tuple[str | None, str | None]:
 
 
 def bundled_files(root: Path, problems: dict[str, str]) -> list[str]:
-    """Relative POSIX paths of every shipped file except SKILL.md; unwalkable folders go to problems."""
     found: list[str] = []
 
     def walk_error(error: OSError) -> None:
         rel = Path(error.filename).relative_to(root).as_posix() + "/"
         problems[rel] = f"cannot list folder: {error.strerror or error}"
 
-    seen = {os.path.realpath(root)}  # symlinked folders are followed once; a link back up is a cycle
+    visited_real_paths = {os.path.realpath(root)}
     for current, dirs, names in os.walk(root, onerror=walk_error, followlinks=True):
         keep = []
         for d in sorted(dirs):
             real = os.path.realpath(os.path.join(current, d))
-            if d.startswith(".") or d in SKIP_DIRS or DEV_DIR.match(d) or real in seen:
+            if d.startswith(".") or d in SKIP_DIRS or DEVELOPMENT_DIR.match(d) or real in visited_real_paths:
                 continue
-            seen.add(real)
+            visited_real_paths.add(real)
             keep.append(d)
         dirs[:] = keep
         for name in sorted(names):
@@ -154,19 +151,19 @@ def bundled_files(root: Path, problems: dict[str, str]) -> list[str]:
     return found
 
 
-def chomp(text: str, indicator: str, trailing_blank: int) -> str:
-    """Apply YAML block chomping: clip keeps one final newline, '-' strips it, '+' keeps every one."""
+def yaml_block_chomp(text: str, indicator: str, trailing_blank: int) -> str:
     if not text:
         return ""
-    if "-" in indicator:
+    strip, keep = "-" in indicator, "+" in indicator
+    if strip:
         return text
-    if "+" in indicator:
+    if keep:
         return text + "\n" * (1 + trailing_blank)
-    return text + "\n"
+    clip = text + "\n"
+    return clip
 
 
-def scalar(raw: str, block: list[str]) -> object:
-    """Resolve one top-level YAML scalar (plain, quoted, folded, or literal)."""
+def top_level_scalar(raw: str, block: list[str]) -> object:
     content = list(block)
     trailing_blank = 0
     while content and not content[-1].strip():
@@ -177,21 +174,22 @@ def scalar(raw: str, block: list[str]) -> object:
         indent = min((len(l) - len(l.lstrip()) for l in content if l.strip()), default=0)
         lines = [l[indent:] for l in content]
         if raw[0] == "|":
-            return chomp("\n".join(lines), indicator, trailing_blank)
-        # Folding: a break between two text lines becomes a space; each empty line becomes one newline.
+            return yaml_block_chomp("\n".join(lines), indicator, trailing_blank)
         # shortcut: more-indented lines fold like the rest (YAML keeps their breaks); upgrade if a description uses them.
-        out, empties = "", 0
+        out, empty_lines = "", 0
         for line in lines:
             if not line.strip():
-                empties += 1
+                empty_lines += 1
                 continue
             if out:
-                out += " " if empties == 0 else "\n" * empties
+                folded_break = " " if empty_lines == 0 else "\n" * empty_lines
+                out += folded_break
             out += line
-            empties = 0
-        return chomp(out, indicator, trailing_blank)
-    if not raw and any(re.match(r"^\s+[\w-]+:(\s|$)", l) for l in content):
-        return {}  # nested mapping, not a string
+            empty_lines = 0
+        return yaml_block_chomp(out, indicator, trailing_blank)
+    opens_nested_mapping = not raw and any(re.match(r"^\s+[\w-]+:(\s|$)", l) for l in content)
+    if opens_nested_mapping:
+        return {}
     joined = " ".join([raw.strip()] + [l.strip() for l in content if l.strip()]).strip()
     double = re.fullmatch(r'"((?:[^"\\]|\\.)*)"\s*(?:#.*)?', joined)
     if double:
@@ -205,34 +203,32 @@ def scalar(raw: str, block: list[str]) -> object:
     return re.sub(r"\s+#.*$", "", joined)
 
 
-def parse_skill(text: str) -> tuple[dict, dict, int | None]:
-    """Return (fields, field line numbers, index of closing '---' or None)."""
+def parse_frontmatter(text: str) -> tuple[dict, dict, int | None]:
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         return {}, {}, None
-    end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
-    if end is None:
+    closing_dashes = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+    if closing_dashes is None:
         return {}, {}, None
     fields: dict = {}
-    where: dict = {}
+    line_of_field: dict = {}
     i = 1
-    while i < end:
+    while i < closing_dashes:
         match = re.match(r"""^("[A-Za-z0-9_-]+"|'[A-Za-z0-9_-]+'|[A-Za-z0-9_-]+):\s*(.*)$""", lines[i])
         if not match:
             i += 1
             continue
-        key = match.group(1).strip("\"'")  # a quoted key names the same field
+        key = match.group(1).strip("\"'")
         j = i + 1
-        while j < end and (lines[j][:1] in (" ", "\t") or not lines[j].strip()):
+        while j < closing_dashes and (lines[j][:1] in (" ", "\t") or not lines[j].strip()):
             j += 1
-        fields[key] = scalar(match.group(2).rstrip(), lines[i + 1 : j])
-        where[key] = i + 1
+        fields[key] = top_level_scalar(match.group(2).rstrip(), lines[i + 1 : j])
+        line_of_field[key] = i + 1
         i = j
-    return fields, where, end
+    return fields, line_of_field, closing_dashes
 
 
-def plain_type(text: str) -> str:
-    """'string', or the non-string type a YAML parser gives this plain scalar."""
+def plain_scalar_type(text: str) -> str:
     if text == ".":
         return "string"  # a lone dot matches the float pattern's shape but is a string in both schemas
     return next((kind for kind, pattern in NON_STRING if pattern.match(text)), "string")
@@ -294,13 +290,13 @@ def scan_frontmatter(lines: list[str], end: int) -> tuple[list[tuple[int, str]],
             elif strip_comment(joined[closed.end():]):
                 errors.append((number, f"`{key}` has text after its closing quote"))
         while i < end and (not lines[i].strip() or lines[i][0] in " \t"
-                           or (not value and re.match(r"^-(?:\s|$)", lines[i]))):  # indentless list under an empty key
+                           or (not value and LIST_ITEM.match(lines[i]))):
             if lines[i][:1] == "\t":
                 errors.append((i + 1, "line is indented with a tab; YAML allows only spaces"))
             block.append((i + 1, lines[i]))
             i += 1
         k = 0
-        while not value and k < len(block):  # nested values (such as metadata.version): an opened quote must close
+        while not value and k < len(block):
             at, text = block[k]
             k += 1
             nested = KEY_LINE.match(text.strip())
@@ -334,8 +330,7 @@ def scan_frontmatter(lines: list[str], end: int) -> tuple[list[tuple[int, str]],
     return sorted(errors), entries
 
 
-def value_type(rest: str, block: list[tuple[int, str]]) -> str:
-    """Type of one mapping value: 'string', 'flow', 'unknown', or a non-string type name."""
+def mapping_value_type(rest: str, block: list[tuple[int, str]]) -> str:
     value = strip_comment(rest)
     deeper = [t for _, t in block if t.strip() and not t.strip().startswith("#")]
     if not value:
@@ -346,13 +341,13 @@ def value_type(rest: str, block: list[tuple[int, str]]) -> str:
         return "flow"
     if value[0] in "!&*":
         return "unknown"
-    return plain_type(" ".join([value] + [strip_comment(t) for t in deeper]))
+    return plain_scalar_type(" ".join([value] + [strip_comment(t) for t in deeper]))
 
 
 def metadata_problems(entry: dict) -> list[tuple[int, str]] | None:
-    """Problems of a `metadata` entry as (line, message); None when it is flow style and cannot be decided."""
     value = strip_comment(entry["rest"])
-    if value[:1] == "{":
+    is_flow_style = value[:1] == "{"
+    if is_flow_style:
         return None
     if value:
         return [(entry["line"], "`metadata` holds a single value, not a map of string keys to string values")]
@@ -369,16 +364,16 @@ def metadata_problems(entry: dict) -> list[tuple[int, str]] | None:
         while k < len(children) and len(children[k][1]) - len(children[k][1].lstrip(" ")) > indent:
             nested.append(children[k])
             k += 1
-        if re.match(r"^-(?:\s|$)", text.strip()):
+        if LIST_ITEM.match(text.strip()):
             return [(number, "`metadata` is a list, not a map")]
         match = KEY_LINE.match(text[indent:])
         if not match:
             problems.append((number, f"`{text.strip()[:QUOTE_MAX]}` is not a `key: value` entry"))
             continue
         key = match.group("key")
-        if key[0] not in "\"'" and plain_type(key) != "string":
-            problems.append((number, f"`metadata` key `{key}` is a {plain_type(key)}, not a string"))
-        kind = value_type(match.group("rest"), nested)
+        if key[0] not in "\"'" and plain_scalar_type(key) != "string":
+            problems.append((number, f"`metadata` key `{key}` is a {plain_scalar_type(key)}, not a string"))
+        kind = mapping_value_type(match.group("rest"), nested)
         if kind == "flow":
             kind = "list" if strip_comment(match.group("rest")).startswith("[") else "nested map"
         if kind not in ("string", "unknown"):
@@ -386,13 +381,16 @@ def metadata_problems(entry: dict) -> list[tuple[int, str]] | None:
     return problems
 
 
-def unfenced(text: str):
-    """Yield (line number, line) outside fenced code blocks, with inline code spans removed."""
+def closes_commonmark_fence(match: re.Match[str], fence: str) -> bool:
+    return match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence) and not match.group(2).strip()
+
+
+def numbered_lines_outside_code(text: str):
     fence = ""
     for number, line in enumerate(text.splitlines(), start=1):
-        match = FENCE_OPEN.match(line)
+        match = COMMONMARK_FENCE.match(line)
         if fence:
-            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence) and not match.group(2).strip():
+            if match and closes_commonmark_fence(match, fence):
                 fence = ""
             continue
         if match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
@@ -405,9 +403,8 @@ def inside_root(path: Path, root: Path) -> bool:
     return path == root or root in path.parents
 
 
-def link_targets(line: str) -> list[str]:
-    """Relative-or-URL targets of the inline links and link definitions on one line, without #fragment."""
-    raw = [a or b for a, b in MD_LINK.findall(line) + REF_DEF.findall(line)]
+def link_targets_without_fragment(line: str) -> list[str]:
+    raw = [a or b for a, b in INLINE_LINK.findall(line) + LINK_DEFINITION.findall(line)]
     return [t for t in (r.split("#", 1)[0] for r in raw) if t]
 
 
@@ -422,35 +419,33 @@ def verdict(findings: list[dict]) -> dict:
 NA = {"status": "n/a", "findings": []}
 
 
-def has_dev_folder(root: Path) -> bool:
-    """True when the skill holds an evaluation or test folder at any depth."""
+def has_development_folder(root: Path) -> bool:
     for _, dirs, _ in os.walk(root):
         dirs[:] = [d for d in dirs if not d.startswith(".") and d not in SKIP_DIRS]
-        if any(DEV_DIR.match(d) for d in dirs):
+        if any(DEVELOPMENT_DIR.match(d) for d in dirs):
             return True
     return False
 
 
 def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
-    skill_text = read_text(root / "SKILL.md")
+    skill_text = utf8_text_or_none(root / "SKILL.md")
     if skill_text is None:
         raise UsageError(f"cannot read {root / 'SKILL.md'} as UTF-8 text")
-    fields, where, end = parse_skill(skill_text)
-    problems: dict[str, str] = {}  # path -> why its content could not be checked
-    files = bundled_files(root, problems)
+    fields, where, end = parse_frontmatter(skill_text)
+    unchecked_reason_by_path: dict[str, str] = {}
+    files = bundled_files(root, unchecked_reason_by_path)
     texts: dict[str, str | None] = {}
     for rel in files:
-        texts[rel], problem = load(root / rel)
+        texts[rel], problem = text_and_problem(root / rel)
         if problem:
-            problems[rel] = problem
+            unchecked_reason_by_path[rel] = problem
 
-    # L1: bundled files SKILL.md names directly, by link or by relative path.
     linked = {
         os.path.normpath(target).replace(os.sep, "/")
-        for line in skill_text.splitlines() for target in link_targets(line)
+        for line in skill_text.splitlines() for target in link_targets_without_fragment(line)
         if not re.match(r"^[a-z]+:", target, re.IGNORECASE)
     }
-    l1 = {rel for rel in files if rel in skill_text or rel in linked}
+    named_in_skill_md = {rel for rel in files if rel in skill_text or rel in linked}
     # Reference files: anything in references/, plus Markdown outside assets/ (output templates)
     # and scripts/ (run, not read).
     refs = [rel for rel in files if rel.startswith("references/")
@@ -477,8 +472,8 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
         rules["BP-05"] = verdict([] if NAME_CHARS.fullmatch(name) else [finding(
             "SKILL.md", name_line, f"`name` `{name}` has characters other than a-z, 0-9, and '-'",
             "Rename using only a-z, 0-9, and hyphens, without 'anthropic' or 'claude', to a name that says what the skill does.")])
-        rules["BP-06"] = verdict([] if not TAG.search(name) else [finding(
-            "SKILL.md", name_line, f"`name` contains an XML tag: {TAG.search(name).group(0)}",
+        rules["BP-06"] = verdict([] if not XML_TAG.search(name) else [finding(
+            "SKILL.md", name_line, f"`name` contains an XML tag: {XML_TAG.search(name).group(0)}",
             "Remove the tag from `name`.")])
         hit = RESERVED.search(name)
         rules["BP-07"] = verdict([] if not hit else [finding(
@@ -498,28 +493,28 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
         rules["BP-09"] = verdict([] if len(desc) <= DESCRIPTION_MAX else [finding(
             "SKILL.md", desc_line, f"`description` is {len(desc)} characters, over {DESCRIPTION_MAX}",
             f"Cut {len(desc) - DESCRIPTION_MAX}+ characters; keep capabilities and triggers, move detail into the body.")])
-        tag = TAG.search(desc)
+        tag = XML_TAG.search(desc)
         rules["BP-10"] = verdict([] if not tag else [finding(
             "SKILL.md", desc_line, f"`description` contains an XML tag: {tag.group(0)}",
             "Remove angle-bracket markup from `description`; write placeholders in plain words.")])
 
     body_lines = len(skill_text.splitlines()) - (end + 1 if end is not None else 0)
-    rules["BP-17"] = verdict([] if body_lines < BODY_LIMIT else [finding(
-        "SKILL.md", None, f"body is {body_lines} lines; the limit is under {BODY_LIMIT}",
+    rules["BP-17"] = verdict([] if body_lines < BODY_LINES_LIMIT else [finding(
+        "SKILL.md", None, f"body is {body_lines} lines; the limit is under {BODY_LINES_LIMIT}",
         "Move detailed or rarely needed sections into reference files linked from SKILL.md.")])
 
     rules["BP-21"] = verdict([finding(
         rel, None, "reference file is not linked directly from SKILL.md",
         f"Link `{rel}` from SKILL.md with a line saying when to read it.")
-        for rel in refs if rel not in l1]) if refs else dict(NA)
+        for rel in refs if rel not in named_in_skill_md]) if refs else dict(NA)
 
     long_refs = [rel for rel in refs if rel.endswith((".md", ".txt")) and texts[rel]
-                 and len(texts[rel].splitlines()) > TOC_THRESHOLD]
+                 and len(texts[rel].splitlines()) > TOC_REQUIRED_ABOVE_LINES]
     toc_findings = []
     for rel in long_refs:
         lines = texts[rel].splitlines()
-        toc = TOC_LINE if rel.endswith(".txt") else TOC_HEADING
-        has_toc = any(toc.match(l) for l in lines[:TOC_WINDOW])
+        toc = PLAIN_TEXT_TOC if rel.endswith(".txt") else TOC_HEADING
+        has_toc = any(toc.match(l) for l in lines[:TOC_SEARCHED_LINES])
         if not has_toc:
             headings, anchors, fenced = 0, 0, False
             for line in lines:
@@ -541,12 +536,12 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
     def mentioned(rel: str, text: str) -> bool:
         names = [Path(rel).name]
         if Path(rel).suffix in (".py", ".js", ".ts", ".mjs", ".cjs"):
-            names.append(Path(rel).stem)  # modules are imported by stem
-        dirs = [p.as_posix() + "/" for p in Path(rel).parents if len(p.parts) >= 2]  # e.g. assets/brand/
-        return rel in text or any(d in text for d in dirs) or any(
+            imported_as = Path(rel).stem
+            names.append(imported_as)
+        nested_dirs = [p.as_posix() + "/" for p in Path(rel).parents if len(p.parts) >= 2]
+        return rel in text or any(d in text for d in nested_dirs) or any(
             re.search(rf"(?<![\w.-]){re.escape(n)}(?![\w-])", text) for n in names)
 
-    # Reachable: named in SKILL.md, or in a file that is itself reachable (scripts call fixtures, etc.).
     reachable: set[str] = set()
     frontier = [skill_text]
     while frontier:
@@ -568,13 +563,16 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
         segments = BACKSLASHES.split(candidate)
         if not re.search(r"[A-Za-z]{2}", segments[0]):
             return False  # regex fragments such as -\d.eE start without a word
-        return segments[0].lower() in COMMON_DIRS | top_dirs or bool(FILE_SEGMENT.match(segments[-1]))
+        return segments[0].lower() in COMMON_SKILL_DIRS | top_dirs or bool(FILE_NAME_SEGMENT.match(segments[-1]))
+
+    def without_sentence_period(written: str) -> str:
+        return written.rstrip(".")
 
     path_findings = []
     for rel, text in [("SKILL.md", skill_text)] + list(texts.items()):
         for number, line in enumerate((text or "").splitlines(), start=1):
-            hits = {m.group(0).rstrip(".") for m in DRIVE_PATH.finditer(line)}  # a sentence period is not part of the path
-            hits |= {h for m in BACKSLASH_PATH.finditer(line) if is_path(h := m.group(0).rstrip("."))}
+            hits = {without_sentence_period(m.group(0)) for m in DRIVE_PATH.finditer(line)}
+            hits |= {h for m in BACKSLASH_PATH.finditer(line) if is_path(h := without_sentence_period(m.group(0)))}
             for written in sorted(h for h in hits if not any(h != o and h in o for o in hits)):
                 fixed = BACKSLASHES.sub("/", written)
                 path_findings.append(finding(
@@ -582,7 +580,6 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
                     f"Write it with forward slashes: `{fixed}`."))
     rules["BP-40"] = verdict(path_findings)
 
-    # Other official sources (OS-NN): the mechanical rules of references/other-official-sources.md.
     if has_name:
         bad = [why for why, hit in (("starts with a hyphen", name.startswith("-")), ("ends with a hyphen", name.endswith("-")),
                                     ("contains `--`", "--" in name)) if hit]
@@ -590,8 +587,9 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
         rules["OS-01"] = verdict([finding("SKILL.md", name_line, f"`name` `{name}` {' and '.join(bad)}",
                                           f"Rename to `{fixed}` and rename the folder to match.")] if bad else [])
         folder = root.resolve().name
-        if (root / ".claude-plugin" / "plugin.json").is_file():
-            rules["OS-02"] = dict(NA)  # SKILL.md at a plugin root: the folder is the plugin, not a skill folder
+        is_plugin_root = (root / ".claude-plugin" / "plugin.json").is_file()
+        if is_plugin_root:
+            rules["OS-02"] = dict(NA)
         else:
             rules["OS-02"] = verdict([] if name == folder else [finding(
                 "SKILL.md", name_line, f"`name` `{name}` differs from the folder name `{folder}`",
@@ -610,7 +608,7 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
         rules["OS-03"] = verdict([finding("SKILL.md", opening + 1, f"the opening `---` is {where_}, not alone on line 1",
                                           "Delete everything before the opening `---` so it is the file's first line.")])
     elif end is None:
-        rules["OS-03"] = dict(NA)  # no frontmatter block at all: BP-04 reports it
+        rules["OS-03"] = dict(NA)
     entries: list[dict] = []
     if end is not None:
         errors, entries = scan_frontmatter(raw_lines, end)
@@ -632,7 +630,7 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
         os06 += [finding("SKILL.md", n, m, 'Quote each value (`version: "0.1"`) and flatten nested data.') for n, m in meta_problems or []]
     if "compatibility" in by_key:
         entry = by_key["compatibility"]
-        kind = value_type(entry["rest"], entry["block"])
+        kind = mapping_value_type(entry["rest"], entry["block"])
         compat = fields.get("compatibility")
         if kind not in ("string", "unknown"):
             os06.append(finding("SKILL.md", entry["line"], f"`compatibility` is a {kind}, not a string",
@@ -653,15 +651,15 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
         rules["OS-08"] = dict(NA)
     else:
         total = len(desc if isinstance(desc, str) else "") + len(when if isinstance(when, str) else "")
-        rules["OS-08"] = verdict([] if total <= LISTING_MAX else [finding(
-            "SKILL.md", where.get("when_to_use", 1), f"`description` plus `when_to_use` is {total} characters, over {LISTING_MAX}",
-            f"Cut {total - LISTING_MAX}+ characters from `when_to_use`; put the key use case first in `description`.")])
+        rules["OS-08"] = verdict([] if total <= CLAUDE_CODE_LISTING_CUTOFF else [finding(
+            "SKILL.md", where.get("when_to_use", 1), f"`description` plus `when_to_use` is {total} characters, over {CLAUDE_CODE_LISTING_CUTOFF}",
+            f"Cut {total - CLAUDE_CODE_LISTING_CUTOFF}+ characters from `when_to_use`; put the key use case first in `description`.")])
 
     link_findings, links = [], 0
-    real_root = root.resolve()  # a skill folder that is itself a symlink is fine; only links leaving it fail
+    real_root = root.resolve()
     for rel, text in [("SKILL.md", skill_text)] + [(r, texts[r]) for r in refs if r.endswith(".md")]:
-        for number, line in unfenced(text or ""):
-            for target in link_targets(line):
+        for number, line in numbered_lines_outside_code(text or ""):
+            for target in link_targets_without_fragment(line):
                 if URL_SCHEME.match(target):
                     continue
                 links += 1
@@ -677,10 +675,11 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
                                                  "Replace the symlink with the real file: an installed or uploaded skill carries only its own folder."))
     rules["OS-11"] = verdict(link_findings) if links else dict(NA)
 
-    # Content the script could not check: the affected rules say so instead of passing silently.
-    for path, reason in sorted(problems.items()):
-        if path.endswith("/"):
-            affected = ["BP-21", "BP-22", "BP-39", "BP-40", "OS-11"]  # an unlisted folder hides its files
+    for path, reason in sorted(unchecked_reason_by_path.items()):
+        is_unlisted_folder = path.endswith("/")
+        if is_unlisted_folder:
+            rules_that_need_every_file = ["BP-21", "BP-22", "BP-39", "BP-40", "OS-11"]
+            affected = rules_that_need_every_file
         else:
             affected = ["BP-39", "BP-40"] + (["BP-22"] if path in refs and path.endswith((".md", ".txt")) else []) \
                 + (["OS-11"] if path in refs and path.endswith(".md") else [])
@@ -688,20 +687,22 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
             rule = rules[rule_id]
             rule.setdefault("not_evaluated", []).append({"file": path, "reason": reason})
             if rule["status"] != "fail":
-                rule["status"] = "n/a"  # no confirmed failure and partly unread: not evaluated
+                rule["status"] = "n/a"
 
     # Judgment rules whose n/a clause the skill's composition alone decides. Each test errs towards "judge it".
     skipped: dict[str, str] = {}
-    if not has_dev_folder(root):
+    if not has_development_folder(root):
         skipped.update(dict.fromkeys(EVALUATION_RULES, "no evaluation material (BP-32)"))
-    if not files and not problems:
+    if not files and not unchecked_reason_by_path:
         skipped["BP-52"] = skipped["BP-54"] = "no bundled files"
     if "!`" not in skill_text and "```!" not in skill_text:
         skipped["OS-10"] = "the body has no injected command"
     if "allowed-tools" not in fields:
         skipped["OS-17"] = "`allowed-tools` is absent"
+    if "arguments" not in fields and not ARGUMENT_TOKEN.search(skill_text):
+        skipped["OS-19"] = "the body has no argument token"
 
-    return (dict(sorted(rules.items())), [{"file": k, "reason": v} for k, v in sorted(problems.items())],
+    return (dict(sorted(rules.items())), [{"file": k, "reason": v} for k, v in sorted(unchecked_reason_by_path.items())],
             dict(sorted(skipped.items())))
 
 

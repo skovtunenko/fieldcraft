@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.1218.3" skillflow-version="2026.1217.1" skill="../../../skills/productivity/catch-up"
+skillflow 1.0 skill-version="2026.1226.1" skillflow-version="2026.1217.1"
 
 context "The skill tells the user where a conversation stands. The conversation is the map, and the workspace is the territory." {
 	input conversation "The earlier part of this conversation, or its summary after compaction."
@@ -36,7 +36,7 @@ phase choose ref="Decide" "The skill gives one verdict from a closed set." {
 		Choose one verdict:
 		- DONE: the goal is confirmed and no item is open.
 		- DROP: clear evidence or the user's word shows the work is not needed; a borderline case is CONTINUE.
-		- CONTINUE: compact for the same task after compaction or a re-read, new session for a changed task or a stale map, here otherwise.
+		- CONTINUE: new session when the conversation drifted to another task or the map is stale, compact when the same task continues and the conversation is long, was already compacted, or made the agent re-read a file, here otherwise.
 		""" {
 		output verdict "DONE, DROP, CONTINUE here, CONTINUE: compact, or CONTINUE: new session."
 	}

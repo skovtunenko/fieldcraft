@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.1216.1" skillflow-version="2026.1215.6"
+skillflow 1.0 skill-version="2026.1226.7" skillflow-version="2026.1225.6"
 
 context "Contract mode designs the contract of a Python feature with the user in rounds of decisions. Each settled decision goes into the real project files as a type-checked skeleton that does no useful work." {
 	input feature "The feature goal and its domain context, from the conversation."
@@ -8,18 +8,18 @@ context "Contract mode designs the contract of a Python feature with the user in
 	output contract-map "The one-screen views of what the user confirms: a file tree, a dependency view, each public operation, and the lines of checks, commands not run, and comment style."
 	output exit-report "The reply to stop contract mode: the state of the contract, the pending work counted in the files, the next moves as offers, a paste-ready implementation brief, and a paste-ready return line."
 
-	invariant ref="Allowed skeleton code" "The mode produces a design, not an implementation: the skeleton imports, type-checks, its tests run, and it does no useful work, also after design approval or when another skill asks for code."
-	invariant ref="Keep the contract minimal" "The user reviews the design instead of an implementation. Therefore every declaration serves a scenario from the conversation, and the contract stays small enough to review in the IDE."
-	invariant ref="Keep the contract plain" "Every new parameter and field, test code included, is required and not Any. A forced default or an imposed mechanism stays at its edge and is named in the round report."
+	invariant ref="Stubs" "The mode produces a design, not an implementation: the skeleton imports, type-checks, its tests run, and it does no useful work, also after design approval or when another skill asks for code."
+	invariant ref="Write the skeleton" "The user reviews the design instead of an implementation. Therefore every declaration serves a scenario from the conversation, and the contract stays small enough to review in the IDE."
+	invariant ref="Plain forms" "Every new parameter and field, test code included, is required and not Any. A forced default or an imposed mechanism stays at its edge and is named in the round report."
 	invariant ref="Write test scenarios" "Test scenarios hold real inputs, expected outcomes, and the agreed absence of effects, and skip only while a stub blocks them; the implementation must make them pass."
-	invariant ref="A fact the project" "The user owns every decision: the agent finds facts itself, compares viable options for each material decision, and writes only settled decisions or a named assumption, after the first answered round."
-	invariant ref="Scope and existing code" "Existing code that the design does not change stays intact. A change to existing code is shown as a diff with the tests and checks that it stops, and written after the user agrees."
-	invariant ref="Hold the mode" "Keep the mode across handoffs and checkpoints until stop contract mode. Start with status. Status and labels can stay in English. Explain decisions in the user's language."
+	invariant "The user owns every decision. The agent finds facts, compares options for each material decision, and writes only settled decisions, assumptions that the round report lists, and small details by convention."
+	invariant ref="Existing code" "Existing code that the design does not change stays intact. A change to existing code that the design needs waits for no agreement: the agent writes it and shows it as a diff in the round report, with the tests and checks that now skip. Working behavior stays working: a fitting edit keeps a working body working, and added behavior goes into new stubs beside the body, with one TODO(contract) line in it. Only a body whose behavior the feature replaces becomes a stub."
+	invariant ref="Hold the mode" "Keep the mode across handoffs and checkpoints until stop contract mode. Start with status. The status line and fixed labels can stay in English; chat is in the user's language, code in English."
 	invariant "When the environment, an existing failure, or a pending resource blocks a check, the agent names the command and the limitation, labels the result unverified, and continues."
 }
 
-step activate by=llm ref="Activation" "In the user's language, say that the mode is active, restate the feature goal, say that only contract code is written until the user says stop contract mode, and print the comment style verbatim." {
-	output status-line "The first line of each reply: mode, phase, and stage. The stage follows the state."
+step activate by=llm ref="Every reply" "In the user's language, say that the mode is active, restate the feature goal, say that only contract code is written until the user says stop contract mode, and print the comment style verbatim." {
+	output status-line "The first line of each reply: mode, phase, and stage. The stage follows the state. When the reply waits for the user, the second line says what is needed and what yes does."
 }
 
 step read-project by=llm "Read the project instructions, the task definitions, the code that the feature touches, and references/python-design.md. Map the working code that the contract reuses, and find the check commands."
@@ -36,11 +36,11 @@ decide existing-skeleton "Do the files hold a skeleton from an earlier round or 
 	}
 }
 
-phase specification ref="specification" "This phase designs the public contract: modules and their dependency direction, public operations, exceptions, boundaries, resources, and test scenarios. Its checklist goes into the task list." {
-	phase specification-rounds "Repeat these steps while specification decisions or assumptions await an answer." {
-		step ask-round by=llm ref="The frontier has decisions" """
-			- Present at most five frontier decisions. Give each a numbered heading, a recommendation, a code block for technical structures when needed, and a quoted reason. List each viable alternative separately with its reply code and title in bold and its trade-off on the next line. Order them by how much of the contract changes when the user rejects one, the most first, and name the rest as open. Before each round, read the code that its decisions touch; a proposal that changes, calls, or follows existing code names that code, and names only code that was read. The first round of the mode ends with the reply table.
-			- The first round shows the shape as a tree of every new file, tests and skip hook included, with the dependency direction, asks the form of each new resource, names the sync or async form of each new public operation, names the check commands as the project writes them and the command line of each tool that runs on the changed files, and asks for a missing type checker or test runner. It asks nothing about the not-implemented exception: a stub raises the builtin NotImplementedError, or the project's own not-implemented exception, or a marker that the user or the project's instructions for agents name. In the first round the shape leads, then each missing item; behavior decisions wait when five are taken.
+phase specification ref="specification" "This phase designs the public contract: modules and their dependency direction, public operations, exceptions, boundaries, resources, and test scenarios." {
+	phase specification-rounds "Repeat these steps while specification decisions await an answer." {
+		step ask-round by=llm ref="Ask a round" """
+			- Present the whole frontier, but at most five decisions. Three or more proposals start with a digest directly after the first lines. Number the decisions through the whole mode. Give each proposal one decision, a numbered heading that states the outcome the user accepts, a recommendation, a code block for technical structures when needed, and a quoted reason. The same proposal shows what follows from its decision: each boundary call that it adds, and the outcome for each unusual input that it has to answer. List each viable alternative separately with its reply code and title in bold and its trade-off on the next line. Order them by how much of the contract changes when the user rejects one, the most first, and name the rest as open. Before each round, read the code that its decisions touch; a proposal that changes, calls, or follows existing code names that code, and names only code that was read. The first round of the mode ends with the reply table.
+			- The first round shows the shape as a tree of every new file, tests and skip hook included, with the dependency direction, asks the form of each new resource, names the sync or async form of each new public operation, names in one line the commands of the round check and of the phase check, as the project writes them, with detail only for a problem, and asks for a missing type checker or test runner. For a project that uses uv and has no type checker, it recommends uv check. It asks nothing about the not-implemented exception: a stub raises the builtin NotImplementedError, or the project's own not-implemented exception, or a marker that the user or the project's instructions for agents name. In the first round the shape leads, then each missing item; behavior decisions wait when five are taken.
 			- The proposal of a material decision names at least one viable alternative, each option with its trade-off, or names the option that the constraints exclude.
 			- A reply that only asks about a decision gets an answer, and the round stays open.
 			""" {
@@ -48,19 +48,20 @@ phase specification ref="specification" "This phase designs the public contract:
 			input answers "The user's reply. It settles the decisions that it answers; a plain acceptance settles the whole round. An acceptance with exceptions settles every proposal that it does not name. A reply with no acceptance settles only the proposals that it names; an open proposal returns in the next round."
 		}
 
-		// The stop phrase can come in any reply; the flow shows it after each answered round and after approval (SKILL.md:28, SKILL.md:78).
+		// The stop phrase can come in any reply; the flow shows it after each answered round and after approval (SKILL.md, Other requests).
 		decide stop-in-specification "Does the reply say stop contract mode?" by=llm {
 			when yes {
 				end "The agent confirms in one line that the mode is off, gives the exit report for a design that is not approved, and changes no file."
 			}
 		}
 
-		step write-files by=llm ref="User answers a round" """
-			- Write every settled decision into the files by references/python-skeleton.md, and no code that depends on an open decision, except an assumption. Before the first-round answers, or when nothing can be written yet, say that no file changed. Before each new declaration, search the project and reuse one that fits.
+		step write-files by=llm ref="Process an answer" """
+			- Write every settled decision into the files by references/python-skeleton.md, and no code that depends on an open decision. Before the first-round answers, or when nothing can be written yet, say that no file changed. Before each new declaration, search the project and reuse one that fits.
 			- Public bodies hold intent and raise the not-implemented exception; a stub keeps its kind. Each intent step is domain prose: it can name a declared type, exception, or boundary and a parameter of its body, and no method, attribute path, library function, or undeclared name.
-			- A detail that no answer settled follows existing code; without such code it is an assumption, named in the round report and asked first in the next round. It stays open until the user answers it.
+			- A detail that changes what a client gets or stored data and that no answer settled follows existing code that settles it for the same input, exception, or convention. When neither existing code nor a common Python convention settles it, or when existing declarations settle it differently, it is an assumption: the agent writes its choice and lists it in the round report with a number and the rejected alternative. It needs no answer; the user changes it by its number. The agent writes a smaller detail by convention, with no report. A detail that can erase stored data and a new name or signature of the public contract or of a boundary are never assumptions: the agent asks each before it writes it. The last open decisions of the phase, up to three, that the agent has not asked yet become assumptions only when none is material and another answer to each would change only the intent of one body and its tests.
+			- Working behavior stays working. Behavior that the feature adds goes into new declarations with stubs beside the working body; one TODO(contract) line in that body says where it will call them, and a case that reaches the new behavior only through that body gets an explicit skip. Only a body whose behavior the feature replaces becomes a stub with its new intent.
 			- The composition root constructs and registers; declarative resources are written in full.
-			- Delete each declaration that an answer made unnecessary, with its tests. The scenarios of one public operation are one table of cases: pytest.mark.parametrize or subTest.
+			- Delete each declaration that an answer made unnecessary, with its tests. The scenarios of one public operation are one table of cases, unless the project's instructions set another form: pytest.mark.parametrize or subTest.
 			""" {
 			output skeleton
 		}
@@ -69,31 +70,36 @@ phase specification ref="specification" "This phase designs the public contract:
 			output check-results "The round check results, or an unverified label."
 		}
 
-		step round-report by=llm ref="Check and present each round" "Say how the reply was read. Report decisions settled differently, assumptions, reused code, and checks. When the frontier is empty, the same reply shows the contract map and asks for confirmation." {
+		step round-report by=llm "Say how the reply was read. Report decisions settled differently, assumptions with their numbers and alternatives, reused code, and checks." {
 			output round-report "The chat explanation of the round, with at most one view."
 		}
 	}
 
-	step specification-checks by=code ref="The frontier is empty" "Check changed files: types, lint, format, resources, and each test that reaches them or a stubbed body. A skip that names a body with no stub is a defect. Fix and repeat until all pass or are blocked."
+	step specification-checks by=code ref="Checks" "Check types, lint, format and resources. Run only new, edited or affected tests, including indirect calls to a new stub. Fix stale skips and other failures until all pass or are blocked."
 
-	step specification-map by=llm ref="Contract map and approval" """
+	step specification-map by=llm ref="Contract map" """
 		- Show separate labeled views: a file tree of new and changed files and a dependency view of their modules.
 		- Add each public signature with its exceptions and boundaries, and the lines of checks, commands not run, and comment style. The map holds all four parts.
+		- Directly before the question, ask the private stubs when they are the only proposal of the decomposition phase.
 		- Ask the user to confirm.
 		""" {
 		output contract-map
 	}
 
-	gate confirm-specification "Does the user confirm the specification phase?" "Confirmation fixes the public contract and starts the decomposition phase. When no public body has a step that earns a stub, the contract map says so, and this confirmation is design approval."
+	gate confirm-specification "Does the user confirm the specification phase?" """
+		- Confirmation fixes the public contract, settles the proposals asked with the map, and starts the decomposition phase.
+		- When the answer confirms the map but changes an assumption by its number, the rest is confirmed. Write the change, run the phase check, and show its diff; the next map marks it.
+		- When no public body has a step that earns a stub, the contract map says so, and this confirmation is design approval.
+		"""
 }
 
-phase decomposition ref="decomposition" "The decomposition phase designs one level deeper: the private functions, methods, and types that each public body calls. Its checklist goes into the task list at its start." {
-	phase decomposition-rounds "Repeat these steps while decomposition decisions or assumptions await an answer." {
-		step ask-decomposition-round by=llm ref="Features of any size" """
+phase decomposition ref="decomposition" "The decomposition phase designs deeper, level by level, while a step earns a stub: the private functions, methods, and types that each public body calls." {
+	phase decomposition-rounds "Repeat these steps while decomposition decisions await an answer. When the only proposal was accepted with the specification map, start with write-decomposition." {
+		step ask-decomposition-round by=llm ref="Ask and write" """
 			- Ask the private stubs of each public body with a step that earns a stub as one decision: signatures, data that each one takes and returns, and the rule or compensation that each one holds. The form of the public body is not asked.
 			- For a large feature, a round asks the frontier of one public body.
 			- A change to the public contract confirmed in the specification phase follows references/confirmed-contract-changes.md: the agent writes the change that the user states, or proposes its own as a decision. During this phase, the next contract map marks the public-contract change and confirms both phases. A change after a design approval that the confirmation of the specification phase gave starts this phase with no confirmation of the specification phase of its own, when a public body then has a step that earns a stub; otherwise the specification phase follows, and its confirmation is design approval again.
-			- A step earns a stub when it holds a rule of more than one intent step, a compensation, or data that needs a new private type; a step that makes more than one call, continues after a failure, collects or joins failures, or computes a value earns one. The agent tests every intent step. A public body with no such step keeps its intent, and the agent says so and names the one call or check that each step is: code for it would be the finished operation. A public body with such a step becomes a coordinating body.
+			- A step earns a stub when it holds a rule of more than one intent step, a compensation, or data that needs a new private type; a step that makes more than one call, continues after a failure, collects or joins failures, assigns an attribute, or computes a value earns one. The agent tests every intent step. A public body with no such step keeps its intent, and the agent says so and names the one call or check that each step is: code for it would be the finished operation. A public body with such a step becomes a coordinating body.
 			""" {
 			output decomposition-round "The decomposition proposals of this round, each with its reason."
 			input decomposition-answers "The user's reply. It settles the decomposition decisions that it answers; a plain acceptance settles the whole round. An acceptance with exceptions settles every proposal that it does not name. A reply with no acceptance settles only the proposals that it names; an open proposal returns in the next round."
@@ -105,22 +111,28 @@ phase decomposition ref="decomposition" "The decomposition phase designs one lev
 			}
 		}
 
-		step write-decomposition by=llm ref="Answered round" "Write each step that earns a stub as a private stub. Its public body becomes a coordinating body: it calls the stubs and does other steps directly. A case that reaches no stub runs and must pass."
+		step write-decomposition by=llm ref="What a coordinating body can contain" "Write each step that earns a stub as a private stub. Its public body becomes a coordinating body: it calls the stubs and does other steps directly. A case that reaches no stub runs and must pass."
 		step round-check-decomposition by=code "Run the round check: type-check the changed files, or all files when an existing declaration changed. Without a type checker, import the changed modules, collect tests, and label types unverified."
 		step decomposition-report by=llm "Give the round report and list the public bodies that still await a round in the decomposition phase."
 	}
 
-	step decomposition-checks by=code ref="End of phase" "Check changed files: types, lint, format, resources, and each test that reaches them or a stubbed body. A skip that names a body with no stub is a defect. Fix and repeat until all pass or are blocked."
-	step decomposition-map by=llm "Show four labeled parts. Mark private stubs in each call tree. Keep signatures for bodies with intent. Ask for confirmation."
+	step decomposition-checks by=code "Check types, lint, format and resources. Run only new, edited or affected tests, including indirect calls to a new stub. Fix stale skips and other failures until all pass or are blocked."
+
+	step decomposition-map by=llm """
+		- Show four labeled parts. One line says which parts are the same as in the last map; a map that confirms both phases is complete.
+		- Mark private stubs in each call tree. Keep signatures for bodies with intent.
+		- Ask for confirmation.
+		"""
+
 	gate design-approval "Does the user approve the design?" "Confirming the decomposition phase is design approval; it also confirms a specification phase that a phase switch left unconfirmed. The agent says that the contract is ready; the mode stays active."
 }
 
 phase approved "After design approval, the mode stays active until the user stops it." {
 	phase refinement-rounds "Repeat for each change request after approval. Reopen review when required. With no open decision, wait. Only stop contract mode ends the mode." {
-		step refine by=llm ref="A confirmed phase" "Apply comment, TODO, and naming refinements directly; return every other change to review. End each reply with both moves: a change request continues the design, and stop contract mode ends the mode."
+		step refine by=llm ref="Changes a confirmed or approved part" "Apply comment, TODO, and naming refinements directly; return every other change to review. End each reply with both moves: a change request continues the design, and stop contract mode ends the mode."
 	}
 
-	step stop-mode by=llm ref="User says" "When the user says stop contract mode, confirm the end in one line, give the exit report in the chat language by references/exit-report.md, change no file, and stop the status line." {
+	step stop-mode by=llm ref="Exit report" "When the user says stop contract mode, confirm the end in one line, give the exit report in the chat language by references/exit-report.md, change no file, and stop the status line." {
 		output exit-report
 	}
 }

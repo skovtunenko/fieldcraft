@@ -18,7 +18,6 @@ alone; an export of questions only changes no files and skips the re-audit.
 
 - [Findings JSON](#findings-json)
 - [Render](#render)
-- [Review controls](#review-controls)
 
 ## Findings JSON
 
@@ -165,14 +164,14 @@ uv run --script <skill>/scripts/render_report.py "<findings path>" [<report path
 Run `--new` once per audit or page request. It allocates an exclusive empty
 `$TMPDIR/skill-audit-<target folder>-<YYYYMMDD-HHMMSS>.json` and prints only
 its path. Write the findings JSON there; for a page-only request with
-a saved current snapshot, copy that file locally to the new path instead of
+a saved findings JSON, copy that file locally to the new path instead of
 rewriting its content with the model. Never write findings into the target
 or this skill's directory.
 
 Run the second command to validate JSON and write the complete Markdown
 report. Add `--mechanical` for every audit, and omit it for a page-only
 request, whose copied findings are already complete: it reruns the checker on
-`target`, completes `rules`, and saves the completed findings file. A failing
+`target`, completes `rules`, and saves the completed findings JSON. A failing
 mechanical rule still needs your failure entry. Add `--page` only when
 requested; it delegates HTML generation to the
 existing renderer. Defaults use `$TMPDIR` with the findings stem and `.md` /
@@ -195,8 +194,8 @@ For an unexpected script/internal failure, report the command, exit code, and
 diagnostic and stop rendering. Do not read or repair implementation unless the
 user separately requests maintenance of this auditor.
 
-Use this stdout to return counts and artifact links. Do not `cat` the generated
-report/page, load it through a file-reading tool, or copy/rewrite it in chat.
+Take the artifact links from this stdout. Do not `cat` the generated
+report/page, load it through a file-reading tool, or copy it into chat.
 Read it only on an explicit request for its content or to investigate a rendering
 error, limited to the necessary output portion; this does not authorize reading
 script bodies or template source. The report and the page show the
@@ -204,23 +203,3 @@ script bodies or template source. The report and the page show the
 Report content comes from JSON; titles/levels/types/default sources and counts
 come from code and catalogues. The Markdown report preserves rejected reasons
 instead of showing their fixes; JSON/HTML retain those fixes for reconsideration.
-
-## Review controls
-
-Clicking a card or group header toggles its contents; source links and buttons
-keep their own actions. Header badges show each card's decision and the group's
-common decision or review progress. Accepted, rejected, edited, and undecided
-cards keep distinct colours, including on hover.
-
-Edit opens a draft in After for a simple text edit, or a Change editor for a
-range or structural fix. A draft leaves the saved decision and instruction
-unchanged. Save change stores the revision as edited; Cancel restores the saved
-state. Accept commits a valid draft or accepts the saved revision, retaining its
-text and comments. A hand-edited instruction stays intact until Rebuild.
-
-Placeholder fields stay inside the surrounding code. They support Enter and
-multiline paste, fit the placeholder or current text, and shrink on deletion.
-Width stops at the column; height stops at 240 px. Longer lines scroll
-horizontally and additional lines vertically. Saving a placeholder replacement
-updates After and the fix's note together. Empty text or remaining placeholders
-keep Save and Accept unavailable.

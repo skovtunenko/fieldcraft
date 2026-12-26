@@ -17,9 +17,8 @@ usage() {
   exit 2
 }
 
-# Sorted sha256 of every file under $1, paths relative to it.
 # .cc-writes/ is the agent harness's own write log, not skill content.
-manifest() {
+sorted_sha256_manifest() {
   (cd "$1" && fd --hidden --no-ignore --follow -E .git -E .cc-writes --type f --print0 . | LC_ALL=C sort -z | xargs -0 shasum -a 256)
 }
 
@@ -28,8 +27,7 @@ manifest() {
 if [[ $1 == --verify ]]; then
   run_dir="$2"
   [[ -f "$run_dir/skill.manifest" && -d "$run_dir/skill" ]] || { echo "not a prepared run: $run_dir" >&2; exit 2; }
-  current="$(manifest "$run_dir/skill")"
-  # Emit "changed|added|removed <path>" by joining the two manifests on path.
+  current="$(sorted_sha256_manifest "$run_dir/skill")"
   diffs="$(awk '
     { p = substr($0, 67) }  # shasum line: 64-hex hash, two spaces, path
     NR == FNR { old[p] = $1; next }
@@ -57,6 +55,6 @@ fi
 mkdir -p "$run_dir/skill" "$run_dir/workspace"
 rsync -a --exclude '/evals/' --exclude '.cc-writes/' "$skill_root/" "$run_dir/skill/"
 cp -R "$fixture/." "$run_dir/workspace/"
-manifest "$run_dir/skill" > "$run_dir/skill.manifest"
+sorted_sha256_manifest "$run_dir/skill" > "$run_dir/skill.manifest"
 echo "skill:     $(cd "$run_dir/skill" && pwd)"
 echo "workspace: $(cd "$run_dir/workspace" && pwd)"

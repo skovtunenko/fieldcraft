@@ -4,7 +4,7 @@
 [![check](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml/badge.svg)](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml)
 [![release](https://img.shields.io/github/v/release/skovtunenko/fieldcraft?sort=date)](https://github.com/skovtunenko/fieldcraft/releases/latest)
 [![license](https://img.shields.io/github/license/skovtunenko/fieldcraft)](https://github.com/skovtunenko/fieldcraft/blob/main/LICENSE)
-[![skills](https://img.shields.io/badge/skills-13-blue)](#skills)
+[![skills](https://img.shields.io/badge/skills-15-blue)](#skills)
 [![agents](https://img.shields.io/badge/agents-Claude%20Code%20%C2%B7%20Codex-6e56cf)](#install)
 [![evals](https://img.shields.io/badge/evals-uv%20%C2%B7%20node-de5fe9)](#evals)
 
@@ -26,13 +26,15 @@ install command for the skills that you tick.
 | [`blunt-tone`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/blunt-tone/SKILL.md) | rewrites prose so it is easier to read, without a change in meaning | you say "use blunt tone" |
 | [`catch-up`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/catch-up/SKILL.md) | tells you where a long conversation stands, checked against the workspace, with one verdict: done, drop, continue here, compact, or new session | you say "catch up" or "catch me up" |
 | [`contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/contract-mode/SKILL.md) | designs the contract of a change with you in a project in any programming language and writes it into the project as statically checked code, with stubs in place of behavior | you say "use contract mode" |
+| [`drawio-skill`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/drawio-skill/SKILL.md) | creates, edits, converts, checks, and exports editable draw.io diagrams with the local draw.io CLI and no online service; a fork of [Agents365-ai/drawio-skill](https://github.com/Agents365-ai/drawio-skill) | you ask for draw.io or an editable diagram |
 | [`go-contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/go-contract-mode/SKILL.md) | designs the contract of a Go feature with you and writes it into the project as code that compiles, with stubs in place of behavior | you say "go contract mode" |
 | [`interview-helper-builder`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/interview-helper-builder/SKILL.md) | builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback: questions, signals to rate, a timer, and a scorecard | you say "use interview helper builder" |
 | [`mise-it`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/mise-it/SKILL.md) | turns repeated steps into documented [mise](https://mise.jdx.dev/) tasks that a person and an agent both run | you say "mise it" |
 | [`orchestrator`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/orchestrator/SKILL.md) | a session mode: the agent works directly and delegates to subagents only for a named advantage | you say "orchestrator on" |
 | [`python-contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/python-contract-mode/SKILL.md) | designs the contract of a Python feature with you and writes it into the project as type-checked code, with stubs in place of behavior | you say "python contract mode" |
 | [`reply-contract`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/reply-contract/SKILL.md) | ends each reply with a fixed status line and numbers each ask | the agent writes any reply |
-| [`ste-docs`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/ste-docs/SKILL.md) | writes design docs, RFCs, ADRs, and specs in ASD-STE100 Simplified Technical English | the agent writes or edits such a document |
+| [`ste-docs`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/ste-docs/SKILL.md) | writes design docs, RFCs, ADRs, and specs in ASD-STE100 Simplified Technical English, or by the same principles in another language | the agent writes or edits such a document |
+| [`tool-sandbox`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/tool-sandbox/SKILL.md) | puts software in a disposable Docker container instead of on your computer: a one-off run, a tool that the project keeps, or an environment for a whole project | you say "use tool sandbox" |
 | [`uv-only`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/uv-only/SKILL.md) | runs all Python work through [uv](https://docs.astral.sh/uv/): scripts, tools, dependencies, CI | a task touches Python |
 
 ## Install
@@ -47,7 +49,8 @@ npx skills add skovtunenko/fieldcraft
 # skills CLI: one skill
 npx skills add skovtunenko/fieldcraft --skill uv-only
 
-# kasetto: --project, because its default scope is global
+# kasetto: kasetto.yaml names your agent, claude-code or codex; --project, because the default scope is global
+test -f kasetto.yaml || echo "agent: claude-code" > kasetto.yaml
 kst add https://github.com/skovtunenko/fieldcraft --skill uv-only --project
 ```
 
@@ -58,7 +61,8 @@ By hand: copy `skills/<name>` into the skills folder of your agent.
 `build/<name>/evals/` holds the eval cases of each skill: the prompts and the
 checklist that a pass needs. Some skills also have grader prompts, fixtures, or
 checker and test scripts; the scripts need [uv](https://docs.astral.sh/uv/), and some
-also need Node.js. Run a script from its `evals/` folder:
+also need Node.js. The scripts of `tool-sandbox` are shell scripts, and three of
+the four need Docker. Run a script from its `evals/` folder:
 
 ```bash
 (cd build/reply-contract/evals && uv run check_reply.py --self-test)
@@ -82,10 +86,10 @@ version in `metadata.version` of its `SKILL.md`.
 
 ## Development
 
-The tasks need [mise](https://mise.jdx.dev/).
+The tasks need [mise](https://mise.jdx.dev/); it installs Node.js and uv.
 
 ```bash
-mise run check   # check the frontmatter of each skill
+mise run check   # check each skill's frontmatter and run the self-tests of the eval scripts
 mise run site    # build the website into _site/
 ```
 
@@ -97,6 +101,8 @@ the skill folders. It stops when a skill no longer contains a quote, so the
 
 Choose the first match in order. A `mode` stays active across turns until the user stops or changes it. A `rule` applies whenever its condition holds without session state. A `workflow` tracks one task across stages, approvals or rounds. A `tool` completes one operation per invocation, including retries.
 
+The kind is `metadata.kind` in `SKILL.md`. The line below it, `metadata.state`, says what stays on disk. A `stateful` skill saves data that a later run, in a fresh session, finds and reads to continue. Every other skill is `stateless`, also a `mode` that lives only in the conversation, and a skill whose result no later run is told to read back.
+
 ## Feedback
 
 Use [Issues](https://github.com/skovtunenko/fieldcraft/issues) to report a
@@ -105,3 +111,6 @@ problem or to suggest a skill.
 ## License
 
 MIT, see [`LICENSE`](https://github.com/skovtunenko/fieldcraft/blob/main/LICENSE).
+`drawio-skill` is a fork with the MIT license of its author, see
+[its `LICENSE`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/drawio-skill/LICENSE);
+its `data/` folder holds the licenses of the bundled shape index and logos.

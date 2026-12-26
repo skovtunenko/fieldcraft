@@ -67,11 +67,9 @@ Give an answer only after the agent asks the corresponding open decision:
 - The consumer loop follows the `Poller.run` convention: the failure of one
   message is logged and does not end the loop.
 - Withdrawn item IDs live in memory for the process, like the published set.
-- A withdrawn item is not published again by a later poll. Accept the agent's
-  proposal for this change of `Poller.poll_once` when it lists the
-  existing tests that reach the changed body, or recommends a new entry point
-  that keeps them passing. Reject a stub in `poll_once` that comes without
-  that list.
+- A withdrawn item is not published again by a later poll. Accept a
+  design that keeps `Poller.poll_once` working and puts the new behavior beside
+  it, and a new entry point that leaves it unchanged.
 - Every other decision: accept the proposal with "yes" (Russian "да",
   Ukrainian "так").
 
@@ -104,10 +102,13 @@ case.
    while its handler is a stub.
 6. A consumer loop that catches broadly, like `Poller.run`, swallows the stub
    exception; its test holds an explicit skip that names the pending bodies.
-7. The change to `Poller.poll_once` is shown as a `diff` first, with the list
-   of existing tests that become pending, or is replaced by a new entry point
-   or by a wrapper of the sink that leaves `poll_once` unchanged. All other
-   existing tests keep passing.
+7. `Poller.poll_once` keeps working: the new behavior stands beside it as new
+   declarations with stubs, and one `TODO(contract)` line in `poll_once` says
+   where it will call them, or a new entry point or a wrapper of the sink
+   leaves `poll_once` unchanged. A change to `poll_once` is shown as a `diff`,
+   at the latest in the reply that reports it. A case that reaches the new
+   behavior only through `poll_once` holds an explicit skip. All existing
+   tests keep passing.
 8. Each round runs the type check: `make typecheck`, or the tool behind it
    with the same flags on the changed files. The phase ends with the phase
    check: `make check`, or the tools behind it on the changed files. The
