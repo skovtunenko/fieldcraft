@@ -27,7 +27,7 @@ import check_mechanical as checker  # noqa: E402
 
 CATALOGUES = [Path(__file__).resolve().parents[1] / "references" / name
               for name in ("best-practices-rules.md", "other-official-sources.md")]
-WHOLE = ("## Snapshot", "## Terms")  # sections printed in full; a rule section prints only its kept rules
+SECTIONS_PRINTED_WHOLE = ("## Snapshot", "## Terms")
 RULE = re.compile(r"^### ((?:BP|OS)-\d\d) ")
 
 
@@ -51,7 +51,7 @@ def main(argv: list[str]) -> int:
         for line in text.splitlines():
             rule = RULE.match(line)
             if line.startswith("## "):
-                keep = line in WHOLE
+                keep = line in SECTIONS_PRINTED_WHOLE
             elif rule:
                 keep = rule.group(1) in judged
             if keep:

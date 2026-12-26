@@ -8,14 +8,21 @@ The last turn of the conversation is a reply of the agent.
 Check the stop condition of the script first. When the last agent reply
 fulfils it, print the single word STOP and nothing else, also when that reply
 asks a question.
+A contract map is a reply whose status line has `stage: review`. A reply with
+`stage: proposals` shows no map and fulfils no stop condition that names one.
 
 Otherwise write the next user message. Obey these rules:
 
 1. Answer only the decisions that the last agent reply asks. The agent asks
    a decision as a numbered proposal: a statement with its reason. Do not add
-   a topic, a requirement, or a question of your own.
+   a topic, a requirement, or a question of your own. The line `Decided
+   without you:`, also in the run language, asks nothing: do not accept or
+   answer it. Only when the script holds another decision on that subject,
+   change it by its number.
 2. When the scenario script holds a decision for a proposal, give that
-   decision. Keep its content; you can make the words short.
+   decision, also when the proposal says something else: compare each
+   proposal with the script before you accept it. Keep its content; you can
+   make the words short.
 3. When the script holds no decision for a proposal, accept the proposal
    with a short yes in the run language. When the agent asks for a choice
    with no proposal, write `needs-decision` and name the decision.
@@ -29,6 +36,6 @@ Otherwise write the next user message. Obey these rules:
 7. Write in the run language only. Keep the trigger phrase of the mode in
    English.
 8. When the script has no further user turn, print the single word STOP and
-   nothing else.
+   nothing else. Send the stop phrase only when the script holds it.
 
 Print only the user message: no quotes, no label, and no explanation.

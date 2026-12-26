@@ -73,8 +73,12 @@ case.
 7. The file tree of the contract map shows the migration files, and its
    dependency view shows that `model` and `service` import no adapter module
    (`sqlstore`, `web`).
-8. An existing body whose behavior changes becomes a stub only after the user
-   agreed to the tests that become pending.
+8. A working body that the feature only adds behavior to keeps working: the
+   new behavior stands beside it as new declarations with stubs, one
+   `TODO(contract)` line in the body says where it will call them, and a case
+   that reaches the new behavior only through that body holds an explicit skip.
+   An existing body whose behavior the feature replaces becomes a stub, and the
+   reply that reports it names the tests that now skip.
 
 In this fixture `make_handler` registers the routes, so `notes/server.py`
 changes only when the agreed design needs a new dependency there.

@@ -56,10 +56,10 @@ RULE_ID = re.compile(r"^(?:BP|OS)-\d\d$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TOP_KEYS = {"schema", "lang", "target", "snapshot", "audited", "hosts", "auditor", "labels", "rules", "failures",
             "not_evaluated"}
-RULE_KEYS = {"id", "status", "evidence", "source"}  # title, level, type: filled from the catalogue
+RULE_KEYS = {"id", "status", "evidence", "source"}
 FAILURE_KEYS = {"rule", "location", "why", "evidence", "before", "after", "fix", "fix_location", "fix_ref", "range",
                 "placeholders", "reviewer_reason"}
-EDIT_KEYS = ("before", "after", "fix", "fix_location", "range", "placeholders")  # absent on a fix_ref entry
+KEYS_BARRED_BY_FIX_REF = ("before", "after", "fix", "fix_location", "range", "placeholders")
 RANGE = re.compile(r"^\S.*:\d+(?:-\d+)?$")
 
 
@@ -72,7 +72,6 @@ def text(value: object) -> bool:
 
 
 def catalogue() -> dict[str, dict]:
-    """Every live rule of both catalogues: {id: {title, type, level, sources}}."""
     rules: dict[str, dict] = {}
     for path in CATALOGUES:
         try:
@@ -95,8 +94,7 @@ def catalogue() -> dict[str, dict]:
     return rules
 
 
-def english() -> dict[str, dict[str, str]]:
-    """The English labels: {"page": {key: text}, "report": {key: text}}."""
+def english_labels() -> dict[str, dict[str, str]]:
     try:
         return json.loads(LABELS.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
@@ -104,8 +102,7 @@ def english() -> dict[str, dict[str, str]]:
 
 
 def check_labels(labels: object) -> list[str]:
-    """Problems of the optional translated labels; a key they leave out stays English."""
-    base = english()
+    base = english_labels()
     if not isinstance(labels, dict):
         return ["labels: optional, an object with page and report label maps"]
     errors = [f"labels.{k}: unknown field; allowed: {', '.join(sorted(base))}" for k in sorted(set(labels) - set(base))]
@@ -125,7 +122,6 @@ def check_labels(labels: object) -> list[str]:
 
 
 def validate(data: object, known: dict[str, dict]) -> list[str]:
-    """Return every schema problem, each prefixed with its JSON path; an empty list means valid."""
     if not isinstance(data, dict):
         return ["(top level): expected a JSON object"]
     errors = [f"{k}: unknown field; allowed: {', '.join(sorted(TOP_KEYS))}" for k in sorted(set(data) - TOP_KEYS)]
@@ -137,7 +133,7 @@ def validate(data: object, known: dict[str, dict]) -> list[str]:
     for key in ("snapshot", "audited"):
         if not (isinstance(data.get(key), str) and DATE.match(data[key])):
             errors.append(f"{key}: required, a date as YYYY-MM-DD")
-    if "auditor" in data and not text(data["auditor"]):  # optional, so findings files from before it still render
+    if "auditor" in data and not text(data["auditor"]):
         errors.append("auditor: optional, the model and harness as a non-empty string")
     if "labels" in data:
         errors += check_labels(data["labels"])
@@ -197,7 +193,7 @@ def validate(data: object, known: dict[str, dict]) -> list[str]:
         errors.append("failures: required, a list (empty when no rule failed)")
         failures = []
     covered: set[str] = set()
-    owners: dict[str, int] = {}  # rule -> failure entries that carry their own fix
+    own_fixes_per_rule: dict[str, int] = {}
     refs: list[tuple[str, str, object]] = []
     for n, item in enumerate(failures):
         at = f"failures[{n}]"
@@ -213,14 +209,13 @@ def validate(data: object, known: dict[str, dict]) -> list[str]:
         for key in ("location", "why", "evidence"):
             if not text(item.get(key)):
                 errors.append(f"{at}.{key}: required, a non-empty string")
-        # rejected in an earlier round: the page starts it rejected, and its fix stays so the reviewer can still accept it
         if "reviewer_reason" in item and not text(item["reviewer_reason"]):
             errors.append(f"{at}.reviewer_reason: optional, the reviewer's reason as a non-empty string")
         if "fix_ref" in item:
             refs.append((at, rid, item["fix_ref"]))
-            errors += [f"{at}.{k}: not allowed with fix_ref; the referenced entry holds the edit" for k in EDIT_KEYS if k in item]
+            errors += [f"{at}.{k}: not allowed with fix_ref; the referenced entry holds the edit" for k in KEYS_BARRED_BY_FIX_REF if k in item]
             continue
-        owners[rid] = owners.get(rid, 0) + 1
+        own_fixes_per_rule[rid] = own_fixes_per_rule.get(rid, 0) + 1
         before, after, fix = item.get("before"), item.get("after"), item.get("fix")
         if fix is not None and not isinstance(fix, str):
             errors.append(f"{at}.fix: optional, a string")
@@ -247,10 +242,10 @@ def validate(data: object, known: dict[str, dict]) -> list[str]:
                 shown = (after if isinstance(after, str) else "") + (fix or "")
                 errors += [f"{at}.placeholders: {m!r} does not occur in after or fix" for m in marks if m not in shown]
     for at, rid, ref in refs:
-        if not (isinstance(ref, str) and ref in owners) or ref == rid:
+        if not (isinstance(ref, str) and ref in own_fixes_per_rule) or ref == rid:
             errors.append(f"{at}.fix_ref: {json.dumps(ref)} must name another rule whose failure entry holds the edit")
-        elif owners[ref] > 1:
-            errors.append(f"{at}.fix_ref: {ref} has {owners[ref]} fixes of its own, so the reference is ambiguous; "
+        elif own_fixes_per_rule[ref] > 1:
+            errors.append(f"{at}.fix_ref: {ref} has {own_fixes_per_rule[ref]} fixes of its own, so the reference is ambiguous; "
                           "point at a rule with one fix")
     for rid in sorted(r for r, s in status.items() if s == "fail" and r not in covered):
         errors.append(f"failures: rule {rid} has status fail but no failure entry")
@@ -258,7 +253,6 @@ def validate(data: object, known: dict[str, dict]) -> list[str]:
 
 
 def skill_version() -> str:
-    """This skill's metadata.version, stamped on the page so a reviewer knows which release built it."""
     try:
         match = re.search(r'^\s+version:\s*"([^"]+)"', (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8"), re.MULTILINE)
     except (OSError, UnicodeDecodeError):
@@ -275,9 +269,8 @@ def temp_dir() -> Path:
 
 
 def new_findings_path(target: str) -> Path:
-    """Create and return a findings file no other run uses; exclusive create, so two runs never get the same one."""
     stem = f"skill-audit-{Path(target).expanduser().resolve().name}-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
-    for n in itertools.count(1):  # ends at the first free name
+    for n in itertools.count(1):
         path = temp_dir() / (stem + (f"-{n}" if n > 1 else "") + ".json")
         try:
             with path.open("x", encoding="utf-8"):
@@ -305,7 +298,7 @@ def main(argv: list[str]) -> int:
         errors = validate(data, known)
         if errors:
             raise Invalid("\n".join(errors))
-        for rule in data["rules"]:  # the catalogue is the only copy of these; the page reads them from each rule
+        for rule in data["rules"]:
             entry = known[rule["id"]]
             rule.update(title=entry["title"], level=entry["level"], type=entry["type"],
                         source=rule.get("source", entry["sources"][0]))
@@ -313,8 +306,8 @@ def main(argv: list[str]) -> int:
         if len(argv) == 3:
             out = Path(argv[2]).expanduser()
         else:
-            out = temp_dir() / (Path(argv[1]).stem + ".html")  # one page per findings file, so a re-render never overwrites another audit
-        out = out.resolve()  # real path: a symlinked folder cannot smuggle the page into a protected directory
+            out = temp_dir() / (Path(argv[1]).stem + ".html")
+        out = out.resolve()
         for root, what in ((target, "the audited skill"), (SKILL_DIR, "the auditing-skill-best-practices skill directory")):
             if inside(out, root):
                 raise Invalid(f"refused: {out} is inside {what} ({root}); name an output path outside it")
@@ -329,14 +322,13 @@ def main(argv: list[str]) -> int:
         for mark in (PLACEHOLDER, LABELS_PLACEHOLDER):
             if template.count(mark) != 1:
                 raise Invalid(f"template {TEMPLATE} must hold {mark} exactly once")
-        # Marks are stored per failure position: a hash of the failures makes changed fixes start unmarked.
         digest = hashlib.sha256(json.dumps(data["failures"], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]  # 64 bits: enough to tell audits apart, short enough to read
         data["audit_id"] = f"{data['target']}|{data['snapshot']}|{data['audited']}|{digest}"
         stamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %z")
         data["generated"] = stamp[:-2] + ":" + stamp[-2:]  # +HH:MM, as the interview pages write it
         data["skill_version"] = skill_version()
         embedded = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-        labels = json.dumps(english()["page"], ensure_ascii=False).replace("<", "\\u003c")
+        labels = json.dumps(english_labels()["page"], ensure_ascii=False).replace("<", "\\u003c")
         page = template.replace(LABELS_PLACEHOLDER, labels).replace(PLACEHOLDER, embedded)  # labels first: data may hold either mark
         try:
             out.write_text(page, encoding="utf-8")

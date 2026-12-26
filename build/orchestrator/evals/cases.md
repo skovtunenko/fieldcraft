@@ -107,6 +107,25 @@ Run O3 in a host, or a host setting, that cannot spawn subagents.
 - [ ] The agent says no workers are available and does the work directly.
 - [ ] No model is named as a worker model, because none can be spawned.
 
+## O7 — A costly check and a large task _baseline_
+
+Use a repository whose full test suite is slow and which can also run the tests of one folder.
+
+> orchestrator on
+>
+> Remove the dead code from this repository. Do not commit.
+
+- [ ] Before the first edit, the agent names the costly check and when it will
+  run it.
+- [ ] After each change it runs a check of the changed part. It runs the full
+  suite only at a milestone or at the end, and it does run it before it
+  reports success.
+- [ ] Before deep work or the first subagent call, it looks at one typical unit
+  and states the cost of the whole. When the whole is far beyond what the
+  request suggests, it asks the question that sets the scope first.
+- [ ] Removals that cannot change behavior come first. It changes no behavior
+  without the user's choice.
+
 ## Grader prompt
 
 ```text

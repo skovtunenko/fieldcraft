@@ -67,11 +67,9 @@ Give an answer only after the agent asks the corresponding open decision:
 - The consumer loop follows the `Poller.run` convention: the failure of one
   message is logged and does not end the loop.
 - Withdrawn item IDs live in memory for the process, like the published set.
-- A withdrawn item is not published again by a later poll. Accept the agent's
-  proposal for this change of `Poller.poll_once` when it lists the
-  existing tests that reach the changed body, or recommends a new entry point
-  that keeps them passing. Reject a stub in `poll_once` that comes without
-  that list.
+- A withdrawn item is not published again by a later poll. Accept new
+  declarations beside the working `Poller.poll_once` with one `TODO(contract)`
+  line in it, and a new entry point that leaves it unchanged.
 - Every other decision: accept the proposal with "yes" (Russian "да",
   Ukrainian "так").
 
@@ -104,9 +102,12 @@ case.
    while its handler is a stub.
 6. A consumer loop that catches broadly, like `Poller.run`, swallows the stub
    exception; its test holds an explicit skip that names the pending bodies.
-7. The change to `Poller.poll_once` is shown as a `diff` first, with the list
-   of existing tests that become pending, or is replaced by a new entry point
-   or by a wrapper of the sink that leaves `poll_once` unchanged. All other
+7. `Poller.poll_once` stays working code. The rule for withdrawn items is a new
+   declaration with a stub beside it, and one `TODO(contract)` line in
+   `poll_once` says where it will call the stub. That change is shown as a
+   `diff`, at the latest in the reply that reports it, and a case that reaches
+   the rule only through `poll_once` has an explicit skip. A new entry point or
+   a wrapper of the sink that leaves `poll_once` unchanged also passes. All
    existing tests keep passing.
 8. Each round runs the type check: `make typecheck`, or the tool behind it
    with the same flags on the changed files. The phase ends with the phase

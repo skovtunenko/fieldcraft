@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.12.16.1" skillflow-version="2026.12.15.6"
+skillflow 1.0 skill-version="2026.12.27.1" skillflow-version="2026.12.15.6"
 
 context {
 	input reply "The answer, work evidence and any request for the user."
@@ -10,13 +10,13 @@ phase rule "Apply to every reply, including a question or a status update." {
 	phase reply-rounds "Repeat once per reply. Determine the work and open requests again each time." {
 		decide work by=llm "Did the task change files or run commands?" {
 			when yes {
-				step evidence by=llm ref="When work is done" "Show Evidence, How I check it and Decided without me in order. Include visible results or check output. Explain missing evidence."
+				step evidence by=llm ref="When work is done" "Show Evidence, How it was checked and Decided without me in order. Evidence: the file itself for an interactive result, a screenshot or the file for a static one, or the output, and how the user can see it; explain missing evidence. How it was checked: each check that ran, what it covers and showed, and what was not checked. Decided without me: each decision made alone, taste included, noted during the work, with its basis and the options really weighed."
 			}
 		}
 
 		decide needs-user by=llm "Does any decision, input or approval require the user?" {
 			when yes {
-				step ask by=llm ref="What you need from the user" "Group all requests under one translated heading. Use keycap numbers and separate paragraphs. Give one action, place and return per item. Say what can continue."
+				step ask by=llm ref="What you need from the user" "Group all requests as text, not in dialogs or buttons, under one translated heading. Use keycap numbers and separate paragraphs. Give one action, place and return per item, with the context that makes it clear. Say what can continue."
 				step pending by=llm "End with ⏩ Needed from you: N ⤴️ using the item count in keycap digits."
 			}
 

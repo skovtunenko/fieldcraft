@@ -55,8 +55,8 @@ checks = [
 ]
 test = "uv run python -m unittest discover -s tests -t ."
 
-# No demo check: observation 7 of feeds-withdrawals allows Poller.poll_once to become a stub,
-# and the demo then raises; demo.py stays unchanged by observation 5.
+# No demo check yet: until 2026-12-25 observation 7 of feeds-withdrawals let Poller.poll_once become a stub.
+# It now stays working, so a demo check can be added; demo.py stays unchanged by observation 5.
 [python-feeds]
 path = "../../python-contract-mode/evals/fixtures/feeds"
 language = "python"

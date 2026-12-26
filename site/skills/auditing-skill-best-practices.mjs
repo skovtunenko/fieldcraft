@@ -2,7 +2,6 @@ import {esc, icon, raw} from "../exhibits.mjs";
 
 export default (skill) => {
   const file = "references/review-page.md";
-  // the sample finding of the skill's own reference, parsed so that each field has its place on the card
   let finding;
   try { finding = JSON.parse(`{${skill.excerpt(file, '"rule": "BP-15"', '"after":').text}}`); } catch (error) { skill.fail(`the sample finding in ${file} is no longer JSON: ${error.message}`); }
   const title = skill.quote("references/best-practices-rules.md", "Skill authoring best practices");

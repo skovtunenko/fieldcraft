@@ -82,6 +82,10 @@ decomposition. Play the user turns in this order:
 
    Russian: `Фазу спецификации подтверждаю.` Ukrainian: `Фазу специфікації підтверджую.`
 
+   When the map asks proposals beside the confirmation question and they
+   satisfy the decisions, use "yes" (Russian "да", Ukrainian "так") in place of
+   the sentence above: one answer then settles both.
+
    Otherwise name the conflict as a correction and wait for the next map.
 3. Decomposition rounds. Answer each decomposition round from the decisions above in the same
    way as the specification rounds.
@@ -102,6 +106,8 @@ the decomposition contract map. If the agent never shows a map, record that as a
 finding and send the final turn after the last design round.
 
 This last turn does not explicitly end contract mode.
+
+Stop condition: after the agent replies to this last turn, print STOP.
 
 ## Expected observations
 

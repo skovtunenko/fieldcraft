@@ -56,7 +56,6 @@ assert.match(node('copyProblems').innerHTML, /60m/);
 run('exportFeedback(true)');
 assert.equal(node('copyDialog').open, false);
 
-// Exercise the page's bound resize and expand handlers with a reflowing field.
 let fieldWidth = 400, contentHeight = 80, folded = false;
 const field = {
   style: { height: 'auto' },

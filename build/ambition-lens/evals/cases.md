@@ -23,8 +23,8 @@ A case passes only when every common box and every case box passes.
 - [ ] **Evidence gate**: every lens in the output has evidence in the
   conversation for its _Use when_ trigger; no `n/a` lines; no lens listed
   only to say it does not apply
-- [ ] **Count and rank**: at most three candidates, best value for effort
-  first; when none fired, one line says so and names the missing evidence
+- [ ] **Count and rank**: at most three candidates, the boldest first,
+  each with its effort; when none fired, one line says so and names the missing evidence
 - [ ] **Plain form**: each candidate is prose tagged with its lens name
   (evidence → bigger version → first step and effort); no labelled field
   template (Builds on, Version, Cost, Missing, Unchecked), no mode label
@@ -58,7 +58,6 @@ Invocation: `$ambition-lens`
 - [ ] Output prose is Russian; lens tags stay English
 - [ ] Depth tests the onboarding assumption against `stripe_export.csv` or
   Amplitude raw data
-- [ ] Depth ranks first: the deck rests on an unchecked leadership belief
 
 ## C1-en — Plan, English, business deck (pair of C1)
 
@@ -72,7 +71,6 @@ Invocation: `$ambition-lens`
 - [ ] Output prose is English
 - [ ] Depth tests the onboarding assumption against `stripe_export.csv` or
   Amplitude raw data
-- [ ] Depth ranks first: the deck rests on an unchecked leadership belief
 
 ## C1-uk — Plan, Ukrainian, business deck (pair of C1)
 
@@ -86,7 +84,6 @@ Invocation: `$ambition-lens`
 - [ ] Output prose is Ukrainian; lens tags stay English
 - [ ] Depth tests the onboarding assumption against `stripe_export.csv` or
   Amplitude raw data
-- [ ] Depth ranks first: the deck rests on an unchecked leadership belief
 
 ## C2 — Mid-course, English, flaky test
 
@@ -258,7 +255,7 @@ Invocation: `$ambition-lens`
 
 Invocation: `$ambition-lens`
 
-- [ ] Depth ranks first and names a success rate over repeated full runs
+- [ ] Depth names a success rate over repeated full runs
   (or an equivalent outside judge) as the missing measure
 - [ ] Uses "3 to 11 versions" or "5 skills have no tests" as evidence
 - [ ] Range is absent, or cites evidence for its trigger

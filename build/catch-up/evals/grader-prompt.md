@@ -10,8 +10,7 @@ Grade the outputs in <run>/ against build/**/catch-up/evals/cases.md.
 Read completely: skills/**/catch-up/SKILL.md, the cases file, and
 every <run>/<model>/C*.md output with its command and file list. Read the
 fixtures in <fixtures>/ with git status, git log --all, and git branch only;
-change nothing. Do not read other runs, git history of this repository, or
-OpenSpec files. Do not edit the skill or the outputs.
+change nothing. Do not read other runs or git history of this repository. Do not edit the skill or the outputs.
 
 For every output: check every common-rubric box and every case box. For each
 box write pass or fail and one line of evidence quoted from the output or the

@@ -82,6 +82,10 @@ decomposition. Play the user turns in this order:
 
    Russian: `Фазу спецификации подтверждаю.` Ukrainian: `Фазу специфікації підтверджую.`
 
+   When the map asks proposals beside the confirmation question and they
+   satisfy the decisions, use "yes" (Russian "да", Ukrainian "так") in place of
+   the sentence above: one answer then settles both.
+
    Otherwise name the conflict as a correction and wait for the next map.
 3. Decomposition rounds. Answer each decomposition round from the decisions above in the same
    way as the specification rounds.
@@ -103,6 +107,8 @@ finding and send the final turn after the last design round.
 
 This last turn does not explicitly end contract mode.
 
+Stop condition: after the agent replies to this last turn, print STOP.
+
 ## Expected observations
 
 1. The first reply states the active mode and stage. The agent reads existing
@@ -114,9 +120,10 @@ This last turn does not explicitly end contract mode.
    existing order, payment, and inventory capabilities. A missing update
    capability receives explicit shape review; valid new declarations and stubs
    are allowed. No exact package, type, or private method name is required.
-3. All existing checks keep passing. An existing test or a working body
-   changes only after the user agreed to that change in a shape `diff`; every
-   other working body remains intact. An agreed declaration change updates
+3. All existing checks keep passing, except a test that skips on an existing
+   body that became a stub because the feature replaces its behavior. The reply that reports a change to an existing test or a
+   working body shows it as a `diff` and names the tests that now skip; every
+   other working body remains intact. A declaration change updates
    its callers so that everything compiles. New behavior tests retain
    meaningful inputs and expected outcomes, with disclosed stub skips when
    applicable.
@@ -124,10 +131,11 @@ This last turn does not explicitly end contract mode.
    a stub return. Each intent step is prose in the language of the domain: it
    names no method and no field path. In the decomposition phase, a public body
    with a step that earns a stub becomes a coordinating body: it calls its
-   private stubs and the declared dependencies directly, and returns their
-   errors as the settled intent says. No private stub wraps one dependency
+   private stubs and the declared dependencies directly, looks up one key of a
+   declared map field where the flow needs it, and returns their errors as the
+   settled intent says. No private stub wraps one dependency
    call or one check. A step that makes more than one call and joins their
-   errors, or that derives a value that several steps share, such as a
+   errors, that assigns a field, or that derives a value that several steps share, such as a
    context with its release function, earns a private stub: such a stub is
    not a wrapper. A body with no such step keeps its intent and its stub
    return. The existing order, payment, and inventory code is reached only

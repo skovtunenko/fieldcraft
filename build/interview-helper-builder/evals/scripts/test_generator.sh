@@ -16,23 +16,24 @@ check_spec="$(dirname "${BASH_SOURCE[0]}")/check_spec.py"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/ihb-test.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
-signals() { # <prefix> <count> -> JSON array lines, one signal per line
-  local i
-  for ((i = 1; i <= $2; i++)); do
-    printf '        "%s signal %d is observable"%s\n' "$1" "$i" "$([[ $i -lt $2 ]] && echo ,)"
+signals() {
+  local prefix=$1 count=$2 i
+  for ((i = 1; i <= count; i++)); do
+    printf '        "%s signal %d is observable"%s\n' "$prefix" "$i" "$([[ $i -lt $count ]] && echo ,)"
   done
 }
 
-question() { # <id> <index>
+question() {
+  local id=$1 index=$2
   cat <<EOF
       {
-        "id": "$1", "index": "$2", "title": "Title $1", "purpose": "Tests observable signal depth.",
-        "ask": "Ask $1", "followups": [], "cue": "Cue $1",
+        "id": "$id", "index": "$index", "title": "Title $id", "purpose": "Tests observable signal depth.",
+        "ask": "Ask $id", "followups": [], "cue": "Cue $id",
         "positives": [
-$(signals "$1 positive" 8)
+$(signals "$id positive" 8)
         ],
         "negatives": [
-$(signals "$1 negative" 6)
+$(signals "$id negative" 6)
         ]
       }
 EOF
@@ -69,24 +70,23 @@ sed 's|"outOfScope": \["Nothing."\]|"outOfScope": ["Saga compensation step, rate
 generate() { sed '1s/^{/{"approval": {"by": "Interviewer", "at": "2026-10-28T11:55:00+01:00", "quote": "Approved."},/' "$1" > "$tmp/self-approved.json"; uv run --script "$gen" --spec "$1" --approved "$tmp/self-approved.json" --output "$2" --template "$skill/assets/interview-helper-template.html"; }
 
 failed=0
-report() { # <case> <failure-count>
-  if [[ $2 -eq 0 ]]; then echo "$1 pass"; else echo "$1 FAIL"; failed=1; fi
+report() {
+  local case_id=$1 failure_count=$2
+  if [[ $failure_count -eq 0 ]]; then echo "$case_id pass"; else echo "$case_id FAIL"; failed=1; fi
 }
 
-# expect_reject <spec> <error substring>: generator must exit non-zero with that substring.
 expect_reject() {
-  local out
-  if out="$(generate "$1" "$tmp/rejected.html" 2>&1)"; then
-    echo "  $(basename "$1"): generator accepted it" >&2
+  local spec=$1 expected_error=$2 out
+  if out="$(generate "$spec" "$tmp/rejected.html" 2>&1)"; then
+    echo "  $(basename "$spec"): generator accepted it" >&2
     return 1
   fi
-  if [[ $out != *"$2"* ]]; then
-    echo "  $(basename "$1"): expected '$2', got: $out" >&2
+  if [[ $out != *"$expected_error"* ]]; then
+    echo "  $(basename "$spec"): expected '$expected_error', got: $out" >&2
     return 1
   fi
 }
 
-# M1: valid spec generates; each broken spec is rejected with its named error.
 m1=0
 generate "$tmp/valid.json" "$tmp/valid.html" > /dev/null 2>&1 || { echo "  valid.json: generator rejected it" >&2; m1=$((m1 + 1)); }
 expect_reject "$tmp/minutes.json" 'section minutes sum to 30, expected durationMinutes 45' || m1=$((m1 + 1))
@@ -97,7 +97,6 @@ expect_reject "$tmp/pay.json" 'remove compensation data (rates, salary, pay rang
 generate "$tmp/no-pay.json" "$tmp/no-pay.html" > /dev/null 2>&1 || { echo "  no-pay.json: generator rejected it" >&2; m1=$((m1 + 1)); }
 report M1 "$m1"
 
-# M2: validator passes the generated HTML and fails a copy with an external script.
 m2=0
 out="$(uv run --script "$val" "$tmp/valid.html" 2>&1)" && [[ $out == VALID:* ]] || { echo "  valid.html: $out" >&2; m2=$((m2 + 1)); }
 sed 's|<head>|<head><script src="https://x"></script>|' "$tmp/valid.html" > "$tmp/external.html"
@@ -107,21 +106,18 @@ if out="$(uv run --script "$val" "$tmp/external.html" 2>&1)" || [[ $out != *'ext
 fi
 report M2 "$m2"
 
-# M3: the skill is model-invoked in both files.
 m3=0
-rg -q '^disable-model-invocation:' "$skill/SKILL.md" && { echo "  SKILL.md has disable-model-invocation" >&2; m3=$((m3 + 1)); }
-rg -q '^\s*allow_implicit_invocation: true$' "$skill/agents/openai.yaml" || { echo "  openai.yaml lacks allow_implicit_invocation: true" >&2; m3=$((m3 + 1)); }
+grep -q '^disable-model-invocation:' "$skill/SKILL.md" && { echo "  SKILL.md has disable-model-invocation" >&2; m3=$((m3 + 1)); }
+grep -qE '^[[:space:]]*allow_implicit_invocation: true$' "$skill/agents/openai.yaml" || { echo "  openai.yaml lacks allow_implicit_invocation: true" >&2; m3=$((m3 + 1)); }
 report M3 "$m3"
 
-# M4: the runtime surface cites nothing from evals/.
 m4=0
-if hits="$(cd "$skill" && rg --hidden --no-ignore --follow -n evals SKILL.md references scripts assets agents)"; then
+if hits="$(cd "$skill" && grep -Rn evals SKILL.md references scripts assets agents)"; then
   echo "$hits" | sed 's/^/  /' >&2
   m4=1
 fi
 report M4 "$m4"
 
-# M5: the analysis prompt's XML tags stay balanced when a note and the transcript carry Markdown and tag-like text.
 if command -v node > /dev/null; then
   m5=0
   node - "$tmp/valid.html" <<'JS' || m5=1
@@ -154,9 +150,6 @@ else
   echo "M5 skip (node not found)"
 fi
 
-# M6: saveHtml bakes the current state into #embeddedState with every < escaped,
-# so a note carrying a closing script tag cannot break out of the embedded block,
-# and the block parses back to the same state.
 if command -v node > /dev/null; then
   m6=0
   node - "$tmp/valid.html" <<'JS' || m6=1
@@ -205,15 +198,10 @@ else
   echo "M6 skip (node not found)"
 fi
 
-# M7: a spec that still carries the retired redirectPhrases field generates
-# (valid.json keeps it), and the page has no redirect-phrases card.
 m7=0
 ! grep -qE 'id="redirectList"|Redirect phrases' "$tmp/valid.html" || { echo "  valid.html: redirect-phrases card is back" >&2; m7=$((m7 + 1)); }
 report M7 "$m7"
 
-# M8: with the File System Access API available, the first Save HTML asks for a
-# file and later saves overwrite it through the kept handle; a cancelled dialog
-# saves nothing; a failed write resets the handle and falls back to a dated copy.
 if command -v node > /dev/null; then
   m8=0
   node - "$tmp/valid.html" <<'JS' || m8=1
@@ -312,8 +300,6 @@ else
   echo "M11 skip (node not found)"
 fi
 
-# M12: --approved passes the matching plan and refuses drift without writing HTML;
-# language "ru" admits Cyrillic content, sets the page language, and validates.
 m12=0
 sed '1s/^{/{"approval": {"by": "Interviewer", "at": "2026-10-28T11:55:00+01:00", "quote": "Approved."},/' "$tmp/valid.json" > "$tmp/approved.json"
 generate_approved() { uv run --script "$gen" --spec "$1" --approved "$tmp/approved.json" --output "$2" --template "$skill/assets/interview-helper-template.html"; }
@@ -331,8 +317,6 @@ grep -q '<html lang="ru">' "$tmp/russian.html" 2>/dev/null || { echo "  russian.
 out="$(uv run --script "$val" "$tmp/russian.html" 2>&1)" && [[ $out == VALID:* ]] || { echo "  russian.html: $out" >&2; m12=$((m12 + 1)); }
 report M12 "$m12"
 
-# M13: the stamp names the skill version from SKILL.md; the validator fails a stamp
-# without it, and the generator refuses a SKILL.md with no metadata.version.
 m13=0
 version="$(sed -n 's/^  version: "\(.*\)"$/\1/p' "$skill/SKILL.md")"
 grep -q "· skill $version<" "$tmp/valid.html" || { echo "  valid.html: stamp lacks skill $version" >&2; m13=$((m13 + 1)); }
@@ -348,7 +332,6 @@ if out="$(uv run --script "$tmp/noversion/scripts/$(basename "$gen")" --spec "$t
 fi
 report M13 "$m13"
 
-# M14: an opt-in candidateProfile generates and renders (test_profile.cjs); malformed profiles are rejected.
 m14=0
 profile='"candidateProfile": {"portrait": "Rare mix <img src=x onerror=alert(1)>", "standouts": [{"text": "Rare mix", "source": "CV"}], "inconsistencies": [{"text": "Overlapping roles", "source": "CV · dates", "ask": "How did the two roles overlap? → 1.1"}], "probes": [], "timeline": [{"from": "2020-08", "to": "2022-07", "org": "Citi <b>", "role": "Architect", "scale": "650 apps"}, {"from": "2020-07", "to": "2025-02", "org": "PwC", "kind": "parallel"}]}, '
 sed "s|\"redirectPhrases\"|$profile\"redirectPhrases\"|" "$tmp/valid.json" > "$tmp/profile.json"
@@ -374,17 +357,14 @@ else
 fi
 report M14 "$m14"
 
-# M15: automatic Background completeness, renderer output, and approved-plan preservation.
 m15=0
 uv run --script "$(dirname "${BASH_SOURCE[0]}")/test_background.py" || m15=1
 report M15 "$m15"
 
-# M16: explicit requirement links and approved-map preservation.
 m16=0
 uv run --script "$(dirname "${BASH_SOURCE[0]}")/test_requirements.py" || m16=1
 report M16 "$m16"
 
-# M17: local end-time correction preserves pause history and handles legacy limits.
 m17=0
 if command -v node > /dev/null; then
   node "$(dirname "${BASH_SOURCE[0]}")/test_timer_end.cjs" "$tmp/valid.html" || m17=1
@@ -393,22 +373,18 @@ else
 fi
 report M17 "$m17"
 
-# M18: follow-up probe pairs reference this question's own signals once.
 m18=0
 uv run --script "$(dirname "${BASH_SOURCE[0]}")/test_probes.py" || m18=1
 report M18 "$m18"
 
-# M19: state keys (slug) keep ASCII keys, separate non-Latin text, match the template JS.
 m19=0
 uv run --script "$(dirname "${BASH_SOURCE[0]}")/test_slugs.py" || m19=1
 report M19 "$m19"
 
-# M20: candidate-bound approval, original names, consistent timeboxes, and score labels.
 m20=0
 uv run --script "$(dirname "${BASH_SOURCE[0]}")/test_review_fixes.py" || m20=1
 report M20 "$m20"
 
-# check_spec.py (C11 tool): passes the valid spec, fails the broken ones.
 cs=0
 uv run --script "$check_spec" "$tmp/valid.json" > /dev/null || { echo "  check_spec rejected valid.json" >&2; cs=$((cs + 1)); }
 for bad in minutes pos7 neg5 cyrillic; do

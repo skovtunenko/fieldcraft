@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.12.15.1" skillflow-version="2026.12.15.2"
+skillflow 1.0 skill-version="2026.12.26.3" skillflow-version="2026.12.15.2"
 
 context "The skill builds a candidate-specific interview plan with the interviewer and renders the approved plan into one offline HTML helper." {
 	input sources "Role description, CV, prior feedback, remarks, and prepared questions in any file form; connected sources only on request."
@@ -43,13 +43,10 @@ phase candidate-gate ref="Gate: candidate and role" "Gate 1 confirms the candida
 		tools calendar slack drive
 		output card "The candidate card, with a Missing list."
 		output role-understanding "The agent's reading of the role."
-
-		// ? The skill does not say what happens when a named connected source is unavailable (SKILL.md:37, SKILL.md:39).
-		catch "A connected source is unavailable: its facts go under Missing, then the flow continues."
+		catch "A connected source is unavailable: its facts go under Missing, then gate 1 asks for them."
 	}
 
-	// ? The skill allows source questions at any time; this decide sits where the sources are first read (SKILL.md:39, references/candidate-insights.md:74).
-	decide clarify-sources "Is a source unreadable, contradictory, or unable to settle a decision?" by=llm {
+	decide clarify-sources "Is a source unreadable, contradictory, or unable to settle a decision?" by=llm "The question can come later too; it is shown once, where the sources are first read." {
 		when yes {
 			step clarify by=llm "Ask the interviewer about that part of the sources."
 		}
@@ -99,13 +96,14 @@ phase strategy ref="Build the interview strategy" "Step 4 builds the interview s
 		}
 	}
 
-	// ? The skill does not say who fixes a conflicting nested .gitignore rule (references/plan-review.md:51).
-	// ? The skill names no next step for a bad path or unavailable Git (references/plan-review.md:40, references/plan-review.md:43, scripts/review_plan.py:361).
-	// ? No step removes the temporary files or their rules after the run (references/plan-review.md:54).
 	step register-draft by=code file="scripts/review_plan.py" ref="Temporary files" "Register the draft path with `ignore` before its first write." {
 		output gitignore
 
-		catch "When a nested rule overrides the path, fix that rule and run `ignore` again. For a bad path or no Git, the skill names no next step." {
+		catch """
+			- A nested rule overrides the path: fix that rule, tell the interviewer what changed, then run `ignore` again.
+			- The path is outside the output folder or has a line break: choose another path, then run `ignore` again.
+			- Git cannot be inspected: write no temporary file, report the reason, and wait for the user.
+			""" {
 			output gitignore
 		}
 	}
@@ -125,14 +123,12 @@ phase structure-gate ref="Gate: visual interview structure" "Step 5 gets the int
 			step fill-structure by=llm "Place every question in timeboxed sections and link each section to its requirements."
 
 			phase review-rounds "Render the same page again after each revision. Repeat until the interviewer approves. Save the approval record once, after review." {
-				// ? On a damaged review template the skill says to reinstall, but not who acts or whether the flow ends (scripts/review_plan.py:304).
 				step render-review by=code file="scripts/review_plan.py" ref="Render and collect comments" "Render the draft into the review page, open it, and ask the interviewer to paste its review prompt into chat." {
 					output review-html "The visual review page of the draft."
-					catch "Fix the draft or the output path, then render again; on a damaged template, reinstall the skill."
+					catch "Fix the draft or the output path, then render again. On a damaged template, ask the user to reinstall the skill, then render again."
 				}
 
-				// ? The skip question is only an example with no fixed place, but its yes counts as approval (SKILL.md:32, SKILL.md:159).
-				gate approve-structure "Do you approve the revised interview structure?" ref="Apply requests and continue" "A yes to a skip question also approves. Otherwise apply the pasted requests to the same draft and resolve the comments before the next render."
+				gate approve-structure "Do you approve the revised interview structure?" ref="Apply requests and continue" "The agent may offer to skip the review; a yes also approves. Otherwise apply the pasted requests to the same draft and resolve the comments before the next render."
 			}
 		}
 	}
@@ -150,7 +146,6 @@ phase enrichment ref="Create the interview spec" "Step 6 enriches the approved d
 
 phase generate-validate "Steps 7 and 8 generate the page from the spec and check it." {
 	phase generation-rounds "Repeat generation and validation after each correction. A change to the approved copy first requires fresh approval." {
-		// ? The skill names no next step when the template or the skill version cannot be read (scripts/generate_interview_helper.py:344, scripts/generate_interview_helper.py:380, scripts/generate_interview_helper.py:407).
 		step generate by=code file="scripts/generate_interview_helper.py" ref="Generate the HTML deterministically" "Validate timeboxes and the approved candidate, role, and plan; render the page and print its approval record." {
 			output helper-html
 			output check-results "The lines that the generator and the validator print."
@@ -159,7 +154,7 @@ phase generate-validate "Steps 7 and 8 generate the page from the spec and check
 				- No complete approval record: go back to the structure gate.
 				- The spec drifts from the copy or breaks the schema: fix the spec, never the copy, then generate again.
 				- The spec or the copy carries compensation data: remove it; a changed copy needs a new approval record.
-				- The template or the skill version is unreadable: no next step.
+				- The template or the skill version is unreadable: ask the user to reinstall the skill, then generate again.
 				""" {
 				output helper-html
 			}
@@ -178,5 +173,11 @@ phase generate-validate "Steps 7 and 8 generate the page from the spec and check
 
 step deliver by=llm ref="Return only the useful deliverable" "Open the page, give a file link, quote the approval record, and report each check separately. After a skipped review, also list the new questions." {
 	tools host-preview
-	catch "No host preview: give the file link alone, then end normally."
+	catch "No host preview: give the file link alone, then continue."
+}
+
+decide clean-up "May the agent delete the temporary files of this run?" by=human ref="Clean up" "Asked once, at the end of the delivery reply, with their paths. Without a yes, the files stay." {
+	when yes {
+		step delete-temporary by=llm "Delete only the temporary files of this run. The final page, the spec, the approved plan, and the .gitignore rules stay."
+	}
 }

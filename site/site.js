@@ -15,7 +15,7 @@
   function command(picks) {
     const flags = picks.map((name) => ` --skill ${name}`).join("");
     if (tool === "skills") return `npx skills add ${repo}${flags}`;
-    if (tool === "kasetto") return `kst add https://github.com/${repo}${flags} --project`;
+    if (tool === "kasetto") return `test -f kasetto.yaml || echo "agent: claude-code" > kasetto.yaml\nkst add https://github.com/${repo}${flags} --project`;
     const folder = repo.split("/")[1];
     return [`git clone https://github.com/${repo}`, "# the skills folder of your agent: .claude/skills for Claude Code, .agents/skills for Codex", "SKILLS_DIR=.claude/skills", 'mkdir -p "$SKILLS_DIR"',
       ...(picks.length ? picks : ["*"]).map((name) => `cp -R ${folder}/skills/${name} "$SKILLS_DIR"`)].join("\n");
@@ -59,7 +59,6 @@
     if (value) document.documentElement.dataset.theme = value; else delete document.documentElement.dataset.theme;
     for (const button of $$("[data-theme-btn]")) button.setAttribute("aria-pressed", String(button.dataset.themeBtn === (value ?? "")));
     store.set("fieldcraft.theme", value);
-    // the phone button steps through the three themes: its data holds the next one, its icon the current one
     const now = THEMES.includes(value) ? value : "", next = THEMES[(THEMES.indexOf(now) + 1) % THEMES.length];
     const cycle = document.querySelector("[data-theme-cycle]");
     cycle.dataset.themeCycle = next;
@@ -83,21 +82,18 @@
       const text = button.closest("section").querySelector("[data-command]").textContent;
       (navigator.clipboard?.writeText(text) ?? Promise.reject()).then(() => toast("Command copied"), () => toast("Copy failed: select the command and copy it"));
     }
-    // the sample question card of interview-helper-builder: in a data-one group, one button stays pressed
     else if ("press" in data) {
       const pressed = button.getAttribute("aria-pressed") === "true";
       for (const other of $$("[data-press]", button.closest("[data-one]"))) other.setAttribute("aria-pressed", "false");
       button.setAttribute("aria-pressed", String(!pressed));
     }
-    // a click can hide its own button (a card leaves the "In kit" view); the focus goes to what took its place
-    if (button.closest("[hidden]")) document.querySelector(".question:not([hidden]) .kit-btn, #filterEmpty:not([hidden]) button")?.focus();
+    const hiddenByItsOwnClick = button.closest("[hidden]");
+    if (hiddenByItsOwnClick) document.querySelector(".question:not([hidden]) .kit-btn, #filterEmpty:not([hidden]) button")?.focus();
   });
 
-  // sticky offsets follow the real height of the top bar
   const bar = document.getElementById("topbar");
   new ResizeObserver(() => document.documentElement.style.setProperty("--header-height", `${bar.offsetHeight}px`)).observe(bar);
 
-  // below 1080 px the list of skills scrolls sideways: the aside names the edges that have more skills behind them
   const navList = document.querySelector(".nav-list"), side = navList.closest("aside");
   const edges = () => {
     const more = [];
@@ -108,7 +104,6 @@
   navList.addEventListener("scroll", edges, {passive: true});
   new ResizeObserver(edges).observe(navList);
 
-  // the list of skills marks the card that the reader is on
   const spy = new IntersectionObserver((entries) => {
     for (const entry of entries) if (entry.isIntersecting) for (const link of $$("[data-nav]")) link.classList.toggle("nav-now", link.dataset.nav === entry.target.id);
   }, {rootMargin: "-25% 0px -65% 0px"});

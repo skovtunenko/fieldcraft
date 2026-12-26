@@ -24,8 +24,7 @@ ROOT = next(p for p in Path(__file__).resolve().parents if (p / "skills").is_dir
 SKILL = next(ROOT.glob("skills/**/auditing-skill-best-practices/SKILL.md")).parent
 SCRIPT = SKILL / "scripts/render_report.py"
 SAMPLE = Path(__file__).resolve().parents[1] / "fixtures/review/findings-violating.json"
-# test data: a Russian override of some report and page labels; the shipped labels are English only
-RU_LABELS = {"report": {"article": "Правила статьи", "rejected": "Отклонено рецензентом", "fix": "Исправление",
+PARTIAL_RUSSIAN_LABELS = {"report": {"article": "Правила статьи", "rejected": "Отклонено рецензентом", "fix": "Исправление",
                         "script": "решено скриптом", "na_no_evaluation_material": "нет материалов оценки (BP-32)"},
              "page": {"accept": "Принять"}}
 
@@ -103,8 +102,8 @@ class ReportTests(unittest.TestCase):
     def test_localization_literal_text_rejections_and_fix_location(self):
         self.data["lang"] = "ru"
         _, _, report = self.render()
-        self.assertIn("## Article rules", report)  # no labels: English, whatever the language
-        self.data["labels"] = RU_LABELS
+        self.assertIn("## Article rules", report)
+        self.data["labels"] = PARTIAL_RUSSIAN_LABELS
         finding = self.data["failures"][0]
         finding["reviewer_reason"] = "Причина: `это` не нужно."
         self.data["failures"][1]["evidence"] = "строка <script> с `кодом`"
@@ -122,11 +121,11 @@ class ReportTests(unittest.TestCase):
         self.assertIn("<script>", report)
         self.assertIn("references/guide.md:7", report)
         self.assertIn("новый текст", report)
-        self.assertIn("## Other official sources", report)  # a label the override leaves out stays English
+        self.assertIn("## Other official sources", report)
         _, summary, _ = self.render(page=True)
         html = Path(summary["page"]).read_text()
         embedded = json.loads(re.search(r'<script type="application/json" id="audit-data">(.*?)</script>', html, re.S)[1])
-        self.assertEqual(embedded["labels"], RU_LABELS)  # the same override reaches the page
+        self.assertEqual(embedded["labels"], PARTIAL_RUSSIAN_LABELS)
         self.data["labels"] = {"report": {"article": "Rules of {s}"}}
         result = self.run_cli(self.findings)
         self.assertEqual(result.returncode, 2)
@@ -208,13 +207,14 @@ class ReportTests(unittest.TestCase):
         decided = set(checker["rules"]) | set(checker["not_applicable"])
         self.assertTrue(all(rule["status"] != "fail" for rule in checker["rules"].values()))
         full = [{**rule, "status": "pass"} for rule in self.data["rules"]]
-        partial = {**self.data, "failures": [], "lang": "ru", "labels": RU_LABELS,
+        partial = {**self.data, "failures": [], "lang": "ru", "labels": PARTIAL_RUSSIAN_LABELS,
                    "rules": [r for r in full if r["id"] not in decided]}
-        self.assertEqual(self.run_cli(self.findings, data=partial).returncode, 2)  # incomplete without the flag
+        without_the_flag = self.run_cli(self.findings, data=partial)
+        self.assertEqual(without_the_flag.returncode, 2)
         result = self.run_cli(self.findings, "--mechanical", data=partial)
         self.assertEqual(result.returncode, 0, result.stderr)
         saved = json.loads(self.findings.read_text())
-        self.assertEqual([r["id"] for r in saved["rules"]], [r["id"] for r in full])  # complete, in catalogue order
+        self.assertEqual([r["id"] for r in saved["rules"]], [r["id"] for r in full])
         status = {r["id"]: r for r in saved["rules"]}
         for rid, rule in checker["rules"].items():
             self.assertEqual(status[rid]["status"], rule["status"])
@@ -222,7 +222,6 @@ class ReportTests(unittest.TestCase):
         self.assertEqual((status["BP-33"]["status"], status["BP-33"]["evidence"]), ("n/a", "нет материалов оценки (BP-32)"))
         self.assertEqual(json.loads(result.stdout)["counts"]["other"]["fail"], 0)
 
-        # the model may judge a pre-decided n/a rule itself; a mechanical status it contradicts is refused
         own = copy.deepcopy(partial)
         own["rules"].append({"id": "BP-33", "status": "pass", "evidence": "evaluations kept at a location the user named"})
         self.assertEqual(self.run_cli(self.findings, "--mechanical", data=own).returncode, 0)
@@ -232,9 +231,8 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("BP-04", result.stderr)
         self.assertIn("binding", result.stderr)
-        self.assertEqual(json.loads(self.findings.read_text()), own)  # a refused run leaves the findings as written
+        self.assertEqual(json.loads(self.findings.read_text()), own)
 
-        # a mechanical failure still needs the model's failure entry
         (self.target / "SKILL.md").write_text("---\nname: Target\ndescription: Does a thing.\n---\n\nBody.\n")
         result = self.run_cli(self.findings, "--mechanical", data=partial)
         self.assertEqual(result.returncode, 2)

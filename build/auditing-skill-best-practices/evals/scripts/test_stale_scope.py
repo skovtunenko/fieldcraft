@@ -68,12 +68,13 @@ class ScopeTest(unittest.TestCase):
             write("added.md", "New\n")
             (target / "deleted.md").unlink()
             (target / "old.md").rename(target / "new.md")
-            git("add", "target/SKILL.md")  # Include both staged and unstaged changes.
+            staged, unstaged = "SKILL.md", "references/basics.md"
+            git("add", f"target/{staged}")
             result = cli("stale_scope.py", target, findings)
             self.assertEqual(result.stderr, "")
             self.assertEqual(len(result.stdout.splitlines()), 1)
             card = json.loads(result.stdout)
-            self.assertEqual(card["changed"], ["SKILL.md", "references/basics.md"])
+            self.assertEqual(card["changed"], [staged, unstaged])
             self.assertEqual(card["added"], ["added.md"])
             self.assertEqual(card["deleted"], ["deleted.md"])
             self.assertEqual(card["renamed"], [{"from": "old.md", "to": "new.md"}])

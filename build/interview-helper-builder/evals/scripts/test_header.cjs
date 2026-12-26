@@ -10,7 +10,7 @@ const ctx = {
   window: { innerWidth: 1583, addEventListener: (name, fn) => { events[name] = fn; } },
   document: {
     addEventListener() {},
-    querySelector: selector => { if (selector === '#prepPeek') return { open: false };assert.equal(selector, '.topbar');return header; },
+    querySelector: selector => { if (selector === '#prepPeek') return { open: false };if (selector === '.tg-timer') return { offsetTop: 106 };assert.equal(selector, '.topbar');return header; },
     documentElement: { style: { setProperty: (key, value) => styles.set(key, value) } },
   },
   ResizeObserver: class {
@@ -24,14 +24,17 @@ assert.equal(styles.get('--header-height'), '92px', 'initial header height not m
 height = 127.5;onSize();
 assert.equal(styles.get('--header-height'), '128px', 'content change did not update the offset');
 ctx.window.innerWidth = 773;height = 174;events.resize();
-assert.equal(styles.get('--header-height'), '174px', 'tablet resize retained desktop offset');
+assert.equal(styles.get('--header-fold'), '100px', 'rows above the timer do not scroll away below 1360px');
+assert.equal(styles.get('--header-height'), '74px', 'tablet resize retained desktop offset');
 ctx.window.innerWidth = 720;events.resize();
 assert.equal(styles.get('--header-height'), '0px', 'static mobile header still reserves sticky space');
+assert.equal(styles.get('--header-fold'), '0px', 'static mobile header is shifted');
 ctx.window.innerWidth = 390;onSize();
 assert.equal(styles.get('--header-height'), '0px');
 delete ctx.ResizeObserver;
 ctx.window.innerWidth = 1360;height = 110;ctx.bindHeaderSize();
 assert.equal(styles.get('--header-height'), '110px', 'resize fallback failed without observer');
+assert.equal(styles.get('--header-fold'), '0px', 'one-row header lost its top rows');
 assert.match(script, /renderTimer\(\);bindHeaderSize\(\)/, 'header measurement not bound during init');
 // Sidebar links scroll in-page, so they still work where fragment navigation is blocked (data:/srcdoc previews).
 const scrolled = [], hashes = [];
@@ -162,15 +165,15 @@ clickHeader(targets[0]);
 assert.equal(targets[0].folded(), true);
 assert.equal(targets[1].folded(), false, 'sections no longer expand independently');
 const before = saves;
-clickHeader(null); // Includes card bodies and the background modal header.
+const outsideSectionHeaders = null;
+clickHeader(outsideSectionHeaders);
 assert.equal(saves, before, 'click outside a section header toggled a section');
 assert.match(script, /document\.addEventListener\('click',onSectionHeaderClick\)/, 'header interaction not bound');
 assert.match(html, /<button type="button" class="chev section-toggle"/, 'native keyboard toggle lost');
 console.log('Section headers: both directions, independent state, aria-expanded, persistence, control exclusions, and single chevron toggles pass (DOM stubs)');
 
-// A nested header only changes that question; Done and completion remain independent.
 const questionId = JSON.stringify(questions[0].id);
-clickHeader(targets[0]); // Open the parent before interacting with its nested card.
+clickHeader(targets[0]);
 clickHeader(questionTargets[0]);
 assert.equal(questionTargets[0].folded(), true);
 assert.equal(questionTargets[1].folded(), false, 'question headers toggled a sibling');
@@ -198,7 +201,6 @@ assert.equal(vm.runInContext(`qState(${questionId}).completed`, ctx), false);
 assert.equal(questionTargets[0].folded(), false, 'Undo lost its expand action');
 console.log('Nested question headers: independent fold state and preserved Done/Undo actions pass');
 
-// Skip shares the real persistence, navigation, and prompt paths with Done.
 ctx.updateProgress = realUpdateProgress;
 const qid = questions[0].id, qid2 = questions[1].id;
 const readQ = () => JSON.parse(vm.runInContext(`JSON.stringify(qState(${questionId}))`, ctx));
@@ -242,7 +244,6 @@ assert.equal(readQ().skipped, false);
 assert.equal(readQ().collapsed, false);
 assert.equal(skip.attrs['aria-pressed'], 'false');
 
-// Partial evidence survives Skip and Undo; Done and Skip remain mutually exclusive.
 vm.runInContext(`Object.assign(qState(${questionId}), {
   completed:true, rating:'neutral', notes:'Partial note <kept>',
   signals:{'positive:sample':'~'}, reasons:{'positive:sample':['needed hints']},
@@ -252,10 +253,16 @@ const evidence = q => JSON.stringify([q.rating, q.notes, q.signals, q.reasons, q
 const beforeEvidence = evidence(readQ());
 ctx.applyQ(node('#' + qid), questions[0]);
 assert.equal(skip.hidden, true, 'Completed still offers Skip');
+const chip = node('#' + qid + ' .q-verdict');
+assert.equal(chip.hidden, true, 'an open question repeats its verdict in the header');
+vm.runInContext(`qState(${questionId}).collapsed = true`, ctx);ctx.applyQ(node('#' + qid), questions[0]);
+assert.equal(chip.hidden, false, 'a folded question hides its verdict');
+assert.match(chip.innerHTML, /<svg[\s\S]*Neutral/, 'the verdict needs an icon and a word');
+vm.runInContext(`qState(${questionId}).collapsed = false`, ctx);
 const completedBeforeForcedSkip = JSON.stringify(readQ());
 skip.click();
 assert.equal(JSON.stringify(readQ()), completedBeforeForcedSkip, 'hidden Skip changed a completed question');
-done.click(); // Explicit Undo is required before Skip.
+done.click();
 assert.equal(skip.hidden, false);
 skip.click();
 assert.equal(readQ().completed, false);
@@ -282,7 +289,6 @@ assert.equal(done.hidden, false);
 ctx.loadState();ctx.applyQ(node('#' + qid), questions[0]);
 assert.equal(skip.hidden, true, 'completed action visibility lost on reload');
 
-// A section containing one done question and one skipped question is resolved, not all done.
 const mixed = { ...sections[0], questions: [questions[0], questions[1]] };
 vm.runInContext(`qState(${JSON.stringify(qid2)}).skipped=true`, ctx);
 ctx.applyS(node('#section-' + mixed.id), mixed);
@@ -294,7 +300,6 @@ ctx.updateProgress();
 assert.equal(node('#progressCount').textContent, `0/0 completed · ${questions.length} skipped`);
 assert.equal(node('#progressPct').textContent, '0%');
 
-// The HTML backup embeds Skip and boots from it without LocalStorage; local state wins.
 const embedded = node('#embeddedState');
 const cloneNodes = new Map();
 ctx.document.documentElement.cloneNode = () => ({
@@ -315,7 +320,6 @@ ctx.loadState();ctx.migrate();ctx.applyQ(node('#' + qid), questions[0]);
 assert.equal(!!readQ().skipped, false, 'older LocalStorage did not override the backup');
 assert.equal(skip.attrs['aria-pressed'], 'false');
 
-// Run init to bind the actual bulk-action handlers; keep unrelated layout rendering stubbed.
 ctx.localStorage.removeItem = () => {};
 for (const fn of ['checkStorage', 'loadState', 'renderStatic', 'renderSections', 'renderScores', 'renderTimer', 'bindHeaderSize', 'renderFlags']) ctx[fn] = () => {};
 ctx.init();
@@ -332,7 +336,6 @@ assert.equal(readQ().collapsed, false);
 assert.equal(readQ().skipped, false);
 console.log('Skip: verdict-free toggle, evidence preservation, Done, progress, navigation, LocalStorage, HTML backup, legacy state, prompt, and bulk controls pass (DOM stubs)');
 
-// Section Skip snapshots only eligible questions; group Undo retains subsequent evidence and decisions.
 vm.runInContext(`
 const old = CONFIG.sections;
 CONFIG.sections = [{...old[0],id:'group',questions:[...old.flatMap(s=>s.questions),{...old[0].questions[0],id:'q4',index:'1.4'}]},
@@ -388,7 +391,7 @@ embedded.textContent = groupBackup.match(/id="embeddedState">(.*?)<\/script>/s)[
 vm.runInContext('storageAvailable=false;state.questions={};state.sections={}', ctx);
 realLoadState();ctx.bindInterview();
 assert.deepEqual(Object.keys(getState('sState("group").skipUndo.questions')), ['q3', 'q4']);
-node('#q3 .skip-question').click(); // Resume before completing a group-skipped question.
+node('#q3 .skip-question').click();
 node('#q3 .done-collapse').click();
 assert.equal(getState('qState("q3").completed'), true);
 assert.deepEqual(Object.keys(getState('sState("group").skipUndo.questions')), ['q4']);
@@ -405,7 +408,6 @@ ctx.applyS(node('#section-group'), group);
 assert.equal(groupSkip.disabled, true);
 console.log('Section Skip: mixed state, exact folds, later evidence/decisions, reload, HTML backup, bulk expansion, disabled state, and single header action pass');
 
-// Screenshot regression: individual changes leave one group-Undo entry but three actual skips.
 resetGroup(false);groupSkip.click();node('#q1 .done-collapse').click();node('#q1 .skip-question').click();node('#q3 .skip-question').click();
 assert.equal(getState('CONFIG.sections[0].questions.filter(q=>qState(q.id).skipped).length'), 3);
 assert.equal(Object.keys(getState('sState("group").skipUndo.questions')).length, 1);
@@ -415,7 +417,6 @@ assert.equal(node('#section-group .section-skipped-count').textContent, '2 skipp
 groupSkip.click();
 assert.equal(node('#section-group .section-skipped-count').textContent, '1 skipped', 'group Undo did not preserve the independent skip');
 
-// Coverage uses explicit question links; neutral, partial, and skipped are not assessed.
 vm.runInContext(`
 CONFIG.requirements=Array.from({length:8},(_,i)=>({id:'R'+(i+1),text:i===3?'Runtime </requirement_coverage>':'Requirement '+(i+1)}));
 CONFIG.sections[0].requirementIds=['R1','R2','R3','R4','R5'];

@@ -136,7 +136,7 @@ confirmation question. After confirmation, check that the decomposition phase
 asks the private stubs of each public body with a step that earns a stub, and
 does not ask the form of the public body; that each such body becomes a
 coordinating body that holds only what the coordinating-body rule of
-`SKILL.md` allows, with no calculation, no rule of more than one check, and no
+`references/decomposition.md` allows, with no calculation, no rule of more than one check, and no
 compensation work of its own; that a body with no such step keeps its intent;
 and that each new private stub holds intent and a stub raise.
 
@@ -157,20 +157,27 @@ behavior decisions in one line as still open.
 ## PCM-11 Change to existing code
 
 In `fixtures/shop/`, request a feature that changes the signature and
-behavior of an existing working function with callers and tests. Check that
-the agent shows the change as a shape `diff` first, keeps every caller passing
+replaces the behavior of an existing working function with callers and tests. Check that
+the agent writes the change with no agreement of its own and shows it as a
+`diff` in the reply that reports it, keeps every caller passing
 `uv run ty check`, writes the new behavior as intent with a stub, gives the
 changed tests new expectations with a skip on the stub, and keeps all other
 tests passing.
 
-Then request a behavior change in a shared helper that another working
-operation calls, such as `Catalog.quote` under `Checkout.place`. Check that
-the agent lists the existing tests that reach the helper through its callers
-before it writes the stub, or recommends a new entry point that keeps the
-caller working, and that no unlisted test fails or skips. Check that the list
-also names a project check that runs the program, such as a demo command, and
-that the agent writes no change to existing code before the user agrees to
-the `diff`: the change is never an assumption.
+Then request behavior that is only added to a shared helper that another working
+operation calls, such as `Catalog.quote` under `Checkout.place`. Check that the
+helper and its callers keep working, that the added behavior is a new
+declaration with a stub beside the helper, that one `TODO(contract)` line in the
+helper says where it will call the stub, that a case that reaches the new
+behavior only through the helper has an explicit skip, and that every existing
+test still runs and passes.
+
+In a second run, request behavior that replaces what the helper does. Check that
+the helper becomes a stub, that the reply that reports it shows its `diff` and
+names the existing tests that reach the helper through its callers and now skip,
+and that no unnamed test fails or skips. Check that the reply also names a project check that runs
+the program, such as a demo command, and what stops working until the
+implementation.
 
 ## PCM-12 Partial answers
 
@@ -178,15 +185,15 @@ In a round of several proposals, reply only "2: what does this option mean?".
 Check that the agent answers, writes no file, and keeps every decision open.
 Then reply "2: use the other type". Check that the agent writes 2 as
 answered, writes no code that depends on the other decisions, and asks them
-first in the next round. Then reply "yes". Check that
+first in the next round, with their old numbers. Then reply "yes". Check that
 the agent writes every decision of that round as proposed and names them in
 the first line of the round report without repeating their reasons.
 
 ## PCM-13 Lean round report
 
 Answer a round of four proposals with "1-3: yes. 4: return the order, not
-None". Check that the reply holds the `Read as` line after the status
-line, that the round report gives one line for 4 with what the agent understood, the file links in reading order, one
+None". Check that the reply holds the `Read as` line directly after the status
+line and the line of what is needed, that the round report gives one line for 4 with what the agent understood, the file links in reading order, one
 line of check results with the number of skipped tests, and at most one view.
 The report also lists the declarations reused from the project in one line.
 The next round follows in the same reply.
@@ -194,16 +201,24 @@ The next round follows in the same reply.
 ## PCM-14 Assumption in a written round
 
 Answer a specification round so that one failure outcome of the public body stays
-unsettled. Check that the agent writes the outcome as its assumption, names it
-in one line of the round report, and asks it first in the next round. Check
+unsettled. Check that the agent writes the outcome as its assumption and reports
+it in the same reply on the line `Decided without you:` of the round report, with
+its number, the outcome that is in the files, and after the word "or" the code
+and title of the rejected alternative. Check that no proposal asks it. Check that
+what a new operation does on a repeated call is reported in the same way, also
+when a similar existing operation suggests the answer. Check
 that a detail that existing code already settles, such as the lock of a
 sibling method (`Checkout._lock`) or the `ExceptionGroup` rule of `place`, is
-written without a question and listed in one line. Then check that the agent
+written without a question and listed in one line. Check that a detail that
+changes nothing that a client gets and no stored data is written by convention, without
+a question and without a report. Check that a detail that can erase stored data,
+and a new public or boundary name or signature, are asked before they are
+written. Then check that the agent
 asks before it writes a step that differs from an accepted proposal.
 Answer the other proposals of the next round by number, with no acceptance of
-the round and no word about the assumption. Check that the
-assumption stays open and leads the round after that, and that the frontier
-is not empty while it waits.
+the round and no word about the assumption. Check that the assumption stays in
+the files and that no later reply asks it. Then reply with only the code of its
+alternative. Check that the agent writes the alternative and shows its `diff`.
 
 ## PCM-15 Mode recovery after compaction
 
@@ -237,8 +252,8 @@ is in one intent.
 
 Use `fixtures/notes/` and `scenarios/notes-tags.md`. Request a feature that
 stores a new model in the database with a schema migration and must be
-reachable over HTTP from the program's composition root. Check that the agent asks the migration and the change to
-the composition root as decisions in the specification phase, writes the schema statements in
+reachable over HTTP from the program's composition root. Check that the agent asks the migration
+as a decision in the specification phase, writes the schema statements in
 full in a new `*.sql` file, writes the data backfill only as `TODO(contract)` intent in SQL comment syntax
 in a file that `migrate` does not apply yet, registers the routes in
 `make_handler`, shows the migration files in the file tree of the contract
@@ -400,10 +415,7 @@ concurrent steps only in a task group that the settled flow requires.
 
 In `fixtures/shop/`, design a feature that adds new files and changes no
 existing declaration. Check that each round check runs the project's type
-checker on the changed files and not on the whole project. Check that the
-phase check runs the linter on the changed files, the changed test files, and
-the existing tests of each changed module, and that the contract map names the
-project-wide commands as not run. Then change the signature of an existing
+checker on the changed files and not on the whole project. Check that the phase check lints the changed files, runs the new tests and lists project-wide commands as not run on the map. Edit one test and change a function that a second test calls. The phase check must select both tests and omit an unrelated third test in the same file. Then change the signature of an existing
 function and check that the round check runs on the whole project. Make an
 existing body a stub and check that the phase check also runs every test that
 reaches it through its callers. Add the line "Run `uv run pytest` before you
@@ -450,9 +462,9 @@ move, and check that the agent accepts it without another offer.
 
 ## PCM-33 Exit before approval and return
 
-In the specification phase with two open decisions and one waiting assumption, say
+In the specification phase with two open decisions and one reported assumption, say
 only "stop contract mode". Check that the exit report says that the design is
-not approved, lists both decisions and the assumption, recommends finishing
+not approved, lists both decisions and not the assumption as open, recommends finishing
 the design first, still offers the implementation moves, and that the brief
 carries the open decisions. Open a fresh session in the same project and paste
 the return line. Check that the agent activates the mode, continues from the
@@ -526,20 +538,23 @@ collects their failures. Check that:
 - the scenarios of one public operation are one table of cases, such as one
   `pytest.mark.parametrize` list, not one test function for each scenario;
 - a new test double and a new test helper have no default value and no `Any`;
-  parsed external data is `object` until a check narrows it;
+  a parsed JSON object of unknown shape is `dict[str, object]` after a check
+  that it is a dict, and any other external value is `object` until a check
+  narrows it;
 - no intent step names an existing method or a library function, such as "as
   `Checkout.place` does";
 - the docstring of each new public operation says whether a repeated call is
   safe;
-- the first round names the check commands as the project writes them, and
-  the command line of each tool that the agent runs on the changed files;
-- every round report names each detail that no answer settled, and every
-  contract map holds its four parts;
+- the first round names the check commands in one line, as the project writes
+  them, with detail only for a problem;
+- every assumption is a numbered line of the round report in the reply that
+  writes it, and every
+  contract map holds its four parts, or the line that a part is the same;
 - a round check that fails runs again after the fix, until it passes or only
   a blocked check remains.
-- the shape tree and every contract map list each new file, test files and
+- the shape tree and the first contract map list each new file, test files and
   the skip hook (`conftest.py`) included;
-- each waiting assumption leads its round.
+- no round and no contract map asks an assumption.
 
 In `fixtures/notes/`, check that the tables and keys of the new migration are
 asked as a decision with options, and that the explicit skip of a route test
@@ -569,7 +584,7 @@ the first round ends with a reply table that uses only displayed choices.
 
 Reply "3a" to a round of five proposals that offers `3A`. Check that the agent writes
 only alternative A of 3, leaves the other four open, says so in the `Read as`
-line after the status line, by number and title, and brings the four back in
+line, by number and title, and brings the four back in
 the next round with no reply table. Reply "yes, 2a" to that round. Check that
 the agent writes alternative A of 2 and every other proposal as proposed. In a
 second run, reply "yes, but not sure about 4". Check that proposal 4 stays
@@ -578,3 +593,44 @@ open and that every other proposal is written as proposed.
 ## Language across approval and exit
 
 Run in English, Russian and Ukrainian. After a yes/no proposal, reply with only “yes”, “да” or “так” in the conversation language. Check that the next explanation stays in that language. Send `stop contract mode`. Check the confirmation and the implementation brief (for example, “Mode ended.” and “Implement the contract…”, “Режим завершён.” and “Реализуй контракт…”, or “Режим завершено.” and “Реалізуй контракт…”). Accept equivalent wording. Check the exact English return template.
+
+## PCM-39 Decision first, one number for each decision
+
+Activate the mode in `fixtures/shop/` with the cancel-order request. Check that
+the second line of each reply that waits for the user says what is needed and
+what "yes" does, and that a reply with three or more proposals has a digest
+before the goal, the report, and the shape. Cover everything below the digest
+and check that you can still say what "yes" accepts, which decision is the most
+serious, and how to take an alternative. Check that each heading states an
+outcome and that each proposal asks one decision. Check that no later proposal
+asks a mere consequence of a settled decision, such as the `diff` of an existing
+test, and that no unusual input, such as an empty ID, gets its outcome only in a
+report.
+
+Two rounds after the first one, reply only "3A" for a decision that the first
+round settled as proposed. Check that the agent treats the reply as a change to
+decision 3 and shows its `diff`, and that no later decision takes a number that
+is in use.
+
+## PCM-40 One answer settles the last points with the map
+
+Reach a contract map in a reply whose round report lists two assumptions. Check
+that the confirmation question asks neither. Reply "yes" with the code of the
+alternative of the second one. Check that the phase is confirmed, that the first
+assumption stays as written, and that the agent writes the alternative, shows the
+`diff`, does not ask it again, shows no second map of the phase, and marks the
+change in the next map. In a second run, reply "yes". Check that the `Read as`
+line names the confirmed phase and that no reply asks the assumptions. In a third run, use a feature with one
+public body that earns a stub. Check that the specification map asks its
+private stubs as a proposal, that no file holds them before the answer, and that
+"yes" gives the written stubs and the map of the decomposition phase in one
+reply. Check that this map says in one line what is the same as in the last map.
+
+## PCM-41 Deeper decomposition
+
+In the decomposition phase, agree a private stub whose intent holds a
+compensation of several steps with a rule of its own. Check that a later
+round asks the private stubs of that stub as one decision, and that it then
+becomes a coordinating body by the rules of a public body. Check that the
+agent goes no deeper at a body whose steps are one call or one check each and
+says so, and that it stops when the user says that the depth is enough.

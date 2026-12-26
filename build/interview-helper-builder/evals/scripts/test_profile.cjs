@@ -48,7 +48,6 @@ assert.doesNotMatch(body, /class="insight probes"/, 'empty probes list rendered 
 assert.match(body, /<q class="insight-ask">How did the two roles overlap\?<\/q>/, 'ask not rendered as a quotation');
 assert.match(body, /<span class="insight-src">CV · dates<\/span>/, 'source missing');
 assert.match(body, /<a class="q-ref" href="#q1" title="Go to question 1.1">→ 1.1<\/a>/, '→ 1.1 not a link to its question');
-// The entry pointing at 1.1 repeats on that card, numbered as in its column, its ask without the arrow; other cards stay clean.
 const card = ctx.t.card(0);
 assert.match(card, /<div class="q-preps"><div class="insight q-prep inconsistencies"><ul style="counter-reset:item 0"><li><span class="q-prep-tag">/, 'linked entry missing on the question card');
 assert.match(card, /Doesn't add up<\/span><span>Overlapping roles<\/span><q class="insight-ask">How did the two roles overlap\?<\/q>/, 'card entry text or ask wrong');
@@ -57,7 +56,8 @@ assert.ok(card.indexOf('q-preps') < card.indexOf('signal-grid'), 'card entry not
 assert.doesNotMatch(ctx.t.card(1), /q-preps/, 'unlinked question shows insights');
 assert.doesNotMatch(body, /<img/, 'hostile text not escaped');
 assert.match(body, /&lt;img src=x onerror=alert\(1\)&gt;/, 'escaped hostile text missing');
-// Career timeline: escaped org, computed tenure, parallel rows hatched, bars placed on a shared axis.
+// Each line of an additional entry is one element: the list item is a grid, so loose text and <br> would become rows of their own.
+assert.match(ctx.renderAdditional([{ org: 'Retry library', role: 'Maintainer', source: 'CV', reason: 'No exact dates' }]), /<li><span><b>Retry library<\/b> · Maintainer<\/span><span>Exact dates not supplied<\/span><span class="insight-src">CV<\/span><span>No exact dates<\/span><\/li>/, 'additional entry lines split');
 assert.match(body, /class="insight timeline"/, 'timeline missing');
 assert.match(body, /<b>Citi &lt;b&gt;<\/b> · Architect/, 'timeline org not escaped');
 assert.match(body, /Aug 2020 – Jul 2022 · 2y</, 'Citi tenure not computed as 2y');
@@ -71,8 +71,6 @@ assert.ok(bars[1][0] < bars[0][0] && bars[1][0] + bars[1][1] > bars[0][0] + bars
 assert.equal(ctx.dateLabel('now'), 'now');
 assert.equal(ctx.tenure(0), '<1m');
 
-// The sidebar link scrolls to the block like a section link; the header button opens a copy over the page without scrolling;
-// a "→" link inside closes it and scrolls to the question; a click outside the box closes it, a click on its own padding does not.
 const link = href => ({ getAttribute: () => href, classList: { contains: () => false } });
 const click = (target, x = 5) => ({ target, preventDefault() {}, clientX: x, clientY: 5 });
 ctx.navTo(click({ closest: () => link('#prep') }));
@@ -110,7 +108,6 @@ assert.match(script, /class="nav-link nav-special nav-prep" href="#prep"/, 'Back
 assert.match(script, /class="nav-link nav-special nav-final" href="#final-section"/, 'Final assessment link not marked special');
 assert.match(script, /'briefingList','candidateProfile'/, 'saved HTML keeps rendered profile markup');
 assert.match(script, /\$\('#prepToggle'\)\.addEventListener\('click'/, 'fold toggle not bound');
-// Out-of-scope topics sit inside Background; the redirect-phrases card is gone (question cues carry redirects).
 const prep = html.slice(html.indexOf('<section class="overview prep"'), html.indexOf('<div class="overview" id="briefing"'));
 for (const id of ['candidateProfile', 'outOfScopeList']) assert.ok(prep.includes(`id="${id}"`), `${id} not inside Background`);
 assert.doesNotMatch(html, /id="redirectList"|Redirect phrases/, 'redirect-phrases card is back');
@@ -121,7 +118,6 @@ ctx.t.drop();
 ctx.t.render();
 assert.equal(el('#candidateProfile').classList.contains('hidden'), true, 'insights visible without a profile');
 assert.equal(el('#candidateProfile').innerHTML, '', 'insights not emptied without a profile');
-// Without a profile but with out-of-scope topics Background stays; with neither, the block, its link, and its button hide.
 ctx.t.static();
 assert.equal(el('#prep').classList.contains('hidden'), false, 'Background hidden while it holds out-of-scope topics');
 assert.match(el('#navList').innerHTML, /nav-prep/, 'Background link missing while the block has content');
