@@ -3,7 +3,6 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""Roundtrip and rejection checks for the shipped preparation reviewer."""
 import copy
 import json
 from pathlib import Path
@@ -13,9 +12,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-# The skill sits at skills/<name> (public) or skills/<bucket>/<name> (source repository).
+SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT = "skills/**/interview-helper-builder/SKILL.md"
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "skills").is_dir())
-SKILL = next(ROOT.glob("skills/**/interview-helper-builder/SKILL.md")).parent
+SKILL = next(ROOT.glob(SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT)).parent
 sys.path.insert(0, str(SKILL / "scripts"))
 from review_plan import apply_feedback, approval_errors, draft_items, fingerprint, ignore_temporary, main, read_feedback, round_changes  # noqa: E402
 from generate_interview_helper import approved_plan_errors, validate_spec  # noqa: E402
@@ -331,6 +330,11 @@ assert.match(nodes.get('#navList').innerHTML,/data-nav="s2"[\s\S]*?1\. Judgment/
         self.assertEqual(marks["questions"]["q1"], ["edited"])
         self.assertEqual(marks["questions"]["q3"], ["moved"])
         self.assertEqual(marks["removed"], [{"kind": "question", "title": "Recovery"}])
+        renumbered = copy.deepcopy(self.spec)
+        renumbered["sections"][0]["index"] = "7"
+        renumbered["sections"][0]["questions"][0]["index"] = "7.7"
+        self.assertEqual(round_changes(previous, renumbered), {"sections": {}, "questions": {}, "removed": []},
+                         "a new index alone must not mark an item")
         time_only = copy.deepcopy(self.spec)
         time_only["sections"][0]["minutes"] = "15m"
         time_only["sections"][0]["questions"][0]["estimatedMinutes"] = 8

@@ -3,7 +3,6 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""Background completeness and renderer regressions with synthetic professional context."""
 import copy
 import json
 from pathlib import Path
@@ -12,9 +11,9 @@ import sys
 import tempfile
 import unittest
 
-# The skill sits at skills/<name> (public) or skills/<bucket>/<name> (source repository).
+SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT = "skills/**/interview-helper-builder/SKILL.md"
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "skills").is_dir())
-SKILL = next(ROOT.glob("skills/**/interview-helper-builder/SKILL.md")).parent
+SKILL = next(ROOT.glob(SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT)).parent
 SCRIPTS = SKILL / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from generate_interview_helper import approval_errors, approved_plan_errors, validate_spec

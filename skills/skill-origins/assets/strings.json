@@ -1,0 +1,673 @@
+{
+  "ru": {
+    "lang": "ru",
+    "locale": "ru-RU",
+    "dateOrder": "$3.$2.$1",
+    "capitalize": "^[а-яё]",
+    "unknownVersion": "неизвестна",
+    "kinds": {
+      "owner": {
+        "label": "слова {owner}",
+        "means": "Основано на ваших словах из VOICE.md."
+      },
+      "own": {
+        "label": "решения агента",
+        "means": "Придумал и написал агент, без внешнего источника."
+      },
+      "unknown": {
+        "label": "Автор неизвестен",
+        "means": "Знаете автора? Укажите его в комментарии к части."
+      }
+    },
+    "sources": {
+      "owner": {
+        "name": "Слова {owner}",
+        "note": "Требования владельца из VOICE.md."
+      },
+      "own": {
+        "name": "Решения агента",
+        "note": "Сделано в сессиях разработки и по итогам ревью, без внешнего образца."
+      },
+      "unknown": {
+        "name": "Автор неизвестен",
+        "note": "Знаете автора? Укажите его в комментарии к части."
+      }
+    },
+    "title": "откуда что взято",
+    "mapLabel": "Диаграмма: из каких источников собран каждый файл",
+    "waysLabel": "Как взято",
+    "mapNote": "Выберите источник, ленту или файл, чтобы увидеть части. Чем шире лента, тем больше частей.",
+    "viewsLabel": "Разделы",
+    "viewLabel": "Раздел",
+    "panelLabel": "Выбранная часть",
+    "update": "Как обновить страницу",
+    "ways": {
+      "adopted": {
+        "label": "Взято как есть",
+        "means": "Из внешнего источника, смысл не менялся."
+      },
+      "adapted": {
+        "label": "Взято и изменено",
+        "means": "Из внешнего источника, но переделано под нас."
+      },
+      "own": {
+        "label": "Сделано у нас",
+        "means": "Внешнего источника нет: это слова {owner} или решение агента."
+      },
+      "unknown": {
+        "label": "Автор неизвестен",
+        "means": "Знаете автора? Укажите его в комментарии к части."
+      }
+    },
+    "noOrigin": "Происхождение не записано",
+    "left": {
+      "rejected": "Отклонено",
+      "candidate": "Ждёт решения"
+    },
+    "parts": {
+      "one": "часть",
+      "few": "части",
+      "many": "частей"
+    },
+    "sourcesCounted": {
+      "one": "источник",
+      "few": "источника",
+      "many": "источников"
+    },
+    "filesCounted": {
+      "one": "файл",
+      "few": "файла",
+      "many": "файлов"
+    },
+    "outsideSources": {
+      "one": "внешнего источника",
+      "few": "внешних источников",
+      "many": "внешних источников"
+    },
+    "oursWithChance": "написано у нас, с {name} совпало {share}",
+    "sameAs": "{share} как в {name}",
+    "noQuote": "Без прямой цитаты: {text}",
+    "unknownDate": "неизвестно",
+    "noDate": "нет даты",
+    "versionFrom": "Версия от",
+    "commitWord": "коммит",
+    "commit": "Коммит",
+    "reviewFacts": ". Проверено: {checked}. Что читали: {reviewed}. Лицензия: {license}.",
+    "base": "Основа: {name}, слово в слово {share}.",
+    "noBase": "Нет файла для сравнения.",
+    "ownerWords": "Слова {owner}",
+    "showAll": "Показать всё",
+    "leftFromSource": "Не взяли отсюда: {titles}.",
+    "recordInVoice": "Запись в VOICE.md: {title}",
+    "placesInIntent": "В INTENT.md: {places}",
+    "wordTotal": "{n} слов.",
+    "close": "Закрыть",
+    "whatItIs": "Что это",
+    "whatWasThere": "Что было в оригинале",
+    "textEdits": "Правки текста",
+    "whatDiffers": "Что у нас по-другому",
+    "allWordsAndMore": "Вся цитата и ещё {parts}",
+    "allWords": "Слова целиком",
+    "whereInSkill": "Где в скилле: {n}",
+    "takenIdeas": "Взятые идеи, по UPSTREAM.md",
+    "source": "Источник",
+    "partsColumn": "Частей",
+    "checked": "Проверено",
+    "license": "Лицензия",
+    "wasRead": "Читали: {reviewed}",
+    "notUsed": "не взяли",
+    "no": "нет",
+    "datesNote": "«Версия от» — дата версии, из которой взято. «Проверено» — когда источник читали в последний раз.",
+    "date": "Дата",
+    "words": "Слова",
+    "silentTitle": "Не вошли ни в одну часть",
+    "silentNote": "Либо требование потеряно, либо слова не о содержании скилла.",
+    "silentTable": "Слова, которые не вошли ни в одну часть",
+    "usedTitle": "Вошли в скилл",
+    "usedTable": "Слова, которые вошли в скилл",
+    "instructions": "Инструкции и настройки",
+    "code": "Код и ресурсы",
+    "amountNote": "Сколько слов совпадает с оригиналом буквально. Цвет — слова источника, серое — написано у нас.",
+    "file": "Файл",
+    "wordsColumn": "Слов",
+    "wordForWord": "Слово в слово",
+    "shareColumn": "Доля",
+    "wholeSkill": "Весь скилл",
+    "idea": "Идея",
+    "decision": "Решение",
+    "why": "Почему",
+    "gapNote": "Карта не говорит, откуда этот текст.",
+    "outsideMap": "Файлы вне карты",
+    "path": "Путь",
+    "views": {
+      "parts": "Части",
+      "text": "Текст скилла",
+      "sources": "Источники",
+      "amount": "Объём текста",
+      "left": "Не взяли",
+      "gaps": "Пробелы"
+    },
+    "verbatimFrom": "Слово в слово из {name}",
+    "otherCode": "Остальной код, строки {from}–{to}",
+    "andAlso": "и ещё:",
+    "andMore": "и ещё {n}",
+    "ownGroup": "Свои решения",
+    "outsideGroup": "Внешние источники",
+    "versionOf": "версия от {date}",
+    "skillFiles": "Файлы скилла",
+    "moreFiles": "Ещё {files}",
+    "markedSample": "Так выделены",
+    "markedNote": "в выбранной части слова, которых нет в оригинале.",
+    "takenFrom": "взято из {sources}",
+    "noOutside": "без внешних источников",
+    "version": "версия {version}",
+    "changed": "изменён {date}, коммит {commit}",
+    "tabs": {
+      "skill": "Скилл",
+      "intent": "Намерение",
+      "words": "Слова",
+      "help": "Как это работает"
+    },
+    "tabsLabel": "Виды страницы",
+    "recordLabel": "Запись",
+    "partsIndirect": "{parts} · косвенная связь",
+    "intentIndirect": "Намерение · косвенная связь",
+    "showInSkill": "Показать в скилле",
+    "openInWords": "Открыть в словах",
+    "pasted": "вставленный текст",
+    "inNoPart": "не вошли ни в одну часть",
+    "comment": "Комментировать",
+    "commentLabel": "Комментарий",
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "remove": "Удалить",
+    "comments": "Комментарии",
+    "noComments": "Нажмите «Комментировать» рядом с частью, цитатой или правилом.",
+    "elsewhere": "Есть комментарии у другой копии этой страницы: {n}.",
+    "take": "Взять сюда",
+    "copy": "Скопировать для агента",
+    "copied": "Скопировано",
+    "exportLabel": "Все комментарии одним текстом",
+    "notStored": "Браузер не сохраняет комментарии этого файла: скопируйте их до закрытия страницы.",
+    "commentChanged": "текст изменился после комментария",
+    "commentGone": "этого места больше нет",
+    "reviewLog": "Проверки источников",
+    "unknownNote": "Знаете автора? Укажите его в комментарии к части.",
+    "runAtRoot": "Выполните в корне репозитория и откройте полученный файл.",
+    "copyCommand": "Скопировать команду",
+    "manualCopy": "Скопируйте выделенный текст вручную.",
+    "links": "Связи",
+    "guide": "Путь правила",
+    "wordsHelp": "Что сказал владелец, дословно.",
+    "intentHelp": "Что должен делать скилл и зачем.",
+    "skillHelp": "Где записано правило и что ещё на него повлияло.",
+    "example": "Пример из этого скилла",
+    "indirect": "Намерение и часть скилла могут ссылаться на одну цитату. Это косвенная связь. Сравните их смысл.",
+    "correction": "Как уточнить правило или автора",
+    "step1": "Рядом с правилом нажмите «Комментировать». Укажите исправление и его источник.",
+    "step2": "Сохраните, откройте «Комментарии» и скопируйте отзыв в чат с агентом.",
+    "step3": "Комментарии хранятся в этом браузере. Агент поправит записи и заново соберёт страницу.",
+    "note": "Пояснение к записи",
+    "filter": "Поиск по словам и связям",
+    "clear": "Очистить поиск",
+    "matches": "Найдено · {n}",
+    "index": "Содержание",
+    "undo": "Отменить удаление",
+    "empty": "Введите комментарий перед сохранением.",
+    "feedbackTypes": [
+      "Текст скилла",
+      "Часть",
+      "Намерение",
+      "Слова",
+      "Источник"
+    ],
+    "skip": "К содержанию",
+    "restore": "Вернуть черновик"
+  },
+  "en": {
+    "lang": "en",
+    "locale": "en-GB",
+    "dateOrder": "$1-$2-$3",
+    "capitalize": "^[a-z]",
+    "unknownVersion": "unknown",
+    "kinds": {
+      "owner": {
+        "label": "words of {owner}",
+        "means": "Made on your words. The words are recorded in VOICE.md."
+      },
+      "own": {
+        "label": "decisions of the agent",
+        "means": "The agent thought it up and wrote it, with no outside source."
+      },
+      "unknown": {
+        "label": "Unknown author",
+        "means": "Know who wrote this? Leave a comment on the part."
+      }
+    },
+    "sources": {
+      "owner": {
+        "name": "Words of {owner}",
+        "note": "Requirements of the owner from VOICE.md."
+      },
+      "own": {
+        "name": "Decisions of the agent",
+        "note": "Made in development sessions and after reviews, with no outside model."
+      },
+      "unknown": {
+        "name": "Unknown author",
+        "note": "Know who wrote this? Leave a comment on the part."
+      }
+    },
+    "title": "where each part comes from",
+    "mapLabel": "Diagram: the sources that each file is made of",
+    "waysLabel": "How it was taken",
+    "mapNote": "Select a source, ribbon or file to see its parts. Wider ribbons carry more parts.",
+    "viewsLabel": "Sections",
+    "viewLabel": "Section",
+    "panelLabel": "Chosen part",
+    "update": "How to rebuild",
+    "ways": {
+      "adopted": {
+        "label": "Taken as is",
+        "means": "From an outside source, the meaning is unchanged."
+      },
+      "adapted": {
+        "label": "Taken and changed",
+        "means": "From an outside source, but reworked for us."
+      },
+      "own": {
+        "label": "Made here",
+        "means": "No outside source: these are the words of {owner} or a decision of the agent."
+      },
+      "unknown": {
+        "label": "Unknown author",
+        "means": "Know who wrote this? Leave a comment on the part."
+      }
+    },
+    "noOrigin": "Origin not recorded",
+    "left": {
+      "rejected": "Rejected",
+      "candidate": "Waiting for a decision"
+    },
+    "parts": {
+      "one": "part",
+      "other": "parts"
+    },
+    "sourcesCounted": {
+      "one": "source",
+      "other": "sources"
+    },
+    "filesCounted": {
+      "one": "file",
+      "other": "files"
+    },
+    "outsideSources": {
+      "one": "outside source",
+      "other": "outside sources"
+    },
+    "oursWithChance": "written here, {share} matches {name}",
+    "sameAs": "{share} as in {name}",
+    "noQuote": "No direct quote: {text}",
+    "unknownDate": "unknown",
+    "noDate": "no date",
+    "versionFrom": "Version of",
+    "commitWord": "commit",
+    "commit": "Commit",
+    "reviewFacts": ". Checked: {checked}. What was read: {reviewed}. License: {license}.",
+    "base": "Base: {name}, word for word {share}.",
+    "noBase": "No comparison file.",
+    "ownerWords": "Words of {owner}",
+    "showAll": "Show all",
+    "leftFromSource": "Not taken from here: {titles}.",
+    "recordInVoice": "Entry in VOICE.md: {title}",
+    "placesInIntent": "In INTENT.md: {places}",
+    "wordTotal": "{n} words.",
+    "close": "Close",
+    "whatItIs": "What it is",
+    "whatWasThere": "What the original had",
+    "textEdits": "Edits of the text",
+    "whatDiffers": "What differs here",
+    "allWordsAndMore": "Full quote and {parts} more",
+    "allWords": "Read full quote",
+    "whereInSkill": "Places in the skill: {n}",
+    "takenIdeas": "Ideas taken, by UPSTREAM.md",
+    "source": "Source",
+    "partsColumn": "Parts",
+    "checked": "Checked",
+    "license": "License",
+    "wasRead": "Read: {reviewed}",
+    "notUsed": "not taken",
+    "no": "none",
+    "datesNote": "\"Version of\" is the date of the version that was taken. \"Checked\" is when the source was last read.",
+    "date": "Date",
+    "words": "Words",
+    "silentTitle": "In no part",
+    "silentNote": "Either a requirement is lost, or the words are not about the content of the skill.",
+    "silentTable": "Words that are in no part",
+    "usedTitle": "In the skill",
+    "usedTable": "Words that are in the skill",
+    "instructions": "Instructions and settings",
+    "code": "Code and resources",
+    "amountNote": "How many words match the original exactly. Colour: words of a source; grey: written here.",
+    "file": "File",
+    "wordsColumn": "Words",
+    "wordForWord": "Word for word",
+    "shareColumn": "Share",
+    "wholeSkill": "Whole skill",
+    "idea": "Idea",
+    "decision": "Decision",
+    "why": "Why",
+    "gapNote": "The map does not say where this text comes from.",
+    "outsideMap": "Files outside the map",
+    "path": "Path",
+    "views": {
+      "parts": "Parts",
+      "text": "Text of the skill",
+      "sources": "Sources",
+      "amount": "Amount of text",
+      "left": "Not taken",
+      "gaps": "Gaps"
+    },
+    "verbatimFrom": "Word for word from {name}",
+    "otherCode": "Other code, lines {from}–{to}",
+    "andAlso": "and also:",
+    "andMore": "and {n} more",
+    "ownGroup": "Own decisions",
+    "outsideGroup": "Outside sources",
+    "versionOf": "version of {date}",
+    "skillFiles": "Files of the skill",
+    "moreFiles": "{files} more",
+    "markedSample": "Highlighted",
+    "markedNote": "in the chosen part: words that the original does not have.",
+    "takenFrom": "taken from {sources}",
+    "noOutside": "no outside sources",
+    "version": "version {version}",
+    "changed": "changed {date}, commit {commit}",
+    "tabs": {
+      "skill": "Skill",
+      "intent": "Intent",
+      "words": "Words",
+      "help": "How it works"
+    },
+    "tabsLabel": "Views of the page",
+    "recordLabel": "Record",
+    "partsIndirect": "{parts} · indirect link",
+    "intentIndirect": "Intent · indirect link",
+    "showInSkill": "Show in the skill",
+    "openInWords": "Open in Words",
+    "pasted": "pasted text",
+    "inNoPart": "in no part",
+    "comment": "Comment",
+    "commentLabel": "Comment",
+    "save": "Save",
+    "cancel": "Cancel",
+    "remove": "Delete",
+    "comments": "Comments",
+    "noComments": "Use Comment beside a part, a quote or a rule.",
+    "elsewhere": "Another copy of this page has comments: {n}.",
+    "take": "Copy them here",
+    "copy": "Copy for the agent",
+    "copied": "Copied",
+    "exportLabel": "All comments as one text",
+    "notStored": "The browser does not keep the comments of this file: copy them before you close the page.",
+    "commentChanged": "the text changed after this comment",
+    "commentGone": "this place is gone",
+    "reviewLog": "Reviews of the sources",
+    "unknownNote": "Know who wrote this? Leave a comment on the part.",
+    "runAtRoot": "Run in the repository root and open the resulting file.",
+    "copyCommand": "Copy command",
+    "manualCopy": "Copy the selected text manually.",
+    "links": "Connections",
+    "guide": "Trace a rule",
+    "wordsHelp": "What the owner said, in their own words.",
+    "intentHelp": "What the skill should do and why.",
+    "skillHelp": "Where the rule lives and what else influenced it.",
+    "example": "Follow a real example",
+    "indirect": "Intent and skill parts connect through a shared quote. Check the wording before assuming a direct link.",
+    "correction": "Correct a rule or its author",
+    "step1": "Select Comment beside the rule. Include the correction and its source.",
+    "step2": "Save, open Comments and copy the feedback into your agent chat.",
+    "step3": "Comments stay in this browser. The agent updates the records and rebuilds the page.",
+    "note": "Record note",
+    "filter": "Search quotes and links",
+    "clear": "Clear search",
+    "matches": "Matches · {n}",
+    "index": "Contents",
+    "undo": "Undo deletion",
+    "empty": "Enter a comment before saving.",
+    "feedbackTypes": [
+      "Skill text",
+      "Part",
+      "Intent",
+      "Words",
+      "Source"
+    ],
+    "skip": "Skip to content",
+    "restore": "Restore draft"
+  },
+  "uk": {
+    "lang": "uk",
+    "locale": "uk-UA",
+    "dateOrder": "$3.$2.$1",
+    "capitalize": "^[а-яіїєґ]",
+    "unknownVersion": "невідома",
+    "kinds": {
+      "owner": {
+        "label": "слова {owner}",
+        "means": "Вимоги з VOICE.md."
+      },
+      "own": {
+        "label": "рішення агента",
+        "means": "Агент запропонував це сам."
+      },
+      "unknown": {
+        "label": "Автор невідомий",
+        "means": "Знаєте автора? Вкажіть його в коментарі до частини."
+      }
+    },
+    "sources": {
+      "owner": {
+        "name": "Слова {owner}",
+        "note": "Вимоги з VOICE.md."
+      },
+      "own": {
+        "name": "Рішення агента",
+        "note": "Рішення під час розробки та перевірки."
+      },
+      "unknown": {
+        "name": "Автор невідомий",
+        "note": "Знаєте автора? Вкажіть його в коментарі до частини."
+      }
+    },
+    "title": "звідки взялися правила",
+    "mapLabel": "Зв’язки джерел із файлами",
+    "waysLabel": "Походження",
+    "viewsLabel": "Розділи",
+    "viewLabel": "Розділ",
+    "panelLabel": "Вибрана частина",
+    "ways": {
+      "adopted": {
+        "label": "Взято без змін",
+        "means": "Зміст збережено."
+      },
+      "adapted": {
+        "label": "Взято зі змінами",
+        "means": "Зовнішню ідею перероблено."
+      },
+      "own": {
+        "label": "Створено тут",
+        "means": "Слова {owner} або рішення агента."
+      },
+      "unknown": {
+        "label": "Автор невідомий",
+        "means": "Знаєте автора? Вкажіть його в коментарі до частини."
+      }
+    },
+    "noOrigin": "Походження не записано",
+    "left": {
+      "rejected": "Відхилено",
+      "candidate": "Очікує на рішення"
+    },
+    "parts": {
+      "one": "частина",
+      "few": "частини",
+      "many": "частин"
+    },
+    "sourcesCounted": {
+      "one": "джерело",
+      "few": "джерела",
+      "many": "джерел"
+    },
+    "filesCounted": {
+      "one": "файл",
+      "few": "файли",
+      "many": "файлів"
+    },
+    "outsideSources": {
+      "one": "зовнішнього джерела",
+      "few": "зовнішніх джерел",
+      "many": "зовнішніх джерел"
+    },
+    "oursWithChance": "збіг з {name} на {share}",
+    "sameAs": "{share} як у {name}",
+    "noQuote": "Без цитати — {text}",
+    "unknownDate": "невідомо",
+    "noDate": "без дати",
+    "versionFrom": "Версія від",
+    "commitWord": "коміт",
+    "commit": "Коміт",
+    "reviewFacts": ". Перевірено {checked}. Перегляд — {reviewed}. Ліцензія — {license}.",
+    "base": "Основа — {name}, дослівно {share}.",
+    "ownerWords": "Слова {owner}",
+    "showAll": "Показати все",
+    "leftFromSource": "Відхилено — {titles}.",
+    "recordInVoice": "Запис у VOICE.md — {title}",
+    "placesInIntent": "В INTENT.md — {places}",
+    "wordTotal": "Кількість слів — {n}.",
+    "close": "Закрити",
+    "whatItIs": "Що це",
+    "whatWasThere": "Як було в оригіналі",
+    "textEdits": "Зміни тексту",
+    "whatDiffers": "Що змінилося",
+    "allWordsAndMore": "Повна цитата й інші частини ({parts})",
+    "allWords": "Повна цитата",
+    "whereInSkill": "Місця в скілі · {n}",
+    "takenIdeas": "Ідеї з UPSTREAM.md",
+    "source": "Джерело",
+    "partsColumn": "Частин",
+    "checked": "Перевірено",
+    "license": "Ліцензія",
+    "wasRead": "Прочитано {reviewed}",
+    "notUsed": "не взято",
+    "no": "немає",
+    "datesNote": "Дата версії вказує, яку версію взято. Дата перевірки показує, коли джерело читали востаннє.",
+    "date": "Дата",
+    "words": "Слова",
+    "silentTitle": "Не увійшли до жодної частини",
+    "silentNote": "Вимогу пропущено або вона не стосується змісту скілу.",
+    "silentTable": "Слова без зв’язків",
+    "usedTitle": "Увійшли до скілу",
+    "usedTable": "Слова, що вплинули на скіл",
+    "instructions": "Інструкції та налаштування",
+    "code": "Код і ресурси",
+    "amountNote": "Частка слів, що збігаються з оригіналом дослівно. Сірим позначено решту.",
+    "file": "Файл",
+    "wordsColumn": "Слів",
+    "wordForWord": "Дослівно",
+    "shareColumn": "Частка",
+    "wholeSkill": "Весь скіл",
+    "idea": "Ідея",
+    "decision": "Рішення",
+    "why": "Чому",
+    "gapNote": "Карта не пояснює походження тексту.",
+    "outsideMap": "Файли поза картою",
+    "path": "Шлях",
+    "views": {
+      "parts": "Частини",
+      "text": "Текст скілу",
+      "sources": "Джерела",
+      "amount": "Обсяг тексту",
+      "left": "Не взяли",
+      "gaps": "Прогалини"
+    },
+    "verbatimFrom": "Дослівно з {name}",
+    "otherCode": "Інший код, рядки {from}–{to}",
+    "andAlso": "та ще",
+    "andMore": "і ще {n}",
+    "ownGroup": "Наші рішення",
+    "outsideGroup": "Зовнішні джерела",
+    "versionOf": "версія від {date}",
+    "skillFiles": "Файли скілу",
+    "moreFiles": "Ще {files}",
+    "markedSample": "Так виділено",
+    "markedNote": "слова вибраної частини, яких немає в оригіналі.",
+    "takenFrom": "взято з {sources}",
+    "noOutside": "без зовнішніх джерел",
+    "version": "версія {version}",
+    "changed": "змінено {date}, коміт {commit}",
+    "tabs": {
+      "skill": "Скіл",
+      "intent": "Намір",
+      "words": "Слова",
+      "help": "Як це працює"
+    },
+    "tabsLabel": "Режими перегляду",
+    "recordLabel": "Запис",
+    "partsIndirect": "{parts} · непрямий зв’язок",
+    "intentIndirect": "Намір · непрямий зв’язок",
+    "showInSkill": "Показати у скілі",
+    "openInWords": "До цитати",
+    "pasted": "вставлений текст",
+    "inNoPart": "немає зв’язку з частинами",
+    "comment": "Коментувати",
+    "commentLabel": "Коментар",
+    "save": "Зберегти",
+    "cancel": "Скасувати",
+    "remove": "Видалити",
+    "comments": "Коментарі",
+    "copy": "Скопіювати для агента",
+    "copied": "Скопійовано",
+    "exportLabel": "Усі коментарі одним текстом",
+    "notStored": "Щоб зберегти коментарі, скопіюйте їх перед закриттям сторінки.",
+    "commentChanged": "текст змінився після коментаря",
+    "commentGone": "цього місця більше немає",
+    "reviewLog": "Перевірки джерел",
+    "unknownNote": "Знаєте автора? Вкажіть його в коментарі до частини.",
+    "mapNote": "Виберіть джерело, стрічку або файл, щоб побачити частини. Ширша стрічка означає більше частин.",
+    "noBase": "Немає файлу для порівняння.",
+    "update": "Як оновити сторінку",
+    "runAtRoot": "Виконайте в корені репозиторію та відкрийте отриманий файл.",
+    "copyCommand": "Скопіювати команду",
+    "manualCopy": "Скопіюйте виділений текст вручну.",
+    "links": "Зв’язки",
+    "guide": "Шлях правила",
+    "wordsHelp": "Що сказав власник, дослівно.",
+    "intentHelp": "Що повинен робити скіл і навіщо.",
+    "skillHelp": "Де записано правило й що ще на нього вплинуло.",
+    "example": "Приклад із цього скілу",
+    "indirect": "Намір і частина скілу можуть посилатися на одну цитату. Це непрямий зв’язок. Порівняйте зміст.",
+    "correction": "Як уточнити правило або автора",
+    "step1": "Біля правила натисніть «Коментувати». Вкажіть виправлення й джерело.",
+    "step2": "Збережіть, відкрийте «Коментарі» та скопіюйте відгук у чат з агентом.",
+    "step3": "Коментарі зберігаються в цьому браузері. Агент оновить записи й побудує сторінку знову.",
+    "noComments": "Натисніть «Коментувати» біля частини, цитати або правила.",
+    "elsewhere": "Інша копія цієї сторінки має коментарі: {n}.",
+    "take": "Взяти сюди",
+    "note": "Примітка до запису",
+    "filter": "Пошук за словами та зв’язками",
+    "clear": "Очистити пошук",
+    "matches": "Знайдено · {n}",
+    "index": "Зміст",
+    "undo": "Скасувати видалення",
+    "empty": "Введіть коментар перед збереженням.",
+    "feedbackTypes": [
+      "Текст скілу",
+      "Частина",
+      "Намір",
+      "Слова",
+      "Джерело"
+    ],
+    "skip": "До змісту",
+    "restore": "Відновити чернетку"
+  }
+}

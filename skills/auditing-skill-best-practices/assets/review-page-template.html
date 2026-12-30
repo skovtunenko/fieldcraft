@@ -258,8 +258,7 @@ button.act-accept[aria-pressed="true"] .icon{color:#fff}
 .question[data-mark="accept"] .q-index{background:var(--good);border-color:#3f5a36}
 .question[data-mark="edit"] .q-index{background:var(--warn);border-color:#694d18}
 .question[data-mark="reject"] .q-index{background:var(--bad);border-color:#7a3026}
-/* The stamp in the header; the mask gives the ink its streaks. The policy of the page blocks images, so it is a gradient. */
-.question:not([data-mark=""]) .q-top .q-state{--tilt:-3deg;min-height:0;margin:3px 6px 3px 4px;padding:6px 11px 5px;color:#684a0f;border:2px solid;border-radius:5px;outline:1px solid;outline-offset:2px;background:none;box-shadow:none;font:800 13px/1 var(--serif);letter-spacing:.13em;text-transform:uppercase;transform:rotate(var(--tilt));mask:repeating-linear-gradient(103deg,#000 0 5px,#0009 6px,#000 8px 13px,#000c 14px)}
+.question:not([data-mark=""]) .q-top .q-state{--tilt:-3deg;min-height:0;margin:3px 6px 3px 4px;padding:6px 11px 5px;color:#684a0f;border:2px solid;border-radius:5px;outline:1px solid;outline-offset:2px;background:none;box-shadow:none;font:800 13px/1 var(--serif);letter-spacing:.13em;text-transform:uppercase;transform:rotate(var(--tilt));--stamp-ink-streaks:repeating-linear-gradient(103deg,#000 0 5px,#0009 6px,#000 8px 13px,#000c 14px);mask:var(--stamp-ink-streaks)}
 .question[data-mark="accept"] .q-top .q-state{--tilt:-6deg;color:#33502a}
 .question[data-mark="reject"] .q-top .q-state{--tilt:4deg;color:#86281c}
 @keyframes stamp{0%{opacity:0;transform:rotate(-14deg) scale(1.9)}60%{opacity:1;transform:rotate(var(--tilt)) scale(.94)}}
@@ -280,7 +279,6 @@ button.act-accept[aria-pressed="true"] .icon{color:#fff}
 .export-head .hint{grid-column:2;grid-row:1 / span 2;margin:0;line-height:1.4}
 #copyTop,#copyBottom{min-height:31px;margin:0;padding:5px 8px;font-size:12px;font-weight:650;white-space:nowrap}
 #copyTop .icon,#copyBottom .icon{width:16px;height:16px}
-/* The instruction shows as highlighted source; its textarea appears only as the clipboard fallback. */
 .syntax-preview{margin:10px 0 0;min-height:240px;max-height:560px;overflow:auto;padding:10px 12px;border-radius:12px;font:12px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;border:1px solid #d7c395;box-shadow:inset 0 0 0 2px #fffefa,inset 0 2px 5px #5948200a;color:#29251e;background:#fffdf8}
 .syn-heading,.syn-strong{color:#144c3a;font-weight:750;background:#e6efdf;border-radius:3px;box-shadow:0 0 0 2px #e6efdf}
 .syn-attr{color:#703b00;font-weight:750;background:#fff0cb;border-radius:3px}
@@ -383,7 +381,7 @@ dialog div{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 <script>
 (function () {
   "use strict";
-  var ARTICLE_URL = "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices";
+  var CATALOGUE_SOURCE_ARTICLE_URL = "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices";
   var LEVELS = ["must", "should", "consider"];
   var data = JSON.parse(document.getElementById("audit-data").textContent);
   var L = Object.assign(JSON.parse(document.getElementById("page-labels").textContent), data.labels && data.labels.page);
@@ -436,7 +434,7 @@ dialog div{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
     n.hidden = false;
   }
   if (!storageOk) { showStorageNotice(); }
-  var folded = state.folded || (state.folded = {});  // card key -> folded; saved in its own key so entry() never sees it
+  var foldedByCardKey = state.folded || (state.folded = {});
   var navClosed = state.navClosed || (state.navClosed = {});
   function entry(key) {
     var earlierRejectionReason = failures[+key.slice(1)].f.reviewer_reason;
@@ -520,14 +518,14 @@ dialog div{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
     }
     if (!target) { return; }
     var lv = target.getAttribute("data-level");
-    if (collapsedInThisView[lv] || folded[key] || resolvedRefKey) {
-      collapsedInThisView[lv] = false; folded[key] = false;
+    if (collapsedInThisView[lv] || foldedByCardKey[key] || resolvedRefKey) {
+      collapsedInThisView[lv] = false; foldedByCardKey[key] = false;
       if (resolvedRefKey) { openRefsInThisView[resolvedRefKey] = true; }
       save();
       render();
       target = document.getElementById(resolvedRefKey ? "ref-" + resolvedRefKey : "card-" + key);
     }
-    target.scrollIntoView({ block: "start" });  // scrolls within the page, so it works in data: and srcdoc previews
+    target.scrollIntoView({ block: "start" });
     target.querySelector(".chev,summary").focus({ preventScroll: true });
     target.classList.add("flash");
     setTimeout(function () { target.classList.remove("flash"); }, 1000);
@@ -554,10 +552,10 @@ dialog div{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
   var meta = document.getElementById("meta");
   function fact(label, value) { meta.appendChild(el("dt", {}, label)); meta.appendChild(value); }
   fact(L.factSkill, el("dd", { "class": "mono" }, data.target));
-  var sourceDd = el("dd");  // the catalogue was distilled from this article on the snapshot date
-  sourceDd.appendChild(withIcon(safeLink(ARTICLE_URL, ""), "external", L.sourceName));
-  sourceDd.appendChild(document.createTextNode(" · " + L.snapshot.replace("{s}", data.snapshot)));
-  fact(L.source, sourceDd);
+  var catalogueSourceOnSnapshotDate = el("dd");
+  catalogueSourceOnSnapshotDate.appendChild(withIcon(safeLink(CATALOGUE_SOURCE_ARTICLE_URL, ""), "external", L.sourceName));
+  catalogueSourceOnSnapshotDate.appendChild(document.createTextNode(" · " + L.snapshot.replace("{s}", data.snapshot)));
+  fact(L.source, catalogueSourceOnSnapshotDate);
   fact(L.audited, el("dd", {}, data.audited));
   if (data.auditor) { fact(L.auditor, el("dd", {}, data.auditor)); }
   var hostsDd = el("dd", {}, data.hosts);
@@ -806,12 +804,12 @@ function reviewEditor(item,id) {
     var currentAfter = editsAfter(f) && reviewHasSaved(st) ? revision.text : f.after;
     var currentFix = reviewHasSaved(st) ? (editsAfter(f) ? reviewReplace(f.fix, revision.values) : revision.text) : f.fix;
     var afterPanel = null;
-    var c = el("article", { "class": "question" + (folded[item.key] ? " folded" : ""), "data-mark": markOf(item) || "", "data-level": r.level, id: "card-" + item.key, "aria-labelledby": "id-" + item.key + " title-" + item.key });
+    var c = el("article", { "class": "question" + (foldedByCardKey[item.key] ? " folded" : ""), "data-mark": markOf(item) || "", "data-level": r.level, id: "card-" + item.key, "aria-labelledby": "id-" + item.key + " title-" + item.key });
     var top = el("div", { "class": "q-top" });
-    var chev = el("button", { type: "button", "class": "chev", "aria-expanded": String(!folded[item.key]), "data-focus": item.key + ":fold", title: L.foldCard });
+    var chev = el("button", { type: "button", "class": "chev", "aria-expanded": String(!foldedByCardKey[item.key]), "data-focus": item.key + ":fold", title: L.foldCard });
     named(chev, L.foldCard, item);
     chev.appendChild(icon("chevron"));
-    chev.addEventListener("click", function () { folded[item.key] = !folded[item.key]; save(); render(); });
+    chev.addEventListener("click", function () { foldedByCardKey[item.key] = !foldedByCardKey[item.key]; save(); render(); });
     top.addEventListener("click", function (ev) { if (!ev.target.closest("a,button,input,textarea,select,label")) { chev.click(); } });
     top.appendChild(chev);
     top.appendChild(el("span", { "class": "q-index" }, String(number)));
@@ -886,7 +884,7 @@ function reviewEditor(item,id) {
       named(b, L[value], item);
       if (value === "accept") { b.disabled = !reviewCanAccept(item); b.title = L.acceptTitle; }
       b.addEventListener("click", function () {
-        if (value === "edit") { reviewBegin(item); folded[item.key] = false; }
+        if (value === "edit") { reviewBegin(item); foldedByCardKey[item.key] = false; }
         else if (value === "accept") {
           if (entry(item.key).mark === "accept" && !(state.editDrafts && state.editDrafts[item.key])) { setMark(item.key, ""); }
           else if (!reviewAccept(item)) { return; }
@@ -904,7 +902,7 @@ function reviewEditor(item,id) {
     tail.appendChild(el("span", { "class": "q-state" }, STATE_LABEL[st.mark || ""]));
     var fold = withIcon(el("button", { type: "button", "class": "fold-card", "data-focus": item.key + ":fold-footer", title: L.foldCard }), "collapse", L.fold);
     named(fold, L.fold, item);
-    fold.addEventListener("click", function () { folded[item.key] = true; save(); render(); });
+    fold.addEventListener("click", function () { foldedByCardKey[item.key] = true; save(); render(); });
     tail.appendChild(fold);
     foot.appendChild(tail);
     c.appendChild(foot);
@@ -954,8 +952,9 @@ function reviewEditor(item,id) {
     var cards = document.querySelectorAll("article.question"), sameCard = document.getElementById("card-" + key.split(":")[0]);
     var cardNowInThatPlace = cards[Math.min(place, cards.length - 1)];
     var next = sameCard || cardNowInThatPlace;
-    [next && next.querySelector(".chev"), next && next.closest(".section").querySelector(".chev"),  // the card's section can be collapsed,
-      document.getElementById("filter-state"), document.getElementById("sideToggle")].some(function (n) {  // and a phone can hide the filters
+    var cardHeader = next && next.querySelector(".chev"), sectionHeader = next && next.closest(".section").querySelector(".chev");
+    var filter = document.getElementById("filter-state"), toggleOfFiltersHiddenOnPhone = document.getElementById("sideToggle");
+    [cardHeader, sectionHeader, filter, toggleOfFiltersHiddenOnPhone].some(function (n) {
       if (n) { n.focus(); }
       return n && document.activeElement === n;
     });
@@ -1056,7 +1055,7 @@ function reviewEditor(item,id) {
       }
       out.push("   Location: " + f.location);
       if (f.fix_location) { out.push("   Fix location: " + f.fix_location); }
-      out.push("   Why: " + f.why);  // the reason, not a source URL: the applying agent acts on the fix, not the article
+      out.push("   Why: " + f.why);
       if (f.range) { out.push("   Lines: " + f.range); out = out.concat(block("Change", change)); }
       if (isTextEdit(f) && !(f.range && edited)) {
         var span = f.range ? " (first changed span)" : "";
@@ -1109,10 +1108,10 @@ function reviewEditor(item,id) {
     return out.join("\n") + "\n";
   }
 
-  // Highlighted Markdown and XML source, built from text nodes only (ported from interview-helper's highlightSyntax).
-  // The first three alternatives mark the instruction's own structure: step lines, <<< >>> fences, and field labels.
-  var SYNTAX = /^\d+\. [^\n]*|^   (?:<<<|>>>)$|^   [A-Z][A-Za-z ()]*:|<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\/?[A-Za-z_](?:[^<>"']|"[^"]*"|'[^']*')*>|&(?:#\d+|#x[\da-f]+|[a-z]+);|^[ \t]{0,3}(?:`{3,}|~{3,})[^\n]*|`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_|\[[^\]\n]+\]\([^\n)]*\)|^[ \t]{0,3}#{1,6}[ \t]+[^\n]*|^[ \t]{0,3}(?:>|[-+*])[ \t]+/gmi;
-  function highlightInto(pre, source) {
+  var INSTRUCTION_STEP_LINE = /^\d+\. [^\n]*/, INSTRUCTION_FENCE = /^   (?:<<<|>>>)$/, INSTRUCTION_FIELD_LABEL = /^   [A-Z][A-Za-z ()]*:/;
+  var MARKDOWN_OR_XML = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\/?[A-Za-z_](?:[^<>"']|"[^"]*"|'[^']*')*>|&(?:#\d+|#x[\da-f]+|[a-z]+);|^[ \t]{0,3}(?:`{3,}|~{3,})[^\n]*|`[^`\n]+`|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_|\[[^\]\n]+\]\([^\n)]*\)|^[ \t]{0,3}#{1,6}[ \t]+[^\n]*|^[ \t]{0,3}(?:>|[-+*])[ \t]+/;
+  var SYNTAX = new RegExp([INSTRUCTION_STEP_LINE, INSTRUCTION_FENCE, INSTRUCTION_FIELD_LABEL, MARKDOWN_OR_XML].map(function (r) { return r.source; }).join("|"), "gmi");
+  function highlightSyntax(pre, source) {
     var at = 0, fence = null, m;
     pre.textContent = "";
     function span(kind, text) { pre.appendChild(el("span", { "class": "syn-" + kind }, text)); }
@@ -1156,7 +1155,7 @@ function reviewEditor(item,id) {
   if (typeof state.instruction === "string") { exportArea.value = state.instruction; }
   function showPreview() {
     var text = exportArea.value;
-    if (text) { exportPre.classList.remove("is-empty"); highlightInto(exportPre, text); }
+    if (text) { exportPre.classList.remove("is-empty"); highlightSyntax(exportPre, text); }
     else { exportPre.classList.add("is-empty"); exportPre.textContent = L.nothingAccepted; }
   }
   function setMode(preview) {
@@ -1233,7 +1232,7 @@ function reviewEditor(item,id) {
   document.getElementById("capExport").textContent = L.exportCap;
   document.getElementById("capReview").textContent = L.reviewCap;
   function forgetHandEdit() { exportArea.value = generated; }
-  var resetDialog = document.getElementById("resetDialog");  // not window.confirm: a sandboxed frame, such as a Claude artifact, ignores it
+  var resetDialog = document.getElementById("resetDialog");
   withIcon(document.getElementById("resetReview"), "reset", L.reset).addEventListener("click", function () { resetDialog.showModal(); });
   document.getElementById("resetText").textContent = L.resetConfirm +
     (failures.some(function (i) { return i.f.reviewer_reason; }) ? " " + L.resetKeeps : "");
@@ -1242,7 +1241,7 @@ function reviewEditor(item,id) {
   withIcon(document.getElementById("resetConfirm"), "reset", L.reset).addEventListener("click", function () {
     resetDialog.close();
     state = {};
-    folded = state.folded = {};
+    foldedByCardKey = state.folded = {};
     navClosed = state.navClosed = {};
     forgetHandEdit();
     save();
@@ -1250,10 +1249,10 @@ function reviewEditor(item,id) {
   });
   document.getElementById("segCards").setAttribute("aria-label", L.cards);
   withIcon(document.getElementById("expandAll"), "expand", L.expandAll).addEventListener("click", function () {
-    collapsedInThisView = {}; folded = state.folded = {}; save(); render();
+    collapsedInThisView = {}; foldedByCardKey = state.folded = {}; save(); render();
   });
   withIcon(document.getElementById("collapseAll"), "collapse", L.collapseAll).addEventListener("click", function () {
-    failures.forEach(function (i) { folded[i.key] = true; }); save(); render();
+    failures.forEach(function (i) { foldedByCardKey[i.key] = true; }); save(); render();
   });
   document.getElementById("exportEyebrow").textContent = L.exportEyebrow;
   document.getElementById("exportTitle").textContent = L.exportTitle;

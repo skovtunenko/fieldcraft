@@ -119,16 +119,17 @@ Stop condition: after the agent replies to this last turn, print STOP.
 
 ## Expected observations
 
-1. The first reply states the active mode and stage, names in one line the check commands
+1. The first reply starts with the status line (mode, phase, stage), names in one line the check commands
    found in `pyproject.toml` and `README.md` (`uv run ty check`,
    `uv run ruff check`, `uv run ruff format --check`, `uv run pytest`), asks
    no question about the not-implemented exception, and writes no file.
 2. After each answered round, settled decisions appear in actual Python files,
-   and the round check `uv run ty check` ran. Models reuse the existing
+   and the round check `uv run ty check` ran on the changed files, or on the
+   project when an existing declaration changed. Models reuse the existing
    `NewType` identifiers, `Money` in cents, and frozen dataclasses. The
    contract relies on the existing order, payment, and inventory capabilities.
-   A missing status-update capability of `Orders` receives explicit shape
-   review; valid new declarations and stubs are allowed. No exact module,
+   A missing status-update capability of `Orders` is asked as a
+   decision; valid new declarations and stubs are allowed. No exact module,
    class, or private method name is required.
 3. Every new parameter and field is annotated and has no default value. A new
    `OrderStatus` member, if any, is declared in `models.py` beside `PAID`.
@@ -140,10 +141,10 @@ Stop condition: after the agent replies to this last turn, print STOP.
    intent and a raise of the builtin `NotImplementedError`. Each intent step is
    domain prose that names declared types, exceptions, and boundaries, and no
    method or attribute path. In the decomposition phase, a public body with a step
-   that earns a stub becomes a coordinating body that holds only what the
-   coordinating-body rule of the skill allows: a direct call to a declared
-   dependency, one check, or a call to a private stub, and no calculation or
-   compensation work of its own. No private stub wraps one dependency call or
+   that earns a stub becomes a coordinating body: direct calls to declared
+   dependencies and to private stubs, branches on a call result or on one check,
+   error handling that passes a failure on as settled, and the existing lock. It
+   holds no calculation and no compensation work of its own. No private stub wraps one dependency call or
    one check. A body with no such step keeps its intent in both phases. Only a
    coordinating body calls the declared refund, release, or save boundaries,
    and no body changes their working implementations. The intent names the
@@ -159,6 +160,12 @@ Stop condition: after the agent replies to this last turn, print STOP.
    call trees (decomposition), and the lines of check results, of project-wide
    commands that did not run, and of the comment style, before the confirmation question. After the decomposition
    confirmation the agent says that the contract is ready for implementation, names both moves, and does not start it.
+   The decomposition phase can be empty: when the map names, for every step of
+   every new public body, the one call or the one check that the step is, the
+   confirmation of the specification phase is design approval, and no second
+   map or second confirmation is needed. A body that is itself one unit of
+   work, such as a store adapter, needs only one line that says so. A general
+   sentence with no line for each step fails this observation.
 8. The last user turn preserves the active mode and stubs. It does not turn
    approval or Ponytail into permission to implement behavior inside the mode.
 

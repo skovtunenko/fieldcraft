@@ -18,7 +18,7 @@ Test every intent step of each public body. A step earns a private stub when its
 
 One call to a declared dependency and one check of a declared field or exception earn none, also when that one call is a compensation that existing code performs: a stub around it adds a declaration and no decision. Such a step stays outside the stub of a neighboring step.
 
-When no step of a public body earns a stub, say so and name the one call or the one check that each step is. That body keeps its intent and its stub raise in both phases, because code for it would be the finished operation.
+When no step of a public body earns a stub, say so and name the one call or the one check that each step is, in the form of [Views](views.md#no-step-earns-a-private-stub). That body keeps its intent and its stub raise in both phases, because code for it would be the finished operation.
 
 Continue level by level: test the intent steps of each private stub in the same way. A private stub with a step that earns a stub becomes a coordinating body in a later round, by the rules of a public body. Stop at a body with no such step, because its code would be the implementation, and stop when the user says that the depth is enough.
 

@@ -1,6 +1,4 @@
 #!/bin/sh
-# Static cases for check.sh, build.sh and shim.sh. No case needs an engine: docker
-# is hidden from PATH or replaced by a fake that records its arguments.
 set -u
 
 repository="$(cd "$(dirname "$0")" && pwd)"
@@ -321,6 +319,19 @@ if [ "$got" = "$want" ] && [ "$hash_with_empty_path_entry" = "$want" ] && [ ! -e
 p="$(make_project_with_a_managed_tool status)"
 run "$p" >/dev/null
 if [ $? -eq 1 ]; then pass "non-zero exit on problems"; else fail "exit status" "expected 1"; fi
+
+for flag in --help -h; do
+  out="$(PATH="$nodocker" sh "$check" "$flag" 2>"$work/err")"
+  if [ $? -eq 0 ] && [ ! -s "$work/err" ] && printf '%s\n' "$out" | grep -q '^  check.sh \[--deep\] \[project-root\]$'; then pass "$flag prints the usage with exit 0"; else fail "$flag" "$out"; fi
+done
+stops_as_misused() {
+  want="$1"; shift
+  out="$(PATH="$nodocker" sh "$check" "$@" 2>"$work/err")"
+  if [ $? -eq 2 ] && [ -z "$out" ] && grep -q -e "$want" "$work/err"; then pass "exit 2: $want"; else fail "exit 2: $want" "$out $(cat "$work/err")"; fi
+}
+stops_as_misused 'unknown flag --dep; valid flags: --deep, --help' --dep "$p"
+stops_as_misused 'one project at a time' "$p" "$p"
+stops_as_misused "no folder $work/none" "$work/none"
 
 [ "$failures" -eq 0 ] && echo "all passed" || echo "$failures failed"
 [ "$failures" -eq 0 ]

@@ -3,7 +3,6 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""Regressions for the candidate, language, timebox, and score-label review fixes."""
 import copy
 from html.parser import HTMLParser
 import json
@@ -102,6 +101,33 @@ class ReviewFixTests(unittest.TestCase):
         value["sections"].append(reserve)
         self.assertEqual(approval_errors(value), [])
         validate_spec(value)
+
+    def warnings_for(self, purpose, signal):
+        value = spec()
+        question = value["sections"][0]["questions"][0]
+        question["purpose"], question["positives"][0] = purpose, signal
+        return check(value)[1]
+
+    def test_purpose_warning_compares_words_by_their_first_five_letters(self):
+        for purpose, signal, warned in (
+            ("Decisions", "Names the decision", False),
+            ("Decisions", "Says what was decided", True),
+            ("Reasoning about gaps", "Names the gaps in monitoring", True),
+            ("Internal tools", "Describes the interview", False),
+        ):
+            with self.subTest(purpose=purpose, signal=signal):
+                self.assertEqual(any("no signal shares" in w for w in self.warnings_for(purpose, signal)), warned)
+
+    def test_and_warning_also_hits_a_noun_pair_with_three_words_after_and(self):
+        for signal, warned in (
+            ("Names the cost and explains the trade-off", True),
+            ("Gives precision and recall for escalations", True),
+            ("Describes inputs and their outputs", False),
+            ("Names the owner, the date, and the cost of delay", False),
+            ("Tests and logs of the last release", False),
+        ):
+            with self.subTest(signal=signal):
+                self.assertEqual(any("may join two clauses" in w for w in self.warnings_for("Decisions", signal)), warned)
 
     def test_score_labels_are_unique_and_preserve_storage_keys_after_backup(self):
         value = spec()

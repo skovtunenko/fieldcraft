@@ -130,10 +130,13 @@ Source: <https://code.claude.com/docs/en/skills#frontmatter-reference>; <https:/
   rejects: a top-level line that is not a `key: value` entry (a non-mapping
   document included), a duplicate top-level key, a line indented with a tab,
   a quoted value that is not closed or has text after its closing quote, a
-  plain (unquoted) value that starts with a backtick, `@`, `%`, `,`, or a
-  `-` or `?` followed by a space, or a plain value that contains a colon
-  followed by a space or ends with `:`. Flow values
-  (`[...]`, `{...}`) are not parsed; judge them by reading.
+  flow value (`[...]`, `{...}`) that is not closed, breaks the list or map
+  syntax, or has text after its closing bracket, a value that starts with
+  `*` and is no alias of an earlier `&` anchor (`paths: *.ts`), a plain
+  (unquoted) value that starts with a backtick, `@`, `%`, `,`, `&`, `]`,
+  `}`, or a `-` or `?` followed by a space, or a plain value that contains a
+  colon followed by a space or ends with `:`. A tag (`!name`) passes: some
+  parsers accept an unknown one.
 - Fix: move the block to line 1, and quote a value that holds a colon and a
   space or starts with a reserved character (`description: "Use when: ..."`).
 

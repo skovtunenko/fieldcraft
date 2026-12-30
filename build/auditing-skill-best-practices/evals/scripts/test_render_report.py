@@ -3,7 +3,6 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Semantic CLI regression tests for the JSON-to-Markdown/HTML pipeline."""
 
 from __future__ import annotations
 
@@ -19,14 +18,19 @@ import tempfile
 import unittest
 from pathlib import Path
 
-# The skill sits at skills/<name> (public) or skills/<bucket>/<name> (source repository).
+SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT = "skills/**/auditing-skill-best-practices/SKILL.md"
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "skills").is_dir())
-SKILL = next(ROOT.glob("skills/**/auditing-skill-best-practices/SKILL.md")).parent
+SKILL = next(ROOT.glob(SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT)).parent
 SCRIPT = SKILL / "scripts/render_report.py"
 SAMPLE = Path(__file__).resolve().parents[1] / "fixtures/review/findings-violating.json"
 PARTIAL_RUSSIAN_LABELS = {"report": {"article": "Правила статьи", "rejected": "Отклонено рецензентом", "fix": "Исправление",
                         "script": "решено скриптом", "na_no_evaluation_material": "нет материалов оценки (BP-32)"},
              "page": {"accept": "Принять"}}
+
+RUN_WITH_TMPDIR_HIDDEN_FROM_UV_THAT_LOCKS_THERE = (
+    "import os,runpy,sys; os.environ['TMPDIR']=sys.argv[1]; "
+    "sys.argv=sys.argv[2:]; sys.path.insert(0,os.path.dirname(sys.argv[0])); "
+    "runpy.run_path(sys.argv[0],run_name='__main__')")
 
 
 def digest(folder: Path) -> dict:
@@ -49,8 +53,18 @@ class ReportTests(unittest.TestCase):
 
     def run_cli(self, *args, data=None, script=SCRIPT, env=None):
         self.findings.write_text(json.dumps(self.data if data is None else data, ensure_ascii=False))
+        return self.run_script(script, *args, env=env)
+
+    def run_script(self, script, *args, env=None):
         return subprocess.run(["uv", "run", "--quiet", "--script", str(script), *map(str, args)],
                               capture_output=True, text=True, env=env or self.env, check=False)
+
+    def mechanical_verdicts(self):
+        return json.loads(self.run_script(SKILL / "scripts/check_mechanical.py", self.target).stdout)
+
+    def decided_by_script(self):
+        checker = self.mechanical_verdicts()
+        return set(checker["rules"]) | set(checker["not_applicable"])
 
     def render(self, data=None, page=False):
         result = self.run_cli(self.findings, *(["--page"] if page else []), data=data)
@@ -186,11 +200,7 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertFalse((self.root / "findings.md").exists())
         self.assertEqual(digest(self.target), before)
-        # Set protected TMPDIR after uv starts: uv itself creates launcher locks there.
-        result = subprocess.run(["uv", "run", "--quiet", "python", "-c",
-                                 "import os,runpy,sys; os.environ['TMPDIR']=sys.argv[1]; "
-                                 "sys.argv=sys.argv[2:]; sys.path.insert(0,os.path.dirname(sys.argv[0])); "
-                                 "runpy.run_path(sys.argv[0],run_name='__main__')",
+        result = subprocess.run(["uv", "run", "--quiet", "python", "-c", RUN_WITH_TMPDIR_HIDDEN_FROM_UV_THAT_LOCKS_THERE,
                                  str(self.target), str(SCRIPT), "--new", str(self.target)],
                                 capture_output=True, text=True, env=self.env)
         self.assertEqual(result.returncode, 2, result.stderr)
@@ -201,10 +211,8 @@ class ReportTests(unittest.TestCase):
 
     def test_mechanical_flag_completes_the_findings(self):
         (self.target / "SKILL.md").write_text("---\nname: target\ndescription: Does a thing.\n---\n\nBody.\n")
-        checker = json.loads(subprocess.run(
-            ["uv", "run", "--quiet", "--script", str(SKILL / "scripts/check_mechanical.py"), str(self.target)],
-            capture_output=True, text=True, check=True).stdout)
-        decided = set(checker["rules"]) | set(checker["not_applicable"])
+        checker = self.mechanical_verdicts()
+        decided = self.decided_by_script()
         self.assertTrue(all(rule["status"] != "fail" for rule in checker["rules"].values()))
         full = [{**rule, "status": "pass"} for rule in self.data["rules"]]
         partial = {**self.data, "failures": [], "lang": "ru", "labels": PARTIAL_RUSSIAN_LABELS,
@@ -238,6 +246,56 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("BP-05 has status fail but no failure entry", result.stderr)
 
+    def test_mechanical_flag_leaves_malformed_findings_for_validation(self):
+        (self.target / "SKILL.md").write_text("---\nname: target\ndescription: Does a thing.\n---\n\nBody.\n")
+        decided = self.decided_by_script()
+        rules = [rule for rule in self.data["rules"] if rule["id"] not in decided]
+        judged = {**self.data, "rules": rules}
+        for data, expected in (
+                ([], "(top level): expected a JSON object"),
+                ({key: value for key, value in judged.items() if key != "target"}, "target: required"),
+                ({**judged, "target": " "}, "target: required"),
+                ({**judged, "rules": None}, "rules: required"),
+                ({**judged, "rules": ["BP-01", *rules]}, "]: expected an object"),
+                ({**judged, "rules": [{"id": None}, *rules]}, "].id: required, BP-NN or OS-NN"),
+                ({**judged, "rules": [{"id": ["BP-01"]}, *rules]}, "].id: required, BP-NN or OS-NN"),
+                ({**judged, "rules": [{"id": {"BP": 1}}, *rules]}, "].id: required, BP-NN or OS-NN"),
+                ({**judged, "labels": []}, "labels: optional, an object"),
+                ({**judged, "labels": {"report": []}}, "labels.report: expected an object"),
+                ({**judged, "labels": {"report": {"script": 3}}}, "labels.report.script: expected a non-empty string"),
+                ({**judged, "not_evaluated": "BP-01"}, "not_evaluated: optional, a list")):
+            with self.subTest(expected=expected):
+                result = self.run_cli(self.findings, "--mechanical", data=data)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertIn(expected, result.stderr)
+                self.assertEqual(json.loads(self.findings.read_text()), data)
+
+    def test_page_and_re_audit_read_the_rules_that_the_mechanical_flag_saved(self):
+        subprocess.run(["git", "init", "--quiet", str(self.root)], check=True)
+        (self.target / "SKILL.md").write_text("---\nname: Target\ndescription: Does a thing.\n---\n\nBody.\n")
+        decided = self.decided_by_script()
+        capital_letter = {"location": "SKILL.md:2", "why": "The name has a capital letter.", "evidence": "name: Target"}
+        partial = {**self.data, "rules": [{**r, "status": "pass"} for r in self.data["rules"] if r["id"] not in decided],
+                   "failures": [{"rule": "BP-05", **capital_letter, "fix": "Write the name in lowercase."},
+                                {"rule": "OS-02", **capital_letter, "fix_ref": "BP-05"}]}
+        result = self.run_cli(self.findings, "--page", "--mechanical", data=partial)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        page_only = self.run_script(SKILL / "scripts/render_review_page.py", self.findings, self.root / "page-only.html")
+        self.assertEqual(page_only.returncode, 0, page_only.stderr)
+        (self.target / "SKILL.md").write_text("---\nname: target\ndescription: Does a thing.\n---\n\nBody.\n")
+        re_audit = json.loads(self.run_script(SKILL / "scripts/stale_scope.py", self.target, self.findings).stdout)
+        self.assertLessEqual({"BP-05", "OS-02"}, set(re_audit["rules"]))
+
+    def test_judgment_rules_writes_no_bytecode_into_its_own_skill(self):
+        installed = self.root / "installed"
+        shutil.copytree(SKILL, installed)
+        before = digest(installed)
+        env = {key: value for key, value in self.env.items() if key != "PYTHONDONTWRITEBYTECODE"}
+        result = self.run_script(installed / "scripts/judgment_rules.py", self.target, env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(digest(installed), before)
+
     def test_compliant_report_and_installed_folder_alone(self):
         self.data["failures"] = []
         for rule in self.data["rules"]:
@@ -261,7 +319,6 @@ class ReportTests(unittest.TestCase):
             with self.subTest(interpreter=name):
                 bindir = self.root / name
                 bindir.mkdir()
-                # The outer test runs through uv; this is the user-requested runtime fallback.
                 (bindir / name).symlink_to(sys.executable)
                 env = {**self.env, "PATH": str(bindir), "PYTHONPATH": ""}
                 self.assertIsNone(shutil.which("uv", path=env["PATH"]))

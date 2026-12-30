@@ -35,11 +35,14 @@ on stderr.
 
 from __future__ import annotations
 
+import codecs
+import itertools
 import json
 import os
 import re
 import sys
 from pathlib import Path
+from typing import TypedDict
 from urllib.parse import unquote
 
 NAME_MAX = 64
@@ -50,20 +53,21 @@ TOC_SEARCHED_LINES = 30
 TOC_MIN_LINKS = 3
 CLAUDE_CODE_LISTING_CUTOFF = 1536
 COMPATIBILITY_MAX = 500
-QUOTE_MAX = 40  # characters of an offending line quoted in a message: enough to find it, short enough for one line
-BINARY_SNIFF_BYTES = 8192  # a NUL in the first 8 KiB marks a binary file; text never holds NUL, and 8 KiB is cheap to read
+OFFENDING_LINE_EXCERPT_CHARS = 40
+BYTES_WHERE_A_NUL_MARKS_A_BINARY_FILE = 8192
+UTF16_BYTE_ORDER_MARKS = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
 
 SKIP_DIRS = {"__pycache__", "node_modules"}
 EVALUATION_RULES = ("BP-03", "BP-33", "BP-34", "BP-35", "BP-36", "BP-37", "BP-38", "BP-54")
 DEVELOPMENT_DIR = re.compile(r"^(?:eval|test)(?:s|uations?)?$")
-TEST_FILE = re.compile(r"^test_.*|.*[._]test\.[a-z]+$")  # unit tests sit beside code; Claude never reads them
+OUTPUT_TEMPLATES_DIR = "assets/"
+RUN_NOT_READ_DIR = "scripts/"
+UNIT_TEST_FILE = re.compile(r"^test_.*|.*[._]test\.[a-z]+$")
 XML_TAG = re.compile(r"</?[A-Za-z][\w:.-]*(?:\s[^<>]*)?/?>")
 RESERVED = re.compile(r"anthropic|claude", re.IGNORECASE)
 NAME_CHARS = re.compile(r"^[a-z0-9-]+$")
 DRIVE_PATH = re.compile(r"(?<![\w\\])[A-Za-z]:\\{1,2}[\w.$-]+(?:\\{1,2}[\w.$-]+)*")
 BACKSLASHES = re.compile(r"\\+")
-# A backslash path: word segments joined by one or two backslashes, not preceded by a
-# backslash (so regex escapes such as \d\d are skipped).
 BACKSLASH_PATH = re.compile(r"(?<![\\\w.$%-])[\w.$-]+(?:\\{1,2}[\w.$-]+)+")
 FILE_NAME_SEGMENT = re.compile(r"^[\w-]{2,}[\w.-]*\.[A-Za-z][A-Za-z0-9]{0,4}$")
 COMMON_SKILL_DIRS = {"scripts", "references", "reference", "assets", "templates", "examples",
@@ -83,22 +87,35 @@ URL_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 KNOWN_KEYS = {"name", "description", "when_to_use", "argument-hint", "arguments", "disable-model-invocation",
               "user-invocable", "allowed-tools", "disallowed-tools", "model", "effort", "context", "agent",
               "background", "hooks", "paths", "shell", "metadata", "license", "compatibility"}
-# A YAML block-mapping entry: a quoted key, or a plain key that starts with no indicator character, then ":" and a
-# space or the line end. The first ": " ends the key, as in YAML.
-KEY_LINE = re.compile(r"""^(?P<key>"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s"'#`@%,\[\]{}&*!|>?:-][^\n]*?)[ \t]*:(?:[ \t]+|$)(?P<rest>.*)$""")
-DOUBLE_QUOTED = re.compile(r'^"(?:[^"\\]|\\.)*"')
-SINGLE_QUOTED = re.compile(r"^'(?:[^']|'')*'")
-# Plain scalars a YAML parser types as something other than a string: the union of YAML 1.1 (PyYAML, used by
-# the packaging validator) and the YAML 1.2 core schema (JavaScript parsers).
-NON_STRING = [
+YAML_BLOCK_MAPPING_ENTRY = re.compile(r"""^(?!---[ \t])(?P<key>"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|(?:[^\s"'#`@%,\[\]{}&*!|>?:-]|[-?:](?=\S))[^\n]*?)[ \t]*:(?:[ \t]+|$)(?P<rest>.*)$""")
+DOUBLE_QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"', re.DOTALL)
+SINGLE_QUOTED = re.compile(r"'(?:[^']|'')*'(?!')")
+TAG_OR_ANCHOR = re.compile(r"(?:!<[^>\s]*>|![^\s,\[\]{}]*|&[^\s,\[\]{}]+)(?=[\s,\[\]{}]|$)")
+ANCHOR_NAME = re.compile(r"(?:^|[\s,\[{])&([^\s,\[\]{}]+)")
+ALIAS = re.compile(r"\*([^\s,\[\]{}]+)")
+LIST_MARKS = re.compile(r" *(?:-[ \t]+)*")
+FLOW_GAP = re.compile(r"(?:\s|#[^\n]*)*")
+FLOW_EXPLICIT_KEY = re.compile(r"\?(?=\s)")
+FLOW_PLAIN = re.compile(r"""(?:[^\s\-?:,\[\]{}#&*!|>'"%@`]|[-?](?=\S)|:(?=[^\s,\[\]{}]))(?:[^:,\[\]{}#]|(?<!\s)#|:(?=[^\s,\[\]{}]))*""")
+FLOW_CLOSER = {"[": "]", "{": "}"}
+NON_STRING_IN_YAML_1_1 = [
     ("null", re.compile(r"^(?:~|null|Null|NULL)$")),
     ("boolean", re.compile(r"^(?:yes|Yes|YES|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)$")),
-    ("number", re.compile(r"^[-+]?(?:0b[01_]+|0o?[0-7_]+|0x[0-9a-fA-F_]+|(?:0|[1-9][0-9_]*)(?::[0-5]?[0-9])*)$")),
-    ("number", re.compile(r"^(?:[-+]?(?:[0-9][0-9_]*)?\.[0-9_]*(?:[eE][-+]?[0-9]+)?|[-+]?[0-9][0-9_]*(?:\.[0-9_]*)?[eE][-+]?[0-9]+"
+    ("number", re.compile(r"^[-+]?(?:0b[01_]+|0[0-7_]+|0x[0-9a-fA-F_]+|0|[1-9][0-9_]*(?::[0-5]?[0-9])*)$")),
+    ("number", re.compile(r"^(?:(?:[-+]?[0-9][0-9_]*\.[0-9_]*|\.[0-9][0-9_]*)(?:[eE][-+][0-9]+)?"
                           r"|[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$")),
     ("date", re.compile(r"^(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}(?:[Tt]|[ \t]+)[0-9]{1,2}:[0-9]{2}:[0-9]{2}"
                         r"(?:\.[0-9]*)?(?:[ \t]*(?:Z|[-+][0-9]{1,2}(?::[0-9]{2})?))?)$")),
 ]
+NON_STRING_FOR_JAVASCRIPT_PARSERS = [
+    ("null", re.compile(r"^(?:~|null|Null|NULL)$")),
+    ("boolean", re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$")),
+    ("number", re.compile(r"^(?:[-+]?[0-9]+|[-+]?0o[0-7]+|0x[0-9a-fA-F]+)$")),
+    ("number", re.compile(r"^(?:[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$")),
+]
+
+LineAndMessage = tuple[int, str]
+LineAndText = tuple[int, str]
 
 
 class UsageError(Exception):
@@ -117,7 +134,7 @@ def text_and_problem(path: Path) -> tuple[str | None, str | None]:
         data = path.read_bytes()
     except OSError as error:
         return None, f"cannot read: {error.strerror or error}"
-    if b"\0" in data[:BINARY_SNIFF_BYTES]:
+    if b"\0" in data[:BYTES_WHERE_A_NUL_MARKS_A_BINARY_FILE] and not data.startswith(UTF16_BYTE_ORDER_MARKS):
         return None, None
     try:
         return data.decode("utf-8"), None
@@ -125,8 +142,9 @@ def text_and_problem(path: Path) -> tuple[str | None, str | None]:
         return None, f"not UTF-8 text (byte {error.start}); its content was not checked"
 
 
-def bundled_files(root: Path, problems: dict[str, str]) -> list[str]:
+def bundled_files_and_development_folders(root: Path, problems: dict[str, str]) -> tuple[list[str], list[str]]:
     found: list[str] = []
+    development_folders: list[str] = []
 
     def walk_error(error: OSError) -> None:
         rel = Path(error.filename).relative_to(root).as_posix() + "/"
@@ -136,19 +154,24 @@ def bundled_files(root: Path, problems: dict[str, str]) -> list[str]:
     for current, dirs, names in os.walk(root, onerror=walk_error, followlinks=True):
         keep = []
         for d in sorted(dirs):
+            if d.startswith(".") or d in SKIP_DIRS:
+                continue
+            if DEVELOPMENT_DIR.match(d):
+                development_folders.append(Path(current, d).relative_to(root).as_posix())
+                continue
             real = os.path.realpath(os.path.join(current, d))
-            if d.startswith(".") or d in SKIP_DIRS or DEVELOPMENT_DIR.match(d) or real in visited_real_paths:
+            if real in visited_real_paths:
                 continue
             visited_real_paths.add(real)
             keep.append(d)
         dirs[:] = keep
         for name in sorted(names):
-            if name.startswith(".") or TEST_FILE.match(name):
+            if name.startswith(".") or UNIT_TEST_FILE.match(name):
                 continue
             rel = Path(current, name).relative_to(root).as_posix()
             if rel != "SKILL.md":
                 found.append(rel)
-    return found
+    return found, development_folders
 
 
 def yaml_block_chomp(text: str, indicator: str, trailing_blank: int) -> str:
@@ -175,17 +198,20 @@ def top_level_scalar(raw: str, block: list[str]) -> object:
         lines = [l[indent:] for l in content]
         if raw[0] == "|":
             return yaml_block_chomp("\n".join(lines), indicator, trailing_blank)
-        # shortcut: more-indented lines fold like the rest (YAML keeps their breaks); upgrade if a description uses them.
-        out, empty_lines = "", 0
+        out, empty_lines, follows_more_indented = "", 0, False
         for line in lines:
-            if not line.strip():
+            if not line:
                 empty_lines += 1
                 continue
-            if out:
+            more_indented = line[0] in " \t"
+            if out and (more_indented or follows_more_indented):
+                kept_breaks = "\n" * (empty_lines + 1)
+                out += kept_breaks
+            elif out:
                 folded_break = " " if empty_lines == 0 else "\n" * empty_lines
                 out += folded_break
             out += line
-            empty_lines = 0
+            empty_lines, follows_more_indented = 0, more_indented
         return yaml_block_chomp(out, indicator, trailing_blank)
     opens_nested_mapping = not raw and any(re.match(r"^\s+[\w-]+:(\s|$)", l) for l in content)
     if opens_nested_mapping:
@@ -229,31 +255,163 @@ def parse_frontmatter(text: str) -> tuple[dict, dict, int | None]:
 
 
 def plain_scalar_type(text: str) -> str:
-    if text == ".":
-        return "string"  # a lone dot matches the float pattern's shape but is a string in both schemas
-    return next((kind for kind, pattern in NON_STRING if pattern.match(text)), "string")
+    return next((kind for kind, pattern in NON_STRING_IN_YAML_1_1 + NON_STRING_FOR_JAVASCRIPT_PARSERS if pattern.match(text)), "string")
 
 
 def strip_comment(text: str) -> str:
     return re.sub(r"(?:^|\s)#.*$", "", text).strip()
 
 
-def scan_frontmatter(lines: list[str], end: int) -> tuple[list[tuple[int, str]], list[dict]]:
-    """Find YAML errors every parser rejects, and the top-level entries, in lines[1:end].
+class FrontmatterEntry(TypedDict):
+    key: str
+    line: int
+    rest: str
+    block: list[LineAndText]
 
-    Returns (errors as (line, message), entries as {key, line, rest, block: [(line, text)]}).
-    shortcut: flow values ([...], {...}), tags, anchors, and aliases are not parsed; upgrade if skills use them.
-    """
-    errors: list[tuple[int, str]] = []
-    entries: list[dict] = []
+
+class FlowError(Exception):
+    pass
+
+
+def names_an_earlier_anchor(alias: re.Match[str]) -> bool:
+    return alias.group(1) in ANCHOR_NAME.findall(alias.string, 0, alias.start())
+
+
+def flow_collection_end(text: str, pos: int) -> int:
+    after_node = {"entry": "key", "tagged entry": "key", "value": "comma"}
+    unclosed: list[tuple[str, str]] = []
+    expected = "entry"
+    while True:
+        pos = FLOW_GAP.match(text, pos).end()
+        if pos == len(text):
+            raise FlowError("is not closed")
+        char = text[pos]
+        node_may_start = expected in after_node
+        prefix = node_may_start and (TAG_OR_ANCHOR.match(text, pos) or FLOW_EXPLICIT_KEY.match(text, pos))
+        alias = ALIAS.match(text, pos)
+        scalar = DOUBLE_QUOTED.match(text, pos) or SINGLE_QUOTED.match(text, pos) or FLOW_PLAIN.match(text, pos) \
+            or (alias if alias and names_an_earlier_anchor(alias) else None)
+        if prefix:
+            expected = "value" if expected == "value" else "tagged entry"
+            pos = prefix.end()
+        elif node_may_start and char in FLOW_CLOSER:
+            unclosed.append((FLOW_CLOSER[char], after_node[expected]))
+            expected = "entry"
+            pos += 1
+        elif node_may_start and scalar:
+            expected = after_node[expected]
+            pos = scalar.end()
+        elif char == unclosed[-1][0]:
+            expected = unclosed.pop()[1]
+            pos += 1
+            if not unclosed:
+                return pos
+        elif char == "," and expected != "entry":
+            expected = "entry"
+            pos += 1
+        elif char == ":" and expected not in ("value", "comma"):
+            expected = "value"
+            pos += 1
+        else:
+            raise FlowError(f"breaks at `{text[pos:].splitlines()[0][:OFFENDING_LINE_EXCERPT_CHARS]}`")
+
+
+def after_tags_and_anchors(text: str, pos: int) -> int:
+    while found := TAG_OR_ANCHOR.match(text, pos):
+        pos = found.end()
+        while text[pos:pos + 1] in (" ", "\t"):
+            pos += 1
+    return pos
+
+
+def flow_value_problem(text: str, pos: int, parent_column: int) -> tuple[str | None, int]:
+    try:
+        end = flow_collection_end(text, pos)
+    except FlowError as error:
+        return str(error), text.count("\n", 0, pos)
+    following = FLOW_GAP.match(text, end).end()
+    is_on_the_same_line = "\n" not in text[end:following]
+    column = following - (text.rfind("\n", 0, following) + 1)
+    is_a_key = text.startswith(":", following)
+    if following < len(text) and not is_a_key and (is_on_the_same_line or column > parent_column):
+        return "has text after its closing bracket", text.count("\n", 0, end)
+    return None, text.count("\n", 0, end)
+
+
+def alias_problem(text: str, pos: int) -> str | None:
+    alias = ALIAS.fullmatch(text, pos, pos + len(strip_comment(text[pos:].splitlines()[0])))
+    if alias and names_an_earlier_anchor(alias):
+        return None
+    return "starts with `*`, the mark of an alias, but names no anchor above it"
+
+
+def nested_value_errors(key: str, block: list[LineAndText], text: str, line_starts: list[int]) -> list[LineAndMessage]:
+    errors: list[LineAndMessage] = []
+    valueless_name, valueless_column = f"`{key}`", 0
+    scalar_column: int | None = None
+    is_block_scalar = False
+    k = 0
+    while k < len(block):
+        at, line = block[k]
+        k += 1
+        if not line.strip():
+            continue
+        continues_scalar = scalar_column is not None and len(line) - len(line.lstrip(" ")) > scalar_column
+        if continues_scalar and is_block_scalar:
+            continue
+        marks = LIST_MARKS.match(line).group()
+        if continues_scalar:
+            marks = marks.split("-", 1)[0]
+        nested = YAML_BLOCK_MAPPING_ENTRY.match(line[len(marks):])
+        if nested:
+            name, column, value_column = f"`{key}.{nested.group('key')}`", len(marks), len(marks) + nested.start("rest")
+        elif "-" in marks:
+            name, column, value_column = f"an item of `{key}`", marks.rindex("-"), len(marks)
+        elif continues_scalar:
+            continue
+        else:
+            name, column, value_column = valueless_name, valueless_column, len(marks)
+        pos = after_tags_and_anchors(text, line_starts[at - 1] + value_column)
+        raw = line[pos - line_starts[at - 1]:].strip()
+        first = strip_comment(raw)[:1]
+        scalar_column, is_block_scalar = None, first in ("|", ">")
+        if first in ("\"", "'"):
+            quoted = DOUBLE_QUOTED if first == '"' else SINGLE_QUOTED
+            while not quoted.match(raw) and k < len(block):
+                raw += " " + block[k][1].strip()
+                k += 1
+            if not quoted.match(raw):
+                errors.append((at, f"the quoted value of {name} is not closed"))
+        elif first in FLOW_CLOSER:
+            problem, last_line = flow_value_problem(text, pos, column)
+            if problem:
+                errors.append((at, f"the `{first}` value of {name} {problem}"))
+            while k < len(block) and block[k][0] <= last_line + 1:
+                k += 1
+        elif first == "*":
+            problem = alias_problem(text, pos)
+            if problem:
+                errors.append((at, f"the value of {name} {problem}"))
+        elif first:
+            scalar_column = column
+        else:
+            valueless_name, valueless_column = name, column
+    return errors
+
+
+def scan_frontmatter(lines: list[str], end: int) -> tuple[list[LineAndMessage], list[FrontmatterEntry]]:
+    errors: list[LineAndMessage] = []
+    entries: list[FrontmatterEntry] = []
     lines = list(lines)
     content = [k for k in range(1, end) if lines[k].strip() and not lines[k].lstrip().startswith("#")]
     base = len(lines[content[0]]) - len(lines[content[0]].lstrip(" ")) if content else 0
-    for k in content if base else []:  # a mapping indented as a whole is valid YAML: read it dedented
+    for k in content if base else []:
         if lines[k].startswith(" " * base):
             lines[k] = lines[k][base:]
         else:
             errors.append((k + 1, "line is less indented than the first entry"))
+    frontmatter = "\n".join(lines[:end])
+    line_starts = [0, *itertools.accumulate(len(line) + 1 for line in lines[:end])]
     i = 1
     while i < end:
         line = lines[i]
@@ -267,20 +425,23 @@ def scan_frontmatter(lines: list[str], end: int) -> tuple[list[tuple[int, str]],
         if line[0] == " ":
             errors.append((number, "indented line with no key above it"))
             continue
-        match = KEY_LINE.match(line)
+        match = YAML_BLOCK_MAPPING_ENTRY.match(line)
         if not match:
-            errors.append((number, f"`{line.strip()[:QUOTE_MAX]}` is not a `key: value` entry"))
+            errors.append((number, f"`{line.strip()[:OFFENDING_LINE_EXCERPT_CHARS]}` is not a `key: value` entry"))
             continue
         key = match.group("key")
         if key[0] in "\"'":
             key = key[1:-1]
         rest = match.group("rest")
-        value = strip_comment(rest)
-        block: list[tuple[int, str]] = []
+        value_start = after_tags_and_anchors(frontmatter, line_starts[number - 1] + match.start("rest"))
+        raw_value = line[value_start - line_starts[number - 1]:].strip()
+        value = strip_comment(raw_value)
+        block: list[LineAndText] = []
+        last_flow_line = 0
         if value[:1] in ("\"", "'"):
             quoted = DOUBLE_QUOTED if value[0] == '"' else SINGLE_QUOTED
-            joined = rest.strip()
-            while not quoted.match(joined) and i < end:  # a quoted value may continue on any later line
+            joined = raw_value
+            while not quoted.match(joined) and i < end:
                 block.append((i + 1, lines[i]))
                 joined += " " + lines[i].strip()
                 i += 1
@@ -289,31 +450,26 @@ def scan_frontmatter(lines: list[str], end: int) -> tuple[list[tuple[int, str]],
                 errors.append((number, f"the quoted value of `{key}` is not closed"))
             elif strip_comment(joined[closed.end():]):
                 errors.append((number, f"`{key}` has text after its closing quote"))
-        while i < end and (not lines[i].strip() or lines[i][0] in " \t"
+        elif value[:1] in FLOW_CLOSER:
+            problem, last_flow_line = flow_value_problem(frontmatter, value_start, 0)
+            if problem:
+                errors.append((number, f"the `{value[0]}` value of `{key}` {problem}"))
+        elif value[:1] == "*":
+            problem = alias_problem(frontmatter, value_start)
+            if problem:
+                errors.append((number, f"the value of `{key}` {problem}"))
+        while i < end and (i <= last_flow_line or not lines[i].strip() or lines[i][0] in " \t"
                            or (not value and LIST_ITEM.match(lines[i]))):
             if lines[i][:1] == "\t":
                 errors.append((i + 1, "line is indented with a tab; YAML allows only spaces"))
             block.append((i + 1, lines[i]))
             i += 1
-        k = 0
-        while not value and k < len(block):
-            at, text = block[k]
-            k += 1
-            nested = KEY_LINE.match(text.strip())
-            inner = strip_comment(nested.group("rest")) if nested else ""
-            if inner[:1] not in ("\"", "'"):
-                continue
-            quoted = DOUBLE_QUOTED if inner[0] == '"' else SINGLE_QUOTED
-            joined = nested.group("rest").strip()
-            while not quoted.match(joined) and k < len(block):
-                joined += " " + block[k][1].strip()
-                k += 1
-            if not quoted.match(joined):
-                errors.append((at, f"the quoted value of `{key}.{nested.group('key')}` is not closed"))
+        if not value:
+            errors += nested_value_errors(key, block, frontmatter, line_starts)
         entries.append({"key": key, "line": number, "rest": rest, "block": block})
-        if not value or value[0] in "\"'|>[{!&*":
+        if not value or value[0] in "\"'|>[{*":
             continue
-        if value[0] in "`@%," or re.match(r"^[-?](?:\s|$)", value):
+        if value[0] in "`@%,&]}" or re.match(r"^[-?](?:\s|$)", value):
             errors.append((number, f"the plain value of `{key}` starts with the reserved character `{value[0]}`"))
             continue
         for at, text in [(number, value)] + [(n, strip_comment(t)) for n, t in block]:
@@ -330,7 +486,7 @@ def scan_frontmatter(lines: list[str], end: int) -> tuple[list[tuple[int, str]],
     return sorted(errors), entries
 
 
-def mapping_value_type(rest: str, block: list[tuple[int, str]]) -> str:
+def mapping_value_type(rest: str, block: list[LineAndText]) -> str:
     value = strip_comment(rest)
     deeper = [t for _, t in block if t.strip() and not t.strip().startswith("#")]
     if not value:
@@ -344,7 +500,7 @@ def mapping_value_type(rest: str, block: list[tuple[int, str]]) -> str:
     return plain_scalar_type(" ".join([value] + [strip_comment(t) for t in deeper]))
 
 
-def metadata_problems(entry: dict) -> list[tuple[int, str]] | None:
+def metadata_problems(entry: FrontmatterEntry) -> list[LineAndMessage] | None:
     value = strip_comment(entry["rest"])
     is_flow_style = value[:1] == "{"
     if is_flow_style:
@@ -355,7 +511,7 @@ def metadata_problems(entry: dict) -> list[tuple[int, str]] | None:
     if not children:
         return [(entry["line"], "`metadata` is empty (null), not a map")]
     indent = len(children[0][1]) - len(children[0][1].lstrip(" "))
-    problems: list[tuple[int, str]] = []
+    problems: list[LineAndMessage] = []
     k = 0
     while k < len(children):
         number, text = children[k]
@@ -366,9 +522,9 @@ def metadata_problems(entry: dict) -> list[tuple[int, str]] | None:
             k += 1
         if LIST_ITEM.match(text.strip()):
             return [(number, "`metadata` is a list, not a map")]
-        match = KEY_LINE.match(text[indent:])
+        match = YAML_BLOCK_MAPPING_ENTRY.match(text[indent:])
         if not match:
-            problems.append((number, f"`{text.strip()[:QUOTE_MAX]}` is not a `key: value` entry"))
+            problems.append((number, f"`{text.strip()[:OFFENDING_LINE_EXCERPT_CHARS]}` is not a `key: value` entry"))
             continue
         key = match.group("key")
         if key[0] not in "\"'" and plain_scalar_type(key) != "string":
@@ -419,21 +575,14 @@ def verdict(findings: list[dict]) -> dict:
 NA = {"status": "n/a", "findings": []}
 
 
-def has_development_folder(root: Path) -> bool:
-    for _, dirs, _ in os.walk(root):
-        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in SKIP_DIRS]
-        if any(DEVELOPMENT_DIR.match(d) for d in dirs):
-            return True
-    return False
-
-
 def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
     skill_text = utf8_text_or_none(root / "SKILL.md")
     if skill_text is None:
         raise UsageError(f"cannot read {root / 'SKILL.md'} as UTF-8 text")
     fields, where, end = parse_frontmatter(skill_text)
     unchecked_reason_by_path: dict[str, str] = {}
-    files = bundled_files(root, unchecked_reason_by_path)
+    files, development_folders = bundled_files_and_development_folders(root, unchecked_reason_by_path)
+    has_unlisted_folder = bool(unchecked_reason_by_path)
     texts: dict[str, str | None] = {}
     for rel in files:
         texts[rel], problem = text_and_problem(root / rel)
@@ -446,10 +595,8 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
         if not re.match(r"^[a-z]+:", target, re.IGNORECASE)
     }
     named_in_skill_md = {rel for rel in files if rel in skill_text or rel in linked}
-    # Reference files: anything in references/, plus Markdown outside assets/ (output templates)
-    # and scripts/ (run, not read).
     refs = [rel for rel in files if rel.startswith("references/")
-            or (rel.endswith(".md") and not rel.startswith(("assets/", "scripts/")))]
+            or (rel.endswith(".md") and not rel.startswith((OUTPUT_TEMPLATES_DIR, RUN_NOT_READ_DIR)))]
 
     rules: dict[str, dict] = {}
     name, desc = fields.get("name"), fields.get("description")
@@ -561,8 +708,9 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
 
     def is_path(candidate: str) -> bool:
         segments = BACKSLASHES.split(candidate)
-        if not re.search(r"[A-Za-z]{2}", segments[0]):
-            return False  # regex fragments such as -\d.eE start without a word
+        starts_with_a_word = re.search(r"[A-Za-z]{2}", segments[0])
+        if not starts_with_a_word:
+            return False
         return segments[0].lower() in COMMON_SKILL_DIRS | top_dirs or bool(FILE_NAME_SEGMENT.match(segments[-1]))
 
     def without_sentence_period(written: str) -> str:
@@ -609,7 +757,7 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
                                           "Delete everything before the opening `---` so it is the file's first line.")])
     elif end is None:
         rules["OS-03"] = dict(NA)
-    entries: list[dict] = []
+    entries: list[FrontmatterEntry] = []
     if end is not None:
         errors, entries = scan_frontmatter(raw_lines, end)
         rules["OS-03"] = verdict([finding("SKILL.md", n, f"frontmatter YAML error: {m}",
@@ -644,7 +792,7 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
         rules["OS-06"] = verdict(os06)
         if undecided and not os06:
             rules["OS-06"]["status"] = "n/a"
-            rules["OS-06"]["not_evaluated"] = [{"file": "SKILL.md", "reason": "flow-style `metadata` ({...}) is not parsed; judge it by reading"}]
+            rules["OS-06"]["not_evaluated"] = [{"file": "SKILL.md", "reason": "the types in flow-style `metadata` ({...}) are not checked; judge them by reading"}]
 
     when = fields.get("when_to_use")
     if "when_to_use" not in fields:
@@ -689,21 +837,20 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
             if rule["status"] != "fail":
                 rule["status"] = "n/a"
 
-    # Judgment rules whose n/a clause the skill's composition alone decides. Each test errs towards "judge it".
-    skipped: dict[str, str] = {}
-    if not has_development_folder(root):
-        skipped.update(dict.fromkeys(EVALUATION_RULES, "no evaluation material (BP-32)"))
+    judgment_rules_na_by_composition: dict[str, str] = {}
+    if not development_folders and not has_unlisted_folder:
+        judgment_rules_na_by_composition.update(dict.fromkeys(EVALUATION_RULES, "no evaluation material (BP-32)"))
     if not files and not unchecked_reason_by_path:
-        skipped["BP-52"] = skipped["BP-54"] = "no bundled files"
+        judgment_rules_na_by_composition["BP-52"] = judgment_rules_na_by_composition["BP-54"] = "no bundled files"
     if "!`" not in skill_text and "```!" not in skill_text:
-        skipped["OS-10"] = "the body has no injected command"
+        judgment_rules_na_by_composition["OS-10"] = "the body has no injected command"
     if "allowed-tools" not in fields:
-        skipped["OS-17"] = "`allowed-tools` is absent"
+        judgment_rules_na_by_composition["OS-17"] = "`allowed-tools` is absent"
     if "arguments" not in fields and not ARGUMENT_TOKEN.search(skill_text):
-        skipped["OS-19"] = "the body has no argument token"
+        judgment_rules_na_by_composition["OS-19"] = "the body has no argument token"
 
     return (dict(sorted(rules.items())), [{"file": k, "reason": v} for k, v in sorted(unchecked_reason_by_path.items())],
-            dict(sorted(skipped.items())))
+            dict(sorted(judgment_rules_na_by_composition.items())))
 
 
 def main(argv: list[str]) -> int:

@@ -1,10 +1,4 @@
 #!/bin/sh
-# C4, C8, C13, C24, C28: an apt-only tool built from the templates, then a healthy
-# check, the same tool in a second project, that project moved, an engine-down run,
-# and an aged-out apt pin through build, check, and check --deep, finishing with
-# the re-pin procedure.
-# Needs a running engine and network. Skips (exit 0) when the engine is down.
-# SC2015: pass() always returns 0.
 # shellcheck disable=SC2015
 set -u
 

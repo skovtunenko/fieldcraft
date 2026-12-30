@@ -99,7 +99,6 @@ def _moved(old: list[str], new: list[str]) -> set[str]:
 
 
 def round_changes(previous: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
-    """Mark what changed since the previous draft by stable ID; index renumbering alone is not a change."""
     old, new = draft_items(previous), draft_items(current)
     content = {"section": ("title", "meta", "requirementIds"), "question": ("title", "ask", "purpose")}
     timing = {"section": "minutes", "question": "estimatedMinutes"}

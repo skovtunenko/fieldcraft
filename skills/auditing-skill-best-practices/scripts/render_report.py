@@ -31,7 +31,6 @@ from stale_scope import save_baseline  # noqa: E402
 
 
 def report_labels(data: object) -> dict:
-    """English report labels with the findings' translations on top; malformed ones are left for validate()."""
     given = data.get("labels") if isinstance(data, dict) else None
     given = given.get("report") if isinstance(given, dict) else None
     return {**page.english_labels()["report"], **(given if isinstance(given, dict) else {})}
@@ -108,8 +107,12 @@ def markdown(data: dict, known: dict, totals: dict) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def rule_id(rule: object) -> str | None:
+    rid = rule.get("id") if isinstance(rule, dict) else None
+    return rid if isinstance(rid, str) else None
+
+
 def add_script_verdicts(data: dict, known: dict) -> None:
-    """Complete data["rules"] with the rules the checker decides; malformed findings are left for validate()."""
     if not (isinstance(data, dict) and page.text(data.get("target")) and isinstance(data.get("rules"), list)):
         return
     try:
@@ -119,7 +122,7 @@ def add_script_verdicts(data: dict, known: dict) -> None:
     labels = report_labels(data)
     base = page.english_labels()["report"]
     translation_by_english_reason = {base[key]: labels[key] for key in base if key.startswith("na_")}
-    written = {r.get("id"): r for r in data["rules"] if isinstance(r, dict)}
+    written = {rule_id(r): r for r in data["rules"]}
     notes = data.get("not_evaluated", [])
     for rid, rule in rules.items():
         if rid in written:
@@ -138,7 +141,7 @@ def add_script_verdicts(data: dict, known: dict) -> None:
         if rid not in written:
             data["rules"].append({"id": rid, "status": "n/a", "evidence": translation_by_english_reason.get(reason, reason)})
     order = {rid: n for n, rid in enumerate(known)}
-    data["rules"].sort(key=lambda r: order.get(r.get("id"), len(order)) if isinstance(r, dict) else len(order))
+    data["rules"].sort(key=lambda r: order.get(rule_id(r), len(order)))
 
 
 def outside(path: Path, target: Path) -> None:
@@ -174,7 +177,7 @@ def main(argv: list[str]) -> int:
             raise page.Invalid("\n".join(errors))
         target = Path(data["target"]).expanduser().resolve()
         outside(findings, target)
-        if args.mechanical:  # the saved file is the full snapshot the page, a page-only request, and a re-audit read
+        if args.mechanical:
             findings.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
         out = (Path(args.output).expanduser() if args.output else page.temp_dir() / (findings.stem + ".md")).resolve()
         outside(out, target)

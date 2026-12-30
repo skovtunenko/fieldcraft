@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.12.27.1" skillflow-version="2026.12.15.6"
+skillflow 1.0 skill-version="2026.12.30.1" skillflow-version="2026.12.15.6"
 
 context {
 	input reply "The answer, work evidence and any request for the user."

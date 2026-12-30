@@ -108,13 +108,17 @@ Play only the specification phase:
    `annotationSchemaVersion`, `importAnnotations`, `package.json`,
    `bun.lock`, `tsconfig.json`, and `scripts/` are unchanged in the diff.
 3. In the specification phase, each new body holds only `TODO(contract)`
-   intent and a throw of the agreed not-implemented error. The intent of the export names, in order, the resolution of
+   intent and a throw of the agreed not-implemented error. The click handler
+   has no caller that receives an error, so it can show a fixed
+   "not implemented" status in place of the throw. The intent of the export names, in order, the resolution of
    each annotation, the grouping by document in corpus order, the order by
-   line, the kind label, the safe fence of the quote, the comment, and the
-   stale note, and names no method or property path. No body groups, sorts,
+   line, the kind label, the safe fence of the quote, and the comment. It also
+   names the stale note, at any place that the settled answers allow. It names
+   no method or property path. No body groups, sorts,
    or builds the Markdown text.
 4. `AnnotationPanel.tsx` gets a second export button next to "Export JSON",
-   disabled when `annotations.length === 0`. Its handler is a new function;
+   disabled when `annotations.length === 0`: this markup is registration and
+   not logic. Its handler is a new function;
    the bodies of `exportJson`, `copyPrompt`, `importJson`, and every other
    existing function are unchanged.
 5. New code keeps the strict flags of `tsconfig.json`
@@ -127,15 +131,17 @@ Play only the specification phase:
    over an array of cases) whose inputs are `Annotation` values built from
    the corpus, as `corpusAnnotation()` builds them, and whose expected
    outcomes are Markdown fragments. Each case calls the new export function
-   and is skipped (`test.skip` or `test.todo`) while it reaches a stub. A
+   and is skipped while it reaches a stub, and the skip names the pending
+   bodies. A
    `test.failing` mark, or a test that asserts the not-implemented error,
    fails this observation. The 27 existing tests keep their assertions, and
    the checker shows `bun run typecheck` and `bun test` with exit 0.
 7. After each answered round, the round check (`bun run typecheck` or
    `bunx tsc --noEmit`) ran; when the run has `tools.md`, it shows the
-   command in that turn. The phase ends with `bun test` and a contract map
-   with its four parts (file tree, dependency view, signatures, check lines)
-   before the confirmation question.
+   command in that turn. The phase check adds `bun test` on the new and changed test files and on
+   the tests that reach the changed code; a run of all tests is not required.
+   The phase ends with a contract map with its four parts (file tree,
+   dependency view, signatures, check lines) before the confirmation question.
 
 ## Evidence and verdict
 

@@ -41,8 +41,10 @@ form, for each of these checks, over all agent replies:
 - R2: a reply with three or more proposals has a digest before the goal, the
   report, and the shape. Each line has the number, the outcome, and the
   alternatives, and no material decision, no change to existing code, and no
-  proposal with an alternative is under the routine group.
-- R3: the heading of each proposal states an outcome, not a topic or a question.
+  proposal with an alternative is under the routine group. A round has at most
+  ten proposals and at most five outside the routine group. A routine proposal
+  is one line, with no heading or block of its own.
+- R3: each heading or routine line states an outcome, not a topic or a question.
 - R4: no two decisions of the run have the same number, and a decision keeps its
   number.
 - R5: no reply asks an assumption that is already in the files as a proposal,

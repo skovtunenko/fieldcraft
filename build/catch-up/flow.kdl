@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.12.26.1" skillflow-version="2026.12.17.1"
+skillflow 1.0 skill-version="2026.12.30.1" skillflow-version="2026.12.17.1"
 
 context "The skill tells the user where a conversation stands. The conversation is the map, and the workspace is the territory." {
 	input conversation "The earlier part of this conversation, or its summary after compaction."

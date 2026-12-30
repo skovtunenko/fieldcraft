@@ -39,6 +39,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
@@ -132,23 +133,23 @@ def read_table(path: Path) -> tuple[list[str], list[dict]]:
 
 
 def fetch(url: str) -> bytes:
-    """curl first (it retries and detects a truncated body); urllib when curl is absent or fails."""
     errors = []
     curl = shutil.which("curl")
     if curl:
-        done = subprocess.run(
-            [curl, "-fsSL", "--retry", "3", "--retry-all-errors", "--max-time", "90",
-             "--max-filesize", str(MAX_BYTES), "-A", USER_AGENT, "--", url],
-            capture_output=True, check=False)
-        if done.returncode == 0 and done.stdout.strip():
-            return done.stdout
+        with tempfile.TemporaryDirectory() as folder:
+            body = Path(folder) / "body"
+            done = subprocess.run(
+                [curl, "-fsSL", "--retry", "3", "--retry-all-errors", "--max-time", "90",
+                 "--max-filesize", str(MAX_BYTES), "-A", USER_AGENT, "-o", str(body), "--", url],
+                capture_output=True, check=False)
+            data = body.read_bytes() if body.exists() else b""
+        if done.returncode == 0 and data.strip():
+            return data
         errors.append(f"curl exit {done.returncode}: {done.stderr.decode(errors='replace').strip()[:200]}")
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     for _ in range(3):
         try:
             with urllib.request.urlopen(request, timeout=30) as response:
-                # read() to EOF: read(n) returns short on chunked responses, and a
-                # truncated body would hash as a false "changed"
                 data = response.read()
             if len(data) > MAX_BYTES:
                 raise ValueError(f"larger than {MAX_BYTES} bytes")

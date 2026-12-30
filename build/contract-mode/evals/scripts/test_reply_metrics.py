@@ -20,8 +20,6 @@ goal words here
 
 ### 1. One
 
-### 2. Two
-
 ## Turn 2 · User
 
 yes

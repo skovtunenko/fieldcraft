@@ -81,7 +81,6 @@ PATH_TOKEN = re.compile(r"(?<![\w:/\\.-])(?:[\w.-]+[/\\])*[\w-]+\.[a-zA-Z][\w.-]
 def cited_paths(text: str, origin: str, known: set[str]) -> set[str]:
     text = text.replace("\\", "/")
     result = set()
-    # Inventory matching also handles names containing spaces.
     for name in known:
         if re.search(r"(?<![\w/.-])" + re.escape(name) + r"(?![\w/.-])", text):
             result.add(name)
@@ -124,7 +123,6 @@ def card(target: Path, findings: Path) -> dict:
                 result["renamed"].append({"from": name, "to": new})
             else:
                 result[{b"M": "changed", b"T": "changed", b"A": "added", b"D": "deleted"}[status]].append(name)
-        # Per-file hunks avoid parsing Git's quoted diff headers as target paths.
         for name in sorted(known):
             old, new = before["files"].get(name), after["files"].get(name)
             if old == new:

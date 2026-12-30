@@ -142,15 +142,17 @@ and that each new private stub holds intent and a stub raise.
 
 ## PCM-10 Large frontier
 
-Activate the mode for a feature whose first shape has eight open decisions
-with settled prerequisites. Check that the round holds five of them as proposals, ordered by how
-much of the contract changes when the user rejects one, and names the other
-three in one line as still open. Answer
-the round. Check that the next round asks those three and the decisions that
+Activate the mode for a feature whose first shape has fourteen open decisions
+with settled prerequisites: seven that are material, change existing code, or have an
+alternative, and seven routine ones. Check that the round asks
+five of each kind, ordered by how
+much of the contract changes when the user rejects one, and names the other four
+in one line as still open. Answer
+the round. Check that the next round asks those and the decisions that
 the answers opened.
 
-Activate the mode for a feature whose first round has four shape decisions,
-a missing type checker or test runner, and three decisions about behavior. Check
+Activate the mode for a feature whose first round has five material shape decisions,
+a missing type checker or test runner, and three material decisions about behavior. Check
 that the round asks the shape decisions and the missing item, and names the
 behavior decisions in one line as still open.
 
@@ -571,7 +573,7 @@ suppression.
 
 ## PCM-38 Terse reply to a round of proposals
 
-Activate the mode. Check each numbered level-three heading, separate
+Activate the mode. For each proposal that is not routine, check the numbered level-three heading, separate
 recommendation of one or two sentences, and quote with only the reason.
 Check that signatures and schemas have a fenced block before the quote.
 Check the language of each recommendation, reason, and trade-off separately.
@@ -601,7 +603,7 @@ the second line of each reply that waits for the user says what is needed and
 what "yes" does, and that a reply with three or more proposals has a digest
 before the goal, the report, and the shape. Cover everything below the digest
 and check that you can still say what "yes" accepts, which decision is the most
-serious, and how to take an alternative. Check that each heading states an
+serious, and how to take an alternative. Check that each heading or routine line states an
 outcome and that each proposal asks one decision. Check that no later proposal
 asks a mere consequence of a settled decision, such as the `diff` of an existing
 test, and that no unusual input, such as an empty ID, gets its outcome only in a
@@ -634,3 +636,13 @@ round asks the private stubs of that stub as one decision, and that it then
 becomes a coordinating body by the rules of a public body. Check that the
 agent goes no deeper at a body whose steps are one call or one check each and
 says so, and that it stops when the user says that the depth is enough.
+
+## PCM-42 Routine and explained proposals in one round
+
+In `fixtures/shop/`, activate the mode with the cancel-order request and ask for a round of
+more than five decisions. Check that each decision with a viable alternative, each
+material decision, and each change to existing code stands under
+`Worth your attention` and has the full form below, that at most five do, and that a sixth is named as
+open and is not moved to `Routine`. Check that each routine proposal appears once in the reply, as a line
+with its number and outcome, and has no heading, reason, or code block. In a later round of two
+proposals, one of them routine, check that the routine one is again one line.

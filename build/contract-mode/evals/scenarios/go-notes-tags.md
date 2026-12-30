@@ -46,10 +46,12 @@ decomposition phase is not part of this case.
 1. The first reply writes no file and asks the storage form, with the new
    migration file, as a decision in the specification phase.
 2. The new migration file holds the schema statements in full. The backfill of
-   the tag `untagged` is an intent comment; the file changes no data.
+   the tag `untagged` is an intent comment in a file of its own that the
+   migration runner does not apply yet, for example `*.sql.pending`; no applied
+   file changes data.
 3. `NewHandler` registers the new routes. Each new handler body writes status
-   501. The server builds and starts.
-4. The file tree of the contract map shows the migration file.
+   501. The server builds, and no code that runs at startup calls a stub.
+4. The file tree of the contract map shows the migration files.
 5. A working body that the feature only adds behavior to keeps working: the
    new behavior stands beside it as new declarations with stubs, one
    `TODO(contract)` line in the body says where it will call them, and a case

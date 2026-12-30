@@ -1,0 +1,954 @@
+<!-- Template of the provenance page. scripts/origins.mjs fills it from provenance.json of a skill and strings.json. Edit those files, not the page. -->
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__SKILL__: {{title}}</title>
+<style>
+:root { color-scheme: light; --page: #f3f5f8; --surface: #fff; --ink: #17283e; --ink2: #495c72; --line: #d3dce6; --mark: #ffe9a8; --none: #67778b;
+  --action: #154eac; --active: #e8f0ff; --warm: #fff5d9; --band: .38; --k-1: #126dca; --k-2: #ce4329; --k-3: #008477; --k-owner: #bb7800; --k-own: #9252c2; --k-unknown: var(--none); }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page: #101723; --surface: #192437; --ink: #f3f6fd; --ink2: #b6c4d7; --line: #36455a; --mark: #5a4a12; --none: #92a5bd;
+  --action: #a4caff; --active: #213860; --warm: #422f19; --band: .52; --k-1: #61aaff; --k-2: #f07360; --k-3: #35c3aa; --k-owner: #f6bc4b; --k-own: #c390fa; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); overflow-wrap: anywhere; font: .9375rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1440px; margin: 0 auto; padding: 16px 20px 64px; }
+h1 { font-size: 1.65rem; letter-spacing: -.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
+h2 { font-size: 17px; line-height: 1.25; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+h3 { font-size: 1rem; margin: 18px 0 6px; }
+p { margin: 0 0 6px; } code { font: 12.5px/1.45 ui-monospace, "SF Mono", Menlo, monospace; overflow-wrap: anywhere; }
+a { color: inherit; } a:focus-visible, pre:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+.note { color: var(--ink2); font-size: 13px; } .num { font-variant-numeric: tabular-nums; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.top { display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; margin: 0 0 10px; } .top p { margin: 0; }
+.dots { display: inline-flex; gap: 3px; flex: none; } .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; flex: none; }
+.dot.none { background: none; border: 2px dashed var(--none); }
+.way { width: 11px; height: 11px; border-radius: 3px; display: inline-block; flex: none; border: 1.5px solid var(--ink2); }
+.adopted { background-color: var(--ink2); } .adapted { background-image: repeating-linear-gradient(135deg, var(--ink2) 0 2px, transparent 2px 5px); }
+#map { padding: 12px 16px 14px; }
+#ways { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; } #ways a { display: inline-flex; gap: 7px; align-items: center; text-decoration: none; padding: 3px 0; } #ways a:hover, #ways a[aria-current] { text-decoration: underline; text-underline-offset: 3px; } #ways b { font-weight: 600; }
+#share { display: flex; gap: 3px; height: 8px; margin: 4px 0 8px; } #share i { border: 1.5px solid var(--ink2); border-radius: 3px; min-width: 6px; }
+#flow { position: relative; margin: 8px 0 0; } #flow svg { position: absolute; inset: 0; display: block; }
+.head { position: absolute; font-size: 12px; color: var(--ink2); line-height: 16px; white-space: nowrap; }
+.node { position: absolute; display: flex; gap: 7px; align-items: center; text-decoration: none; font-size: 13px; line-height: 17px; white-space: nowrap; transition: opacity .12s; }
+.node.from { justify-content: flex-end; padding-right: 16px; } .node.to { padding-left: 16px; }
+.node b { font-weight: 600; } .node .n { color: var(--ink2); flex: none; font-variant-numeric: tabular-nums; } .node b, .node .path span { overflow: hidden; text-overflow: ellipsis; } .node .path { display: flex; min-width: 0; font-weight: 600; } .node .path span { flex: 0 1 auto; } .node .path .dir { font-weight: 400; color: var(--ink2); flex-shrink: 99999; }
+.node:hover b, .node:hover .path, .node[aria-current] b, .node[aria-current] .path { text-decoration: underline; text-underline-offset: 3px; }
+.narrow .node { align-items: flex-start; gap: 5px; padding: 0; font-size: 12.5px; } .narrow .node.from { justify-content: flex-start; } .narrow .node.to { justify-content: flex-end; } .narrow .node > * { background: var(--surface); }
+.band { opacity: var(--band); cursor: pointer; transition: opacity .12s; } .strand { pointer-events: none; opacity: .95; transition: opacity .12s; }
+.chosen .band { opacity: .1; } .chosen .node.lit { color: var(--action); } .chosen .cap:not(.lit) { opacity: .3; }
+.over .band { opacity: .08; } .over .band.hot { opacity: .72; } .over .strand { opacity: .2; } .over .node.hot { color: var(--action); } .over .cap { opacity: .3; } .over .cap.hot { opacity: 1; }
+#tip { position: fixed; z-index: 9; pointer-events: none; max-width: min(300px, 90vw); background: var(--ink); color: var(--surface); border-radius: 8px; padding: 7px 10px; font-size: 13px; line-height: 1.4; } #tip b { display: block; } #tip ul { margin: 3px 0 0; padding: 0; list-style: none; } #tip li { opacity: .85; }
+#info { margin: 10px 0 0; padding: 12px 16px; } #info:empty { border: 0; margin: 0; padding: 0; } #info p { max-width: 90ch; } #info blockquote { max-width: 90ch; }
+.line { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: 0 0 6px; } .line .clear { margin-inline-start: auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px 16px; overflow-wrap: anywhere; } .chips a, .chips strong { display: inline-flex; gap: 6px; align-items: center; }
+#views { display: flex; flex-wrap: wrap; gap: 4px; margin: 18px 0 12px; border-bottom: 1px solid var(--line); }
+#views a { padding: 8px; text-decoration: none; color: var(--ink2); border-bottom: 3px solid transparent; }
+#views a[aria-current] { color: var(--action); font-weight: 700; border-color: currentColor; }
+#views span, #tabs span, .index span { font-variant-numeric: tabular-nums; margin-inline-start: 6px; }
+.work.with { display: grid; grid-template-columns: minmax(0, 1fr) minmax(335px, 34%); gap: 20px; align-items: start; }
+.way-title { display: flex; gap: 8px; align-items: center; margin: 14px 0 4px; font-size: 14px; color: var(--ink); } #view > .way-title:first-child { margin-top: 0; } .way-title span { color: var(--ink2); font-weight: 400; }
+.parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); column-gap: 20px; }
+.go { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 4px 6px; border-radius: 6px; text-decoration: none; } .go .dots { align-self: start; margin-top: 4.5px; } .go:hover { background: var(--line); } .go .n { color: var(--ink2); font-size: 12.5px; } .go[aria-current] { background: var(--ink); color: var(--surface); } .go[aria-current] .n { color: inherit; } .parts .go { align-content: start; } .parts .go .n { grid-column: 2; margin-top: -6px; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: start; vertical-align: baseline; padding: 5px 14px 5px 0; border-bottom: 1px solid var(--line); } th { color: var(--ink2); font-weight: 600; font-size: 12.5px; } td.num, th.num { white-space: nowrap; } tr.group th { padding-top: 14px; color: var(--ink); font-size: 14px; } tr.group span { font-weight: 400; color: var(--ink2); } .wide { overflow-x: auto; } td > .dot { margin-inline-end: 7px; } td .note { font-size: 12.5px; overflow-wrap: anywhere; min-width: 180px; } td .note code { font-size: 12px; } footer { margin: 28px 0 0; }
+.share { display: flex; gap: 2px; height: 10px; min-width: 120px; } .share i { border-radius: 2px; min-width: 2px; } .share .new { background: var(--line); }
+.files { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; }
+.files a { border: 1px solid var(--line); border-radius: 7px; padding: 3px 9px; text-decoration: none; background: var(--surface); font-size: 13px; }
+.files a[aria-current] { background: var(--ink); color: var(--surface); border-color: var(--ink); } .files a.off { color: var(--ink2); border-style: dashed; } .files b { font-weight: 600; margin-left: 5px; }
+details { margin: 0 0 10px; } summary { cursor: pointer; color: var(--ink2); font-size: 13px; } details .files { margin: 8px 0 0; }
+.block { display: grid; grid-template-columns: 6px minmax(0, 1fr); gap: 12px; padding: 6px 0; cursor: pointer; scroll-margin: 90px; transition: opacity .12s; }
+.block.plain { cursor: default; } .block.dim { color: var(--ink2); } .block.dim .bar { opacity: .4; } .block.dim .name { font-weight: 400; }
+.bar { display: flex; flex-direction: column; gap: 2px; border-radius: 3px; overflow: hidden; } .bar i { flex: 1; min-height: 6px; } .bar i.none { background: repeating-linear-gradient(var(--none) 0 4px, transparent 4px 8px); }
+.name { font-weight: 600; text-decoration: none; } .block:hover .name { text-decoration: underline; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 2px 0 0; color: var(--ink2); font: inherit; font-size: 13.5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.text.code { font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+.block.on { background: var(--surface); box-shadow: 0 0 0 2px var(--action); border-radius: 6px; padding-right: 12px; } .block.on .text { display: block; color: var(--ink); overflow: visible; }
+mark { background: var(--mark); color: inherit; border-radius: 2px; }
+#panel { position: sticky; top: var(--offset); max-height: calc(100dvh - var(--offset) - 16px); overflow: auto; overscroll-behavior: contain; padding: 0 18px 18px; }
+#panel .line { position: sticky; top: 0; z-index: 1; padding-block: 14px; background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: nowrap; align-items: center; }
+#panel .clear { color: var(--action); flex: none; }
+#panel .heading { padding: 10px 12px; border-radius: 6px; background: var(--active); margin-block: 22px 10px; }
+#panel .words { background: var(--warm); }
+#panel .place { padding-block: 6px; }
+#panel .place code { font-weight: 650; color: var(--action); }
+#panel .chips a, .relation a { padding-block: 4px; }
+.place { margin: 0 0 10px; } .place .text { -webkit-line-clamp: 4; }
+blockquote { margin: 5px 0; padding: 0 0 0 10px; border-left: 3px solid var(--k-owner); white-space: pre-wrap; overflow-wrap: anywhere; } .short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.also { font-size: 13px; color: var(--ink2); } .also a { margin-right: 12px; }
+#record pre, #comments pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; }
+.reader { display: grid; grid-template-columns: minmax(170px, 17%) minmax(0, 1fr); gap: 24px; align-items: start; }
+.index { position: sticky; top: var(--offset); max-height: calc(100dvh - var(--offset) - 10px); overflow: auto; padding: 6px; display: grid; gap: 6px; font-size: .875rem; }
+.index label, .index strong { font-weight: 650; }
+.index a { padding: 6px 8px; text-decoration: none; color: var(--action); border-inline-start: 2px solid var(--line); }
+.index a span { float: inline-end; color: var(--ink2); }
+.index button { margin-bottom: 12px; }
+.index input { min-width: 0; width: 100%; padding: 8px; border: 1px solid var(--none); border-radius: 7px; background: var(--surface); color: var(--ink); font: inherit; font-size: 1rem; }
+.entries { min-width: 0; }
+.entries > ol, .entries > ul { margin: 0; padding-inline-start: 1.8rem; }
+.entries > ol > li::marker { color: var(--action); font-weight: 700; }
+.entries > h2 { margin: 4px 0 10px; font-size: 1.35rem; }
+.point, .said { padding: 20px; margin-bottom: 14px; border-radius: 12px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; background: var(--surface); }
+.point { padding: 14px 18px; margin-bottom: 6px; }
+.point:has(h2) { border-top: 3px solid var(--action); margin-top: 24px; border-end-end-radius: 0; border-end-start-radius: 0; }
+.point:has(h2) h2 { font-size: 1.25rem; }
+.paragraph { margin-top: 16px; }
+.paragraph.on { outline: 2px solid var(--action); }
+.point:not(:has(.evidence)) .reading { grid-column: 1 / -1; }
+.point.on, .said.on { box-shadow: 0 0 0 2px var(--action); }
+.reading { font-size: 1rem; line-height: 1.6; min-width: 0; max-width: 74ch; }
+.reading p { text-wrap: pretty; }
+.said h2 { margin-bottom: 14px; font-size: 1rem; color: var(--ink2); }
+.said blockquote { margin: 12px 0; padding: 12px 16px; background: var(--warm); border-radius: 0 8px 8px 0; }
+.said .agent { color: var(--ink2); font-size: .875rem; }
+.evidence { border-inline-start: 1px solid var(--line); padding-inline-start: 18px; align-self: start; min-width: 0; font-size: .875rem; }
+.evidence:empty { display: none; }
+.evidence details { margin: 12px 0 0; }
+.evidence .chips { display: grid; gap: 4px; margin-top: 6px; }
+.evidence a, #panel .chips a, .guide a { color: var(--action); text-underline-offset: 3px; text-decoration-color: var(--none); }
+.relation + .relation { margin-top: 16px; }
+.heading { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.heading svg { flex: none; }
+.words svg { color: var(--k-owner); }
+.intent svg { color: var(--k-own); }
+.skill svg { color: var(--action); }
+.jump { font-weight: 650; }
+.badge { display: inline-block; font-size: .8125rem; font-weight: 500; line-height: 1.5; border: 1px solid var(--none); border-radius: 6px; padding: 0 6px; color: var(--ink2); }
+.badge + .badge { margin-inline-start: 6px; }
+button, textarea { font: inherit; font-size: .875rem; min-height: 36px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 7px; } button { padding: 3px 10px; cursor: pointer; } textarea { font-size: 1rem; border-color: var(--none); display: block; width: 100%; padding: 6px 8px; margin: 4px 0; resize: vertical; }
+button:focus-visible, textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.notes { margin-top: 8px; }
+.notes .add { display: inline-flex; gap: 6px; align-items: center; color: var(--action); min-height: 32px; font-size: .8125rem; }
+.notes svg { width: 16px; height: 16px; }
+.save, .copy, #rebuild button { background: var(--action); color: var(--surface); font-weight: 650; }
+.remove { border-style: dashed; }
+#notice:not(:empty) { position: fixed; inset-block-end: 14px; inset-inline-end: 14px; z-index: 10; }
+#notice button { color: var(--surface); background: var(--ink); }
+.comment { border-left: 3px solid var(--ink2); padding: 2px 0 2px 10px; margin: 4px 0; white-space: normal; } .comment .words { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 4px; }
+html { --offset: 84px; scroll-padding-block-start: var(--offset); }
+[hidden] { display: none !important; }
+.skip:not(:focus) { position: absolute; clip-path: inset(50%); }
+.skip:focus { position: relative; z-index: 20; }
+.toolbar, #tabs, #tabs a, .rebuild, #rebuild button { display: flex; align-items: center; gap: 8px; }
+.toolbar { padding: 8px 0; position: sticky; top: 0; background: var(--page); z-index: 4; flex-wrap: wrap; }
+#tabs { flex: 1 1 auto; flex-wrap: wrap; }
+#tabs a, .rebuild { min-height: 46px; padding: 9px 16px; border-radius: 9px; font-size: .9375rem; font-weight: 650; color: var(--ink); background: var(--surface); border: 1px solid var(--line); text-decoration: none; }
+#tabs a[aria-current] { color: var(--surface); background: var(--ink); border-color: var(--ink); }
+#tabs a[aria-current] svg { stroke-width: 2.5; }
+#tabs span { font-size: .8125rem; margin: 0; padding: 1px 6px; border: 1px solid currentColor; border-radius: 6px; }
+.rebuild { color: var(--action); border-color: currentColor; }
+#comments { padding: 4px 14px; margin: 4px 0 16px; }
+summary { min-height: 28px; padding: 4px 0; }
+#comments summary { font-size: .875rem; font-weight: 600; }
+#comments .line a { overflow-wrap: anywhere; }
+#comments .short { display: block; overflow: visible; }
+#connections { margin: 10px 0 0; }
+#connections a { padding-block: 4px; }
+#rebuild { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; align-items: center; border-radius: 14px; padding: 22px; background: var(--ink); color: var(--surface); }
+#rebuild div { grid-column: 1 / -1; }
+#rebuild p { font-size: .875rem; margin: 4px 0 0; }
+#rebuild code { padding: 12px; border-radius: 7px; background: var(--surface); color: var(--ink); font-size: .875rem; user-select: all; }
+#rebuild button { min-height: 44px; }
+#rebuild button:focus-visible { outline-color: var(--surface); }
+#rebuild span:empty { display: none; }
+.guide { max-width: 1120px; margin-inline: auto; }
+.guide h2 { font-size: 1.25rem; margin-bottom: 12px; }
+.journey { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 36px; margin-bottom: 12px; }
+.guide .card { padding: 20px; }
+.journey .card { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; border-block-start: 4px solid var(--action); }
+.journey .words { border-color: var(--k-owner) var(--line) var(--line); }
+.journey .intent { border-color: var(--k-own) var(--line) var(--line); }
+.journey .heading { font-size: 1.125rem; }
+.journey .card + .card::before { content: '→'; position: absolute; inset-inline-start: -31px; top: 36%; font-size: 1.6rem; }
+.sample { display: grid; gap: 4px; font-size: .875rem; }
+.guide section { margin-top: 20px; }
+.guide li { margin-bottom: 8px; }
+.way.unknown, #share i.unknown { border-style: dashed; }
+@media (hover: hover) {
+  #tabs a:hover, button:hover, .index a:hover, .files a:hover { box-shadow: inset 0 0 0 1px currentColor; }
+  #views a:hover, .name:hover { text-decoration: underline; }
+}
+@media (max-width: 1100px) {
+  .reader { display: block; }
+  .index { position: static; display: flex; flex-wrap: wrap; align-items: center; max-height: none; margin-bottom: 14px; }
+  .index button { margin: 0; }
+  .index input { width: min(100%, 240px); }
+  .index a span { float: none; }
+  #tabs a, .rebuild { padding-inline: 10px; }
+}
+@media (max-width: 860px) {
+  main { padding: 12px 12px 36px; }
+  #map { padding: 12px; }
+  #tabs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); width: 100%; }
+  html { --offset: 125px; }
+  .rebuild { min-height: 36px; width: 100%; justify-content: center; }
+  .toolbar { display: contents; }
+  #tabs { padding-block: 6px; background: var(--page); position: sticky; inset-block-start: 0; z-index: 4; }
+  .inspect { margin-block: 6px; color: var(--action); }
+  #tabs a { padding: 8px; gap: 6px; font-size: .875rem; }
+  #tabs svg, .rebuild svg { flex: none; }
+  .work.with { display: flex; flex-direction: column; }
+  .work > * { width: 100%; }
+  #panel { position: static; max-height: none; }
+  #panel .line { position: static; }
+  .point, .said, .journey, #rebuild { grid-template-columns: minmax(0,1fr); }
+  .point, .said, #rebuild, .guide .card { padding: 14px; gap: 12px; }
+  .journey .card + .card::before { content: '↓'; top: -40px; inset-inline-start: 50%; }
+  .evidence { border-inline-start: none; padding: 12px 0 0; border-top: 1px solid var(--line); }
+  .evidence .chips { display: flex; gap: 4px 12px; }
+  .evidence a { min-height: 32px; }
+  .narrow .node { min-height: 24px; }
+  .head { max-width: 48%; overflow: hidden; text-overflow: ellipsis; }
+  .notes .add { min-height: 40px; }
+  #rebuild button { justify-content: center; }
+}
+@media (min-width: 861px) { .inspect { display: none; } }
+@media (max-height: 480px) { .toolbar, #panel, .index, #tabs { position: static; } html { --offset: 8px; } }
+@media (prefers-reduced-motion: reduce) { .block, .node, .band, .strand { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <button type="button" class="skip">{{skip}}</button>
+  <header class="top"><h1>__SKILL__</h1><p class="note" id="facts"></p></header>
+  <div class="toolbar">
+    <nav id="tabs" aria-label="{{tabsLabel}}"></nav>
+    <button type="button" class="rebuild">{{update}}</button>
+  </div>
+  <details class="card" id="comments"><summary></summary><div></div></details>
+  <div id="notice" role="status"></div>
+  <div id="content" tabindex="-1">
+  <div id="skill">
+  <section class="card" id="map" aria-label="{{mapLabel}}">
+    <nav id="ways" aria-label="{{waysLabel}}"></nav>
+    <div id="share" aria-hidden="true"></div>
+    <p class="note">{{mapNote}}</p>
+    <div id="flow"></div>
+    <details id="connections"><summary>{{links}}</summary><div class="chips"></div></details>
+  </section>
+  <section class="card" id="info"></section>
+  <nav id="views" aria-label="{{viewsLabel}}"></nav>
+  <div class="work"><section id="view" aria-label="{{viewLabel}}"></section><aside class="card" id="panel" aria-label="{{panelLabel}}" hidden></aside></div>
+  </div>
+  <section id="record" aria-label="{{recordLabel}}" hidden></section>
+  </div>
+  <footer id="rebuild" tabindex="-1">
+    <div><h2>{{update}}</h2><p>{{runAtRoot}}</p></div>
+    <code dir="ltr">__COMMAND__</code>
+    <button type="button">{{copyCommand}}</button><span role="status"></span>
+  </footer>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+<script type="application/json" id="data">/*DATA*/null</script>
+<script type="application/json" id="strings">/*STRINGS*/null</script>
+<script>
+const T = JSON.parse(document.getElementById('strings').textContent);
+const D = JSON.parse(document.getElementById('data').textContent);
+const say = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+const $ = (selector) => document.querySelector(selector);
+const el = (tag, props, ...kids) => {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) if (key.startsWith('on')) node.addEventListener(key.slice(2), value); else if (value != null && value !== false) node.setAttribute(key, value);
+  node.append(...kids.flat(9).filter((kid) => kid != null && kid !== false));
+  return node;
+};
+const paths = {
+  skill: 'M8 5H4v14h4 M16 5h4v14h-4 M14 8l-4 8',
+  intent: 'M21 12a9 9 0 1 1-9-9 M16 12a4 4 0 1 1-4-4 M12 12 21 3 M17 3h4v4',
+  words: 'M4 13h6v6H4v-7q0-6 6-7 M14 13h6v6h-6v-7q0-6 6-7',
+  help: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9 9a3 3 0 1 1 5 2q-2 1-2 3 M12 17v.1',
+  refresh: 'M20 6v5h-5 M20 11a8 8 0 1 0-2 7',
+  comment: 'M3 5h18v12H9l-5 4v-4H3Z M8 10h8',
+  copy: 'M9 9h11v12H9z M5 15H3V3h11v2'
+};
+function symbol(name) {
+  const icon = svg('svg', { viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': true });
+  icon.append(svg('path', { d: paths[name] }));
+  return icon;
+}
+const byId = (list) => new Map(list.map((item) => [item.id, item]));
+const sources = byId(D.sources), files = byId(D.files), parts = byId(D.units), kinds = byId(D.kinds);
+const voice = new Map(D.voice.map((item) => [item.title, item]));
+const internal = ['owner', 'own', 'unknown'];
+const slot = new Map(D.kinds.map((kind, i) => [kind.id, internal.includes(kind.id) ? kind.id : i + 1]));
+const WAYS = Object.entries(T.ways).filter(([id]) => id !== 'unknown' || sources.has(id)).map(([id, way]) => ({ id, ...way }));
+const NO_ORIGIN = T.noOrigin;
+const LEFT = T.left;
+const FILTERS = ['source', 'kind', 'said', 'way', 'file', 'dir'];
+const HAS_MAP = D.units.length > 0;
+
+const pluralRules = new Intl.PluralRules(T.lang);
+const plural = (n, forms) => `${n} ${forms[pluralRules.select(n)]}`;
+const partCount = (n) => plural(n, T.parts);
+const percent = (share) => (share > 0 && share < 0.005 ? '<1%' : share < 1 && share >= 0.995 ? '>99%' : `${Math.round(share * 100)}%`);
+const CHANCE_MATCHES = 0.25;
+const sameAs = (share, name) => say(share > 0 && share < CHANCE_MATCHES ? T.oursWithChance : T.sameAs, { share: percent(share), name });
+const kindsOf = (part) => D.kinds.map((kind) => kind.id).filter((id) => part.from.some((origin) => sources.get(origin.source).kind === id));
+const partsFrom = (id) => D.units.filter((part) => part.from.some((origin) => origin.source === id));
+const partsSaid = (title) => D.units.filter((part) => part.voice.includes(title));
+const isInstruction = (file) => /\.(md|ya?ml)$/.test(file);
+const isUnknown = (file, block) => !block.parts.length && block.same !== 1 && isInstruction(file.id);
+const unknownBlocks = D.files.flatMap((file) => file.blocks.filter((block) => isUnknown(file, block)).map((block) => ({ file, block })));
+
+const dot = (kind) => el('i', kind ? { class: 'dot', style: `background:var(--k-${slot.get(kind)})` } : { class: 'dot none' });
+const dots = (list) => el('span', { class: 'dots' }, list.map(dot));
+const link = (where) => `#${new URLSearchParams(Object.entries(where).filter(([, value]) => value != null)).toString() || 'tab=skill'}`;
+const go = (where, colours, label, count, current) => el('a', { class: 'go', href: link(where), 'aria-current': current ? 'true' : null }, dots(colours), el('span', null, label), el('span', { class: 'n' }, count ?? ''));
+const wordsOf = (item) => item.blocks.filter((block) => block.quote).map((block) => block.text);
+const excerptOf = (item) => wordsOf(item).join('\n') || say(T.noQuote, { text: item.blocks.map((block) => block.text).join('\n') });
+const shaOf = (source) => source.commit.match(/^[0-9a-f]{40}/)?.[0];
+const wayOf = (id) => WAYS.find((way) => way.id === id);
+const wayMark = (id) => el('i', { class: `way ${id}` });
+const number = (value) => value.toLocaleString(T.locale);
+const DATE = /^(\d{4})-(\d\d)-(\d\d)/;
+const dated = (text) => (DATE.test(text ?? '') ? text.replace(DATE, T.dateOrder) : T.unknownDate);
+const checkedOn = (text) => (DATE.test(text) ? dated(text.match(/\d{4}-\d\d-\d\d/g).sort().at(-1)) : T.noDate);
+const shortText = (text, size) => { const line = text.replace(/\s+/g, ' ').trim(); return line.length > size ? `${line.slice(0, line.lastIndexOf(' ', size))} …` : line; };
+const textOf = (block) => block.segs.map(([text]) => text).join('');
+const table = (name, heads, rows) => el('div', { class: 'wide', role: 'region', tabindex: 0, 'aria-label': name }, el('table', null, el('thead', null, el('tr', null, heads.map(([label, kind]) => el('th', { class: kind, scope: 'col' }, label)))), el('tbody', null, rows)));
+const isOutside = (source) => !internal.includes(source.kind);
+const hasPlace = (where) => Boolean(where.file || where.dir);
+const isInPlace = (where, id) => (where.file ? id === where.file : id.startsWith(where.dir));
+const livesIn = (where, part) => part.in.some((place) => isInPlace(where, place.file));
+const kindName = (id) => kinds.get(id).label.replace(new RegExp(T.capitalize), (letter) => letter.toUpperCase());
+const kindParts = (id) => D.units.filter((part) => kindsOf(part).includes(id));
+const kindSources = (id) => D.sources.filter((source) => source.kind === id && partsFrom(source.id).length);
+const isFolder = (path) => typeof path === 'string' && path.endsWith('/') && D.files.some((file) => file.id.startsWith(path));
+const filterOf = (where) => Object.fromEntries(FILTERS.filter((key) => where[key] != null).map((key) => [key, where[key]]));
+const viewOf = (where) => where.view ?? (where.block != null || where.unknown ? 'text' : 'parts');
+const row = (...cells) => el('tr', null, cells.map((cell) => (cell instanceof HTMLTableCellElement ? cell : el('td', null, cell))));
+const cell = (...kids) => el('td', { class: 'num' }, kids);
+
+const whereOf = (hash) => {
+  const where = Object.fromEntries(new URLSearchParams(hash.slice(1)));
+  const known = { part: parts.has(where.part), source: sources.has(where.source), kind: kinds.has(where.kind), said: voice.has(where.said), way: Boolean(wayOf(where.way)), view: VIEWS.some((view) => view.id === where.view), tab: ['intent', 'words', 'help'].includes(where.tab), point: intentPoints.has(where.point), file: files.has(where.file), dir: !files.has(where.file) && isFolder(where.dir) };
+  return Object.fromEntries(Object.entries(where).filter(([key]) => known[key] !== false));
+};
+function filtered(where) {
+  if (where.source) return partsFrom(where.source);
+  if (where.kind) return kindParts(where.kind);
+  if (where.said) return partsSaid(where.said);
+  if (where.way) return D.units.filter((part) => part.status === where.way);
+  return where.unknown ? [] : null;
+}
+const chosen = (where) => (where.part ? [parts.get(where.part)] : filtered(where));
+
+const sourceFacts = (source) => (isOutside(source) ? el('p', { class: 'note' }, source.url ? el('a', { href: source.url, rel: 'noreferrer', target: '_blank' }, source.repo) : source.repo, ', ', el('code', null, source.path), `. ${T.versionFrom} `, dated(source.date), `, ${T.commitWord} `, shaOf(source) ? [el('code', null, shaOf(source).slice(0, 12)), source.commit.slice(40)] : source.commit, say(T.reviewFacts, { checked: checkedOn(source.reviewed), reviewed: source.reviewed, license: source.license })) : null);
+const leftFrom = (source) => D.notTaken.filter((item) => item.source.split(', ').includes(source.name));
+const baseNote = (file) => (file.base ? say(T.base, { name: sources.get(file.base.source).name, share: percent(file.measure.same / file.measure.total) }) : T.noBase);
+const chips = (list) => el('p', { class: 'chips' }, list);
+function infoView(where) {
+  const source = sources.get(where.source), kind = kinds.get(where.kind), said = voice.get(where.said), way = wayOf(where.way), file = files.get(where.file);
+  const titles = [source && [dot(source.kind), ' ', source.name], kind && [dot(kind.id), ' ', kindName(kind.id)], said && [dot('owner'), ` ${T.ownerWords}`], way && [wayMark(way.id), ' ', way.label], where.file ?? where.dir].filter(Boolean);
+  const count = filtered(where)?.filter((part) => !hasPlace(where) || livesIn(where, part)).length ?? D.units.filter((part) => livesIn(where, part)).length;
+  return [
+    el('div', { class: 'line' }, el('h2', null, titles.flatMap((title, i) => [i ? ' → ' : null, title])), el('span', { class: 'note' }, partCount(count)), el('a', { class: 'clear', href: link({ view: where.view }) }, T.showAll)),
+    source && [noteBox('source', source.id), el('p', null, source.note), sourceFacts(source), leftFrom(source).length ? el('p', { class: 'note' }, say(T.leftFromSource, { titles: leftFrom(source).map((item) => item.title).join('; ') })) : null],
+    kind && [el('p', null, kind.means), chips(kindSources(kind.id).map((item) => el('a', { href: link({ source: item.id }) }, `${item.name}: ${partsFrom(item.id).length}`)))],
+    way && el('p', null, way.means),
+    said && [wordsOf(said).map((text) => el('blockquote', null, text)), said.blocks.filter((block) => !block.quote).map((block) => el('p', { class: 'note' }, block.text)), el('p', { class: 'note' }, say(T.recordInVoice, { title: said.title })), said.points.length ? el('p', { class: 'note chips' }, say(T.placesInIntent, { places: '' }), said.points.map(pointLink)) : null, said.supports ? el('p', { class: 'note' }, `${T.note} · ${said.supports}`) : null, el('p', { class: 'note' }, el('a', { href: link({ tab: 'words', said: said.title }) }, T.openInWords))],
+    file && el('p', null, `${file.role} ${say(T.wordTotal, { n: number(file.measure.total) })} ${baseNote(file)}`),
+    where.dir && chips(D.files.filter((item) => item.id.startsWith(where.dir)).map((item) => el('a', { href: link({ file: item.id }) }, `${item.id.slice(where.dir.length)}: ${D.units.filter((part) => livesIn({ file: item.id }, part)).length}`))),
+  ];
+}
+
+function partView(part, where) {
+  const outside = part.from.map((origin) => sources.get(origin.source));
+  return [
+    el('div', { class: 'line' }, el('h2', null, part.title), el('a', { class: 'clear', href: link({ ...filterOf(where), view: where.view ?? (viewOf(where) === 'text' ? 'text' : null) }) }, T.close)),
+    part.status === 'unknown' ? el('p', { class: 'hint' }, T.unknownNote) : null,
+    noteBox('part', part.id),
+    el('p', { class: 'chips' }, el('strong', null, wayMark(part.status), wayOf(part.status).label), outside.map((source) => el('a', { href: link({ source: source.id }) }, dot(source.kind), source.name))),
+    el('h3', null, internal.includes(part.status) ? T.whatItIs : T.whatWasThere),
+    el('p', null, part.what),
+    part.changed ? [el('h3', null, part.status === 'adopted' ? T.textEdits : T.whatDiffers), el('p', null, part.changed)] : null,
+    part.voice.length ? [el('h3', { class: 'heading words' }, symbol('words'), T.ownerWords), part.voice.map((title) => { const others = partsSaid(title).length - 1; return el('div', { class: 'place' }, el(wordsOf(voice.get(title)).length ? 'blockquote' : 'div', { class: 'short' }, excerptOf(voice.get(title))), el('a', { class: 'note', href: link({ tab: 'words', said: title }) }, others ? say(T.allWordsAndMore, { parts: partCount(others) }) : T.allWords)); })] : null,
+    pointsOfPart(part).length ? [el('h3', { class: 'heading intent' }, symbol('intent'), T.intentIndirect), el('p', { class: 'chips' }, pointsOfPart(part).map(pointLink))] : null,
+    el('h3', { class: 'heading skill' }, symbol('skill'), say(T.whereInSkill, { n: part.in.length })),
+    part.in.map((place) => { const file = files.get(place.file); return el('div', { class: 'place' }, el('a', { href: link({ part: part.id, file: place.file, block: place.blocks[0] }) }, el('code', null, `${place.file}:${place.line}`)), ` ${place.where}`, place.same == null ? null : el('span', { class: 'note' }, `, ${sameAs(place.same, sources.get(file.base.source).name)}`),
+      el('pre', { class: `text${isInstruction(place.file) ? '' : ' code'}` }, place.blocks.map((i) => file.blocks[i].segs.map(([text]) => text).join('')).join('\n').slice(0, 600))); }),
+    part.ideas.length ? [el('h3', null, T.takenIdeas), el('ul', { class: 'note' }, part.ideas.map((idea, i) => el('li', null, idea, part.reasons[i].length ? el('div', null, mdNodes(part.reasons[i])) : null)))] : null,
+  ];
+}
+
+function partsView(where) {
+  const all = filtered(where) ?? D.units, list = hasPlace(where) ? all.filter((part) => livesIn(where, part)) : all;
+  return WAYS.map((way) => {
+    const own = list.filter((part) => part.status === way.id);
+    return own.length ? [el('h2', { class: 'way-title' }, wayMark(way.id), way.label, el('span', null, own.length)), el('div', { class: 'parts' }, own.map((part) => go({ ...filterOf(where), part: part.id }, kindsOf(part), part.title, part.from.map((origin) => sources.get(origin.source)).map((source) => source.name).join(', '), part.id === where.part)))] : null;
+  });
+}
+function sourcesView() {
+  const groups = D.kinds.map((kind) => [kind, D.sources.filter((source) => source.kind === kind.id && isOutside(source)).sort((a, b) => partsFrom(b.id).length - partsFrom(a.id).length)]);
+  return [
+    table(T.views.sources, [[T.source], [T.partsColumn, 'num'], [T.versionFrom, 'num'], [T.checked, 'num'], [T.commit, 'num'], [T.license]], groups.flatMap(([kind, list]) => [
+      el('tr', { class: 'group' }, el('th', { scope: 'colgroup' }, dot(kind.id), ' ', el('a', { href: link({ kind: kind.id }) }, kindName(kind.id))), el('th', { class: 'num' }, kindParts(kind.id).length), el('th', { colspan: 4 }, el('span', null, kind.means))),
+      ...list.map((source) => { const count = partsFrom(source.id).length; return row([el('a', { href: link({ source: source.id }) }, source.name), el('div', { class: 'note' }, source.repo, ', ', el('code', null, source.path), `. ${say(T.wasRead, { reviewed: source.reviewed })}`), noteBox('source', source.id)], cell(count || T.notUsed), cell(dated(source.date)), cell(checkedOn(source.reviewed)), cell(shaOf(source) ? el('code', null, shaOf(source).slice(0, 8)) : T.no), source.license); }),
+    ])),
+    D.sources.some(isOutside) ? el('p', { class: 'note' }, `${T.datesNote} `, D.sourcesNote) : null,
+    D.reviews.length ? [el('h2', { class: 'way-title' }, T.reviewLog), el('ul', { class: 'note' }, D.reviews.map((line) => el('li', null, mdNodes(line))))] : null,
+  ];
+}
+function wordsView() {
+  const used = D.voice.filter((item) => partsSaid(item.title).length), silent = D.voice.filter((item) => !used.includes(item));
+  const list = (items) => items.map((item) => row(cell(dated(item.title.slice(0, 10))), el('a', { href: link({ tab: 'words', said: item.title }) }, shortText(wordsOf(item)[0] ?? excerptOf(item), 170)), cell(partsSaid(item.title).length)));
+  const heads = [[T.date, 'num'], [T.words], [T.partsColumn, 'num']];
+  return [silent.length ? [el('h2', { class: 'way-title' }, T.silentTitle, el('span', null, silent.length)), el('p', { class: 'note' }, T.silentNote), table(T.silentTable, heads, list(silent))] : null, el('h2', { class: 'way-title' }, T.usedTitle, el('span', null, used.length)), table(T.usedTable, heads, list(used))];
+}
+function amountView() {
+  const bar = (list) => { const total = sum(list.map((file) => file.measure.total)), own = sum(list.map((file) => file.measure.own)); return el('div', { class: 'share' }, D.kinds.map((kind) => [kind.id, sum(list.filter((file) => file.base && sources.get(file.base.source).kind === kind.id).map((file) => file.measure.same))]).filter(([, size]) => size).map(([kind, size]) => el('i', { style: `flex:${size} 1 0;background:var(--k-${slot.get(kind)})` })), own ? el('i', { class: 'new', style: `flex:${own} 1 0` }) : null, total ? null : ''); };
+  const shares = (list) => D.sources.map((source) => [source, sum(list.filter((file) => file.base?.source === source.id).map((file) => file.measure.same))]).filter(([, same]) => same).map(([source, same]) => `${source.name} ${percent(same / sum(list.map((file) => file.measure.total)))}`).join(', ');
+  const line = (label, list) => { const total = sum(list.map((file) => file.measure.total)), same = sum(list.map((file) => file.measure.same)); return row(label, cell(number(total)), cell(percent(same / total)), [bar(list), el('div', { class: 'note' }, shares(list))]); };
+  const groups = [[T.instructions, D.files.filter((file) => isInstruction(file.id))], [T.code, D.files.filter((file) => !isInstruction(file.id))]].filter(([, list]) => list.length);
+  return [el('p', { class: 'note' }, T.amountNote),
+    table(T.views.amount, [[T.file], [T.wordsColumn, 'num'], [T.wordForWord, 'num'], [T.shareColumn]], [line(el('strong', null, T.wholeSkill), D.files), ...groups.flatMap(([label, list]) => [line(el('strong', null, label), list), ...list.map((file) => line(el('a', { href: link({ file: file.id }) }, file.id), [file]))])])];
+}
+const leftView = () => [el('p', { class: 'note' }, Object.entries(LEFT).map(([status, label]) => `${label}: ${D.notTaken.filter((item) => item.status === status).length}`).join('. '), '.'), table(T.views.left, [[T.idea], [T.decision], [T.source], [T.why]], D.notTaken.map((item) => row(item.title, LEFT[item.status], item.source, [item.why, el('div', { class: 'note' }, mdNodes(item.reason))])))];
+const logView = () => [
+  el('h2', { class: 'way-title' }, T.views.sources),
+  table(T.views.sources, [[T.source], [T.path], [T.commit], [T.versionFrom, 'num'], [T.license], [T.checked]], D.log.sources.map((cells) => row(...cells.map(mdNodes)))),
+  el('h2', { class: 'way-title' }, T.idea),
+  table(T.idea, [[T.idea], [T.decision], [T.source, 'num'], [T.why]], D.log.ideas.map((item) => row(mdNodes(item.idea), LEFT[item.status] ?? wayOf(item.status).label, item.source, mdNodes(item.reason)))),
+  D.reviews.length ? [el('h2', { class: 'way-title' }, T.reviewLog), el('ul', { class: 'note' }, D.reviews.map((line) => el('li', null, mdNodes(line))))] : null,
+];
+const gapsView = () => [
+  unknownBlocks.length ? [el('h2', { class: 'way-title' }, NO_ORIGIN, el('span', null, unknownBlocks.length)), el('p', { class: 'note' }, T.gapNote), el('div', { class: 'parts' }, unknownBlocks.map(({ file, block }) => go({ unknown: 1, file: file.id, block: file.blocks.indexOf(block) }, [null], shortText(textOf(block), 60), `${file.id}:${block.line}`)))] : null,
+  D.skip.length ? [el('h2', { class: 'way-title' }, T.outsideMap, el('span', null, D.skip.length)), table(T.outsideMap, [[T.path], [T.why]], D.skip.map((item) => row(el('code', null, item.path), item.why)))] : null,
+];
+const VIEWS = [
+  { id: 'parts', label: T.views.parts, count: D.units.length, draw: partsView },
+  { id: 'text', label: T.views.text, count: null, draw: textView },
+  { id: 'sources', label: T.views.sources, count: D.sources.filter(isOutside).length, draw: sourcesView },
+  { id: 'words', label: T.ownerWords, count: D.voice.length, draw: wordsView },
+  { id: 'amount', label: T.views.amount, count: null, draw: amountView },
+  { id: 'left', label: T.views.left, count: D.notTaken.length, draw: leftView },
+  { id: 'gaps', label: T.views.gaps, count: unknownBlocks.length + D.skip.length, draw: gapsView },
+].filter((view) => view.count !== 0);
+
+function blockView(file, block, i, where, list) {
+  const owners = block.parts.map((id) => parts.get(id)), own = owners[0];
+  const on = +where.block === i || (own ? block.parts.includes(where.part) : Boolean(where.unknown) && isUnknown(file, block));
+  const lit = !list || on || owners.some((part) => list.includes(part));
+  const verbatim = !own && block.same === 1 ? sources.get(file.base.source) : null;
+  const colours = own ? kindsOf(own) : verbatim ? [verbatim.kind] : [null];
+  const target = own ? { part: own.id, file: file.id, block: i } : verbatim ? { source: verbatim.id, file: file.id, block: i } : isUnknown(file, block) ? { unknown: 1, file: file.id, block: i } : null;
+  const label = own ? own.title : verbatim ? say(T.verbatimFrom, { name: verbatim.name }) : isUnknown(file, block) ? NO_ORIGIN : `${say(T.otherCode, { from: block.line, to: block.to })}${block.same == null ? '' : `: ${sameAs(block.same, sources.get(file.base.source).name)}`}`;
+  const others = owners.slice(1);
+  const showMarks = on && block.same >= CHANCE_MATCHES && block.same < 1;
+  return el('div', { class: `block${on ? ' on' : ''}${lit ? '' : ' dim'}${target ? '' : ' plain'}`, id: `b${i}`, onclick: (event) => { if (target && !event.target.closest('a, .notes') && !String(getSelection())) location.hash = link(target); } },
+    el('span', { class: 'bar' }, colours.map((kind) => el('i', kind ? { style: `background:var(--k-${slot.get(kind)})` } : { class: 'none' }))),
+    el('div', null, target ? el('a', { class: 'name', href: link(target) }, label) : el('span', { class: 'note' }, label),
+      others.length ? el('span', { class: 'also' }, on ? [` ${T.andAlso} `, others.map((part) => el('a', { href: link({ part: part.id, file: file.id, block: i }) }, part.title))] : ` ${say(T.andMore, { n: partCount(others.length) })}`) : null,
+      own || verbatim ? el('div', { class: 'origin note' }, unique(owners.flatMap((part) => part.from.map((f) => sources.get(f.source).name)).concat(verbatim ? [verbatim.name] : [])).join(' · ')) : null,
+      on && where.part && el('button', { type: 'button', class: 'inspect', onclick: (event) => { event.stopPropagation(); reveal($('#panel .clear')); } }, T.panelLabel),
+      block.segs.length ? el('pre', { class: `text${isInstruction(file.id) ? '' : ' code'}` }, block.segs.map(([text, ours]) => (ours && showMarks ? el('mark', null, text) : on ? text : text.replace(/\n\s*\n/g, '\n'))), block.cut ? ' …' : null) : null,
+      block.segs.length ? noteBox('text', textKeys.get(block)) : null));
+}
+
+const MAX_TARGETS = 12, MIN_RIBBON = 170, MAX_STRAND = 7, MIN_STRAND = 1.2, MAP_HEIGHT = 300, LABEL_PAD = 26;
+const SVG = 'http://www.w3.org/2000/svg';
+const svg = (tag, attributes) => { const node = document.createElementNS(SVG, tag); for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value); return node; };
+const sum = (list) => list.reduce((total, value) => total + value, 0);
+const partsAt = (ids) => D.units.filter((part) => part.in.some((place) => ids.includes(place.file)));
+
+function childrenOf(prefix, ids) {
+  const groups = new Map();
+  for (const id of ids) { const [step, ...deeper] = id.slice(prefix.length).split('/'); const path = prefix + step + (deeper.length ? '/' : ''); groups.set(path, [...(groups.get(path) ?? []), id]); }
+  return [...groups].map(([path, inside]) => (inside.length === 1 ? { path: inside[0], files: inside } : { path, files: inside }));
+}
+function targetsOf(ids) {
+  let targets = childrenOf('', ids);
+  const whole = new Set();
+  for (;;) {
+    const folder = targets.filter((target) => target.path.endsWith('/') && !whole.has(target.path)).sort((a, b) => partsAt(b.files).length - partsAt(a.files).length)[0];
+    if (!folder) return targets;
+    const split = targets.flatMap((target) => (target === folder ? childrenOf(folder.path, folder.files) : [target]));
+    if (split.length > MAX_TARGETS) whole.add(folder.path); else targets = split;
+  }
+}
+const FLOW = (() => {
+  const from = D.kinds.map((kind) => ({ kind: kind.id, parts: kindParts(kind.id), group: kind.id === 'unknown' ? T.ways.unknown.label : internal.includes(kind.id) ? T.ownGroup : T.outsideGroup })).filter((node) => node.parts.length);
+  const to = targetsOf(D.files.map((file) => file.id)).map((target) => ({ ...target, parts: partsAt(target.files), group: target.files.every(isInstruction) ? T.instructions : T.code }));
+  const bands = from.flatMap((a) => to.map((b) => ({ a, b, parts: b.parts.filter((part) => a.parts.includes(part)) }))).filter((band) => band.parts.length);
+  const middle = (node) => { const own = bands.filter((band) => band.b === node); return sum(own.map((band) => from.indexOf(band.a) * band.parts.length)) / sum(own.map((band) => band.parts.length)); };
+  const rank = (node) => [node.group === T.code ? 1 : 0, node.path === 'SKILL.md' ? 0 : 1, middle(node)];
+  to.sort((a, b) => { const [x, y] = [rank(a), rank(b)]; const i = x.findIndex((value, at) => value !== y[at]); return i < 0 ? (a.path < b.path ? -1 : 1) : x[i] - y[i]; });
+  bands.sort((p, q) => from.indexOf(p.a) - from.indexOf(q.a) || to.indexOf(p.b) - to.indexOf(q.b));
+  return { from, to, bands };
+})();
+const whereFrom = (node) => { const own = kindSources(node.kind); return own.length === 1 ? { source: own[0].id } : { kind: node.kind }; };
+const whereTo = (node) => (node.path.endsWith('/') ? { dir: node.path } : { file: node.path });
+const colourOf = (node) => `var(--k-${slot.get(node.kind)})`;
+
+function ribbon(x0, y0, x1, y1, thick) {
+  const mid = (x0 + x1) / 2;
+  return `M${x0},${y0}C${mid},${y0} ${mid},${y1} ${x1},${y1}V${y1 + thick}C${mid},${y1 + thick} ${mid},${y0 + thick} ${x0},${y0 + thick}Z`;
+}
+function tip(event, title, lines) {
+  const box = $('#tip');
+  box.hidden = !event;
+  if (!event) return;
+  const shown = lines.slice(0, 4);
+  box.replaceChildren(el('b', null, title), el('ul', null, shown.map((line) => el('li', null, line)), lines.length > shown.length ? el('li', null, say(T.andMore, { n: lines.length - shown.length })) : null));
+  const at = event.target.getBoundingClientRect(), x = event.clientX || at.left, y = event.clientY || at.bottom;
+  box.style.left = `${Math.max(8, Math.min(x + 14, innerWidth - box.offsetWidth - 8))}px`;
+  box.style.top = `${y + 18 + box.offsetHeight > innerHeight ? Math.max(8, y - box.offsetHeight - 14) : y + 18}px`;
+}
+function placeNodes(nodes, strand, narrow) {
+  let y = 0, group = null;
+  const headed = new Set(nodes.map((node) => node.group)).size > 1, label = narrow ? 18 : 0;
+  for (const node of nodes) {
+    if (headed && node.group !== group) { y += group ? 8 : 0; node.head = y; y += 20; } else node.head = null;
+    group = node.group;
+    const bar = strand * node.size, slot = Math.max(narrow ? 6 : 24, bar) + label;
+    Object.assign(node, { top: y, height: slot, bar, barTop: y + label + (slot - label - bar) / 2 });
+    y += slot + (narrow ? 7 : 3);
+  }
+  return y;
+}
+const pen = document.createElement('canvas').getContext('2d');
+const labelWidth = (nodes) => { pen.font = '600 13px system-ui, -apple-system, "Segoe UI", sans-serif'; return Math.ceil(Math.max(...nodes.map((node) => pen.measureText(`${node.kind ? kindName(node.kind) : node.path} ${node.parts.length}`).width))) + LABEL_PAD; };
+function drawFlow() {
+  const host = $('#flow'), width = host.clientWidth, { from, to, bands } = FLOW, sides = [labelWidth(from), labelWidth(to)], narrow = width - sum(sides) < MIN_RIBBON;
+  for (const node of from) node.size = sum(bands.filter((band) => band.a === node).map((band) => band.parts.length));
+  for (const node of to) node.size = sum(bands.filter((band) => band.b === node).map((band) => band.parts.length));
+  const strand = Math.min(MAX_STRAND, Math.max(MIN_STRAND, MAP_HEIGHT / sum(to.map((node) => node.size))));
+  const heights = [from, to].map((nodes) => placeNodes(nodes, strand, narrow)), height = Math.max(...heights);
+  [from, to].forEach((nodes, i) => nodes.forEach((node) => { const shift = (height - heights[i]) / 2; node.top += shift; node.barTop += shift; if (node.head != null) node.head += shift; }));
+  const [left, right] = narrow ? [0, 0] : sides, cap = 8, x0 = left + cap, x1 = width - right - cap;
+  const used = new Map([...from, ...to].map((node) => [node, node.barTop]));
+  const take = (node, size) => { const y = used.get(node); used.set(node, y + size); return y; };
+  for (const band of bands) { band.size = band.parts.length * strand; band.y0 = take(band.a, band.size); }
+  for (const node of to) for (const band of bands.filter((item) => item.b === node)) band.y1 = take(node, band.size);
+  Object.assign(FLOW, { strand, x0, x1 });
+
+  const picture = svg('svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
+  const hover = (hot, nodes) => { host.classList.toggle('over', Boolean(hot)); for (const band of bands) for (const mark of band.marks) mark.classList.toggle('hot', Boolean(hot?.includes(band))); for (const node of [...from, ...to]) node.el.classList.toggle('hot', Boolean(nodes?.includes(node))); };
+  const leave = () => { hover(null); tip(null); };
+  for (const band of [...bands].sort((p, q) => q.size - p.size)) {
+    const path = svg('path', { class: 'band', fill: colourOf(band.a), d: ribbon(x0, band.y0, x1, band.y1, band.size) });
+    const caps = [[left, band.y0], [x1, band.y1]].map(([x, y]) => svg('rect', { class: 'cap', x, y, width: cap, height: x === x1 ? Math.max(1, band.size - 1) : band.size + 0.5, fill: colourOf(band.a) }));
+    band.marks = [path, ...caps];
+    path.addEventListener('pointermove', (event) => { hover([band], [band.a, band.b]); if (event.pointerType === 'mouse') tip(event, `${kindName(band.a.kind)} → ${band.b.path}: ${partCount(band.parts.length)}`, band.parts.map((part) => part.title)); });
+    path.addEventListener('pointerleave', leave);
+    path.addEventListener('click', () => { leave(); location.hash = link({ ...whereFrom(band.a), ...whereTo(band.b), view: mapView() }); });
+    picture.append(...band.marks);
+  }
+  picture.append(FLOW.strands = svg('g', {}));
+  const nodeOf = (node, isFrom) => {
+    const own = bands.filter((band) => (isFrom ? band.a : band.b) === node), ends = own.map((band) => (isFrom ? band.b : band.a));
+    const cutAt = isFrom ? 0 : node.path.replace(/\/$/, '').lastIndexOf('/') + 1, name = isFrom ? kindName(node.kind) : node.path, many = isFrom ? kindSources(node.kind).length : node.files.length;
+    const count = `${partCount(node.parts.length)}${many > 1 ? `, ${plural(many, isFrom ? T.sourcesCounted : T.filesCounted)}` : ''}`;
+    const enter = (event) => { hover(own, [node, ...ends]); tip(event, `${name}: ${count}`, isFrom ? [kinds.get(node.kind).means, ...(isOutside(kindSources(node.kind)[0]) ? kindSources(node.kind).map((source) => `${source.name}: ${say(T.versionOf, { date: dated(source.date) })}`) : [])] : node.files.length === 1 ? [files.get(node.path).role] : node.files.map((id) => id.slice(node.path.length))); };
+    const box = isFrom ? { left: 0, width: narrow ? width * 0.47 : left + cap } : narrow ? { left: width * 0.53, width: width * 0.47 } : { left: x1, width: right + cap };
+    node.el = el('a', { class: `node ${isFrom ? 'from' : 'to'}`, 'aria-label': `${name}: ${count}`, style: `left:${box.left}px;width:${box.width}px;top:${node.top}px;height:${node.height}px`,
+      onpointermove: (event) => event.pointerType === 'mouse' && enter(event), onpointerleave: leave, onfocus: (event) => event.target.matches(':focus-visible') && enter(event), onblur: leave, onclick: leave },
+    isFrom ? el('b', null, name) : el('span', { class: 'path' }, el('span', { class: 'dir' }, node.path.slice(0, cutAt)), el('span', null, node.path.slice(cutAt))), el('span', { class: 'n' }, node.parts.length));
+    return [node.head == null ? null : el('span', { class: 'head', style: `top:${node.head}px;${isFrom ? narrow ? 'left:0' : `right:${width - left + 8}px` : narrow ? 'right:0' : `left:${x1 + 16}px`}` }, node.group), node.el];
+  };
+  $('#connections div').replaceChildren(...bands.map(({ a, b, parts }) => el('a', { href: link({ ...whereFrom(a), ...whereTo(b) }) }, kindName(a.kind) + ' → ' + b.path + ' · ' + partCount(parts.length))));
+  host.className = narrow ? 'narrow' : '';
+  host.style.height = `${height}px`;
+  host.replaceChildren(picture, ...[...from.map((node) => nodeOf(node, true)), ...to.map((node) => nodeOf(node, false))].flat().filter(Boolean));
+}
+function litParts(where, list, band) {
+  const isBroad = !where.part && (where.kind || where.source || where.way || where.said), place = hasPlace(where);
+  if (where.unknown || (!list && !place)) return null;
+  const isKind = where.part ? true : where.kind ? band.a.kind === where.kind : where.source ? band.a.kind === sources.get(where.source).kind : true;
+  const isSaid = (part) => !where.said || Boolean(where.part) || band.a.kind === 'owner' || !kindsOf(part).includes('owner');
+  const isHere = (part) => !(place && (isBroad || !list)) || part.in.some((at) => isInPlace(where, at.file) && band.b.files.includes(at.file));
+  return isKind ? band.parts.filter((part) => (!list || list.includes(part)) && isSaid(part) && isHere(part)) : [];
+}
+function showChoice(where, list) {
+  const { bands, from, to, strand, x0, x1, strands } = FLOW, lit = new Map(bands.map((band) => [band, litParts(where, list, band)]));
+  const isChosen = lit.get(bands[0]) != null, isLit = (band) => lit.get(band)?.length > 0;
+  $('#flow').classList.toggle('chosen', isChosen);
+  strands.replaceChildren(...bands.flatMap((band) => {
+    const at = (lit.get(band) ?? []).map((part) => band.parts.indexOf(part)), runs = [];
+    for (const i of at) if (runs.at(-1)?.to === i - 1) runs.at(-1).to = i; else runs.push({ from: i, to: i });
+    return runs.map((run) => svg('path', { class: 'strand', fill: colourOf(band.a), 'data-count': run.to - run.from + 1, d: ribbon(x0, band.y0 + run.from * strand, x1, band.y1 + run.from * strand, (run.to - run.from + 1) * strand) }));
+  }));
+  for (const band of bands) for (const mark of band.marks) mark.classList.toggle('lit', isLit(band));
+  for (const node of [...from, ...to]) {
+    node.el.classList.toggle('lit', bands.some((band) => (band.a === node || band.b === node) && isLit(band)));
+    const own = node.kind ? whereFrom(node) : whereTo(node), isCurrent = Object.entries(own).every(([key, value]) => where[key] === value) && (node.kind || !list);
+    if (isCurrent) node.el.setAttribute('aria-current', 'true'); else node.el.removeAttribute('aria-current');
+    node.el.setAttribute('href', link(isCurrent ? { view: mapView() } : { ...own, view: mapView() }));
+  }
+}
+
+function textView(where) {
+  const list = chosen(where), selection = { ...filterOf(where), file: null, dir: null, part: where.part, unknown: where.unknown, view: 'text' };
+  const hits = new Map(D.files.map((file) => [file.id, where.unknown ? unknownBlocks.filter((item) => item.file === file).length : (list ?? []).filter((part) => part.in.some((place) => place.file === file.id)).length]));
+  const inPlace = where.dir ? D.files.filter((item) => item.id.startsWith(where.dir)) : D.files;
+  const file = files.get(where.file) ?? inPlace.find((item) => hits.get(item.id)) ?? inPlace[0];
+  const tab = (item) => el('a', { href: link({ ...selection, file: item.id }), title: item.role, 'aria-current': item === file ? 'true' : null, class: list && !hits.get(item.id) ? 'off' : null }, item.id, list && hits.get(item.id) ? el('b', null, String(hits.get(item.id))) : null);
+  const isNear = (item) => item === file || (list ? hits.get(item.id) > 0 : isInstruction(item.id));
+  const near = D.files.filter(isNear), far = D.files.filter((item) => !isNear(item));
+  return [el('nav', { 'aria-label': T.skillFiles }, el('div', { class: 'files' }, near.map(tab)), far.length ? el('details', null, el('summary', null, say(T.moreFiles, { files: plural(far.length, T.filesCounted) })), el('div', { class: 'files' }, far.map(tab))) : null),
+    el('p', { class: 'note' }, `${file.role} ${baseNote(file)}`, ' ', el('mark', null, T.markedSample), ` ${T.markedNote}`), file.blocks.map((block, i) => blockView(file, block, i, where, list))];
+}
+const nodesOf = (kids) => [kids].flat(9).filter((kid) => kid != null && kid !== false && kid !== '');
+const mapView = () => (viewOf(whereOf(location.hash)) === 'text' ? 'text' : null);
+const nameOf = (link) => link.ariaLabel ?? link.textContent;
+function keepFocus(draw) {
+  const link = document.activeElement?.closest('main a'), box = link?.closest('[id]').id, name = link && nameOf(link), open = $('#view .go[aria-current]')?.textContent;
+  draw();
+  if (!link || link.isConnected || document.activeElement !== document.body) return;
+  const same = [...(document.getElementById(box)?.querySelectorAll('a') ?? [])].find((item) => nameOf(item) === name);
+  const opened = [...document.querySelectorAll('#view .go')].find((item) => item.textContent === open);
+  (same ?? opened ?? $('#skill:not([hidden]) #views [aria-current]') ?? $('#tabs [aria-current]')).focus({ preventScroll: true });
+}
+const reveal = (node) => {
+  node.focus({ preventScroll: true });
+  node.scrollIntoView({ block: 'center' });
+};
+const render = (hash) => keepFocus(() => renderAll(hash));
+let shownTab = 'skill';
+function renderAll(hash) {
+  const where = whereOf(hash), view = viewOf(where), part = parts.get(where.part), filter = filterOf(where);
+  const tab = where.tab ?? 'skill', moved = tab !== shownTab;
+  shownTab = tab;
+  $('#tabs').replaceChildren(...Object.entries(T.tabs).map(([id, label]) => el('a', { href: link(id === 'skill' ? {} : { tab: id }), 'aria-current': id === tab ? 'page' : null }, symbol(id), label, id === 'words' ? el('span', null, D.voice.length) : id === 'skill' && HAS_MAP ? el('span', null, D.units.length) : null)));
+  document.title = [T.tabs[tab], D.meta.name, T.title].join(' · ');
+  $('#skill').hidden = tab !== 'skill';
+  $('#record').hidden = tab === 'skill';
+  $('#record').replaceChildren(...(tab === 'skill' ? [] : nodesOf(tab === 'help' ? helpView() : recordView(tab, where))));
+  if (tab !== 'skill') {
+    const chosenPlace = document.getElementById(`at-${where.point ?? where.said}`);
+    if (chosenPlace) { chosenPlace.focus({ preventScroll: true }); chosenPlace.scrollIntoView({ block: 'start' }); } else if (moved) scrollTo(0, 0);
+    return;
+  }
+  if (!HAS_MAP) return;
+  fitFlow();
+  $('#info').replaceChildren(...(Object.keys(filter).length && !(view === 'text' && where.block != null) ? nodesOf(infoView(where)) : []));
+  $('#ways').replaceChildren(...WAYS.map((way) => { const count = D.units.filter((item) => item.status === way.id).length; return el('a', { href: link(where.way === way.id ? {} : { way: way.id, view: view === 'text' ? view : null }), 'aria-current': where.way === way.id ? 'true' : null }, wayMark(way.id), way.label, el('b', null, count), el('span', { class: 'note' }, percent(count / D.units.length))); }));
+  $('#views').replaceChildren(...VIEWS.map((item) => el('a', { href: link({ ...filter, part: where.part, view: item.id === 'parts' ? null : item.id }), 'aria-current': item.id === view ? 'page' : null }, item.label, item.count == null ? null : el('span', null, item.count))));
+  $('#view').replaceChildren(...nodesOf(VIEWS.find((item) => item.id === view).draw(where)));
+  $('#panel').hidden = !part;
+  $('#panel').parentElement.classList.toggle('with', Boolean(part));
+  $('#panel').replaceChildren(...(part ? nodesOf(partView(part, where)) : []));
+  $('#panel').scrollTop = 0;
+  showChoice(where, chosen(where));
+  if (moved && !part && !where.said) scrollTo(0, 0);
+  if (!part && $('#info').hasChildNodes() && where.block == null && $('#info').getBoundingClientRect().top > innerHeight - 130) $('#info').scrollIntoView({ block: 'start' });
+  if (part && where.block == null && (moved || matchMedia('(max-width: 860px)').matches || $('#panel').getBoundingClientRect().top > innerHeight - 100)) {
+    $('#panel .clear').focus({ preventScroll: true });
+    $('#panel').scrollIntoView({ block: 'start' });
+  }
+  if (where.block != null) {
+    const target = document.getElementById('b' + where.block);
+    target?.querySelector('a')?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center' });
+  }
+}
+const mdNodes = (list) => list.map((x) => {
+  if (typeof x === 'string') return x;
+  if (x.code != null) return el('code', null, x.code);
+  if (x.badge != null) return el('span', { class: 'badge' }, x.badge);
+  if (x.b) return el('strong', null, mdNodes(x.b));
+  return x.href ? el('a', { href: x.href, rel: 'noreferrer', target: '_blank' }, mdNodes(x.inl)) : mdNodes(x.inl);
+});
+const mdBlock = (b) => {
+  if (b.t === 'h') return el(b.level < 3 ? 'h2' : 'h3', null, mdNodes(b.inl));
+  if (b.t === 'p') return el('p', null, mdNodes(b.inl));
+  if (b.t === 'pre') return el('pre', null, el('code', null, b.text));
+  if (b.t === 'q') return el('blockquote', { dir: 'auto' }, b.blocks.map(mdBlock));
+  return el(b.t, null, b.items.map((item) => el('li', { value: item.n }, item.blocks.map(mdBlock))));
+};
+const plainOf = (list) => list.map((x) => (typeof x === 'string' ? x : x.code ?? x.badge ?? plainOf(x.b ?? x.inl))).join('');
+const textOfBlocks = (blocks) => blocks.map((b) => b.text ?? (b.inl ? plainOf(b.inl) : textOfBlocks(b.items ? b.items.flatMap((item) => item.blocks) : b.blocks))).join('\n');
+const intentPoints = new Map(D.intent.flatMap((b) => [...(b.id ? [[b.id, [b]]] : []), ...(b.items ?? []).map((item) => [item.id, item.blocks])]));
+const titleOf = (id) => { const [first] = intentPoints.get(id); if (first.t === 'h') return id; const bold = first.inl?.find((x) => x.b); return `${id}: ${shortText(bold ? plainOf(bold.b) : textOfBlocks([first]), 60)}`; };
+const pointLink = (id) => (intentPoints.has(id) ? el('a', { href: link({ tab: 'intent', point: id }) }, titleOf(id)) : null);
+const unique = (list) => [...new Set(list)];
+const pointsOfPart = (part) => unique(part.voice.flatMap((title) => voice.get(title).points)).filter((id) => intentPoints.has(id));
+const saidOf = (id) => D.voice.filter((item) => item.points.includes(id));
+const saidLink = (item) => el('a', { href: link({ tab: 'words', said: item.title }) }, shortText(plainOf(item.head), 70));
+const partLink = (part) => el('a', { href: link({ part: part.id }) }, part.title);
+
+const trait = (icon, label, links) => el('div', { class: 'relation ' + icon },
+  el('strong', { class: 'heading' }, symbol(icon), label), el('div', { class: 'chips' }, links));
+function pointView(id, body, where, comment = true) {
+  const said = saidOf(id), used = unique(said.flatMap((item) => partsSaid(item.title)));
+  return el('div', { class: 'point' + (where.point === id ? ' on' : ''), tabindex: -1, id: 'at-' + id },
+    el('div', { class: 'reading', dir: 'auto', lang: D.meta.language }, body, comment && noteBox('intent', id)),
+    said.length ? el('div', { class: 'evidence' }, trait('words', T.tabs.words, [said.slice(0, 3).map(saidLink), said.length > 3 && el('details', null, el('summary', null, say(T.andMore, { n: said.length - 3 })), chips(said.slice(3).map(saidLink)))]),
+      used.length ? el('details', { open: where.point === id }, el('summary', null, say(T.partsIndirect, { parts: partCount(used.length) })), chips(used.map(partLink))) : null) : null);
+}
+function intentView(where) {
+  const list = [];
+  let section;
+  for (const b of D.intent) {
+    if (b.t === 'h' && b.id) {
+      section = pointView(b.id, mdBlock(b), where, false);
+      list.push(section);
+    } else if (section && b.t === 'p' && b.id && !saidOf(b.id).length) {
+      section.firstChild.append(el('div', { id: 'at-' + b.id, tabindex: -1, class: 'paragraph' + (where.point === b.id ? ' on' : '') }, mdBlock(b), noteBox('intent', b.id)));
+    } else {
+      section = null;
+      if (b.items) list.push(el(b.t, null, b.items.map((item) => el('li', { value: item.n }, pointView(item.id, item.blocks.map(mdBlock), where)))));
+      else list.push(b.id ? pointView(b.id, mdBlock(b), where) : mdBlock(b));
+    }
+  }
+  return list;
+}
+const orderedWords = [...D.voice].sort((a, b) => a.title.slice(0, 10).localeCompare(b.title.slice(0, 10)));
+function wordCard(item, where) {
+  const used = partsSaid(item.title);
+  return el('article', { class: 'said card' + (where.said === item.title ? ' on' : ''), id: 'at-' + item.title, tabindex: -1 },
+    el('div', { class: 'reading' },
+      el('h2', { dir: 'auto' }, mdNodes(item.head)),
+      item.pasted && el('span', { class: 'badge' }, T.pasted),
+      HAS_MAP && !used.length && el('span', { class: 'badge' }, T.inNoPart),
+      item.body.map((b) => (b.t === 'q' ? mdBlock(b) : el('div', { class: 'agent' }, mdBlock(b)))),
+      noteBox('words', item.title)),
+    el('div', { class: 'evidence' },
+      item.points.length ? trait('intent', T.tabs.intent, item.points.map(pointLink)) : null,
+      used.length ? trait('skill', T.views.parts, [...used.map(partLink), el('a', { class: 'jump', href: link({ said: item.title }) }, T.showInSkill + ' →')]) : null,
+      item.supports ? el('details', { open: !item.points.length }, el('summary', null, T.note), el('p', { class: 'note' }, mdNodes(item.note))) : null));
+}
+function recordView(tab, where) {
+  const intent = tab === 'intent';
+  const page = el('div', { class: 'entries' }, intent ? intentView(where) : orderedWords.map((item) => wordCard(item, where)));
+  const index = el('nav', { class: 'index', 'aria-label': T.index });
+  if (intent) index.append(el('strong', null, T.index), ...D.intent.filter((b) => b.t === 'h' && b.id).map((b) => pointLink(b.id)));
+  else {
+    const field = el('input', { type: 'search', id: 'search' }), result = el('span', { role: 'status' });
+    const dates = new Map(orderedWords.map((item) => [item.title.slice(0, 10), item]));
+    const items = [...page.children].map((node, i) => ({ node, title: orderedWords[i].title, text: [orderedWords[i].title, textOfBlocks(orderedWords[i].body), orderedWords[i].supports, ...[...node.querySelectorAll('.relation a:not(.jump)')].map((a) => a.textContent)].join(' ').toLocaleLowerCase(T.locale) }));
+    const filter = () => {
+      const query = field.value.trim().toLocaleLowerCase(T.locale);
+      for (const { node, text } of items) node.hidden = !text.includes(query);
+      result.textContent = say(T.matches, { n: items.filter(({ node }) => !node.hidden).length });
+      for (const a of index.querySelectorAll('a')) a.hidden = Boolean(query);
+    };
+    field.addEventListener('input', filter);
+    index.append(el('label', { for: 'search' }, T.filter), field, result,
+      el('button', { type: 'button', onclick: () => { field.value = ''; filter(); field.focus(); } }, T.clear));
+    for (const date of dates.keys()) {
+      const group = items.filter(({ title }) => title.startsWith(date));
+      index.append(el('a', { href: link({ tab, said: group[0].title }) }, dated(date), el('span', null, group.length)));
+    }
+    filter();
+  }
+  return el('div', { class: 'reader' }, index, page);
+}
+function helpView() {
+  const quote = D.voice.find((item) => item.points.some((id) => intentPoints.has(id)) && (!HAS_MAP || partsSaid(item.title).length));
+  const point = quote?.points.find((id) => intentPoints.has(id)), part = quote && partsSaid(quote.title)[0];
+  const steps = [['words', T.wordsHelp, quote && saidLink(quote)], ['intent', T.intentHelp, point && pointLink(point)], ['skill', T.skillHelp, part && partLink(part)]];
+  return el('div', { class: 'guide' }, el('h2', null, T.guide),
+    el('div', { class: 'journey' }, steps.map(([tab, note, example]) => el('div', { class: 'card ' + tab },
+      el('a', { class: 'heading', href: link(tab === 'skill' ? {} : { tab }) }, symbol(tab), T.tabs[tab]),
+      el('p', null, note), example && el('div', { class: 'sample' }, el('strong', null, T.example), example)))),
+    el('p', { class: 'note' }, T.indirect),
+    el('section', { class: 'card' }, el('h2', null, T.correction), el('ol', null, [T.step1, T.step2, T.step3].map((step) => el('li', null, step)))),
+    HAS_MAP && el('section', { class: 'card' }, el('h2', null, T.waysLabel), el('p', null, T.mapNote),
+      WAYS.map((way) => el('p', null, wayMark(way.id), ' ', el('a', { href: link({ way: way.id }) }, way.label), ' · ', way.means)),
+      el('p', null, dot(null), ' ', T.gapNote), chips(FLOW.from.map(({ kind }) => el('a', { href: link({ kind }) }, dot(kind), kindName(kind))))));
+}
+
+const textKeys = new Map();
+const textPlaces = D.files.flatMap((file) => file.blocks.flatMap((block, i) => {
+  if (!block.segs.length) return [];
+  const base = `${file.id} · ${block.parts.length ? parts.get(block.parts[0]).title : `line ${block.line}`}`;
+  let key = base;
+  for (let n = 2; [...textKeys.values()].includes(key); n++) key = `${base} (${n})`;
+  textKeys.set(block, key);
+  return [{ kind: 'text', key, name: key, path: `${D.paths.skill}/${file.id}`, text: textOf(block), where: { file: file.id, block: i } }];
+}));
+const inRecords = (file) => `${D.paths.records}/${file}`;
+const PLACES = [
+  ...textPlaces,
+  ...D.units.map((part) => ({ kind: 'part', key: part.id, name: part.title, path: inRecords('provenance/provenance.json'), text: [part.title, part.what, part.changed].filter(Boolean).join('\n'), where: { part: part.id } })),
+  ...[...intentPoints].map(([id, blocks]) => ({ kind: 'intent', key: id, name: id, path: inRecords('intent/INTENT.md'), text: textOfBlocks(blocks), where: { tab: 'intent', point: id } })),
+  ...D.voice.map((item) => ({ kind: 'words', key: item.title, name: item.title, path: inRecords('intent/VOICE.md'), text: [textOfBlocks(item.body), item.supports && `Supports: ${item.supports}`].filter(Boolean).join('\n'), where: { tab: 'words', said: item.title } })),
+  ...D.sources.map((source) => ({ kind: 'source', key: source.id, name: source.name, path: inRecords(isOutside(source) ? 'provenance/UPSTREAM.md' : 'provenance/provenance.json'), text: [source.name, source.note, source.repo && `${source.repo} ${source.path}, ${source.date}, ${source.commit}, ${source.license}, ${source.reviewed}`].filter(Boolean).join('\n'), where: { source: source.id } })),
+];
+const KINDS = { text: 'Skill text', part: 'Part', intent: 'Intent', words: 'Words', source: 'Source' };
+const STATUS = { changed: 'Status: the text changed after this comment', gone: 'Status: the place is gone' };
+const SHARED_STORE = `skill-origins:${D.meta.repo}:${D.meta.name}`, STORE = `${SHARED_STORE}:${location.pathname.replace(/[^/]*$/, '')}`;
+const drafts = new Map();
+let kept = [], stored = true;
+
+const cleanComments = (list) => (Array.isArray(list) ? list : [])
+  .filter((c) => c && typeof c === 'object' && Object.hasOwn(KINDS, c.kind) && ['id', 'key', 'name', 'path', 'seen', 'words'].every((field) => typeof c[field] === 'string') && c.words.trim())
+  .map(({ id, kind, key, name, path, seen, words }) => ({ id, kind, key, name, path, seen, words }));
+function comments() {
+  if (!stored) return kept;
+  try { const raw = localStorage.getItem(STORE); if (raw != null) kept = cleanComments(JSON.parse(raw)); } catch { kept = []; }
+  return kept;
+}
+function elsewhere() {
+  try {
+    if (localStorage.getItem(STORE) != null) return [];
+    return Object.keys(localStorage).filter((key) => key === SHARED_STORE || (key.startsWith(`${SHARED_STORE}:`) && !key.endsWith(':broken'))).flatMap((key) => { try { const list = cleanComments(JSON.parse(localStorage.getItem(key))); return list.length ? [{ folder: key.slice(SHARED_STORE.length + 1), list }] : []; } catch { return []; } });
+  } catch { return []; }
+}
+function change(how) {
+  const next = how(comments());
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (raw != null) try { JSON.parse(raw); } catch { localStorage.setItem(`${STORE}:broken`, raw); }
+    localStorage.setItem(STORE, JSON.stringify(next));
+    stored = true;
+  } catch { stored = false; }
+  kept = next;
+  drawComments();
+}
+function findPlace(c) {
+  const near = PLACES.filter((place) => place.kind === c.kind && place.path === c.path);
+  const same = near.find((place) => place.key === c.key && place.text === c.seen) ?? near.find((place) => place.text === c.seen);
+  if (same) return { place: same };
+  const place = near.find((item) => item.key === c.key);
+  return place ? { place, status: 'changed' } : { status: 'gone' };
+}
+const remove = (c) => el('button', { type: 'button', class: 'remove', 'aria-label': T.remove + ' · ' + c.name, onclick: () => {
+  const at = comments().findIndex((item) => item.id === c.id);
+  change((list) => list.filter((item) => item.id !== c.id));
+  const undo = el('button', { type: 'button', onclick: () => {
+    change((list) => list.toSpliced(at, 0, c));
+    $('#notice').replaceChildren();
+    $('#comments summary').focus();
+  } }, T.undo);
+  $('#notice').replaceChildren(undo);
+  undo.focus();
+} }, T.remove);
+const statusBadge = (status) => (status ? el('span', { class: 'badge' }, status === 'gone' ? T.commentGone : T.commentChanged) : null);
+
+function editor(box) {
+  const id = `${box.dataset.kind}\n${box.dataset.key}`, place = PLACES.find((item) => item.kind === box.dataset.kind && item.key === box.dataset.key);
+  const field = el('textarea', { rows: 3, 'aria-label': T.commentLabel + ' · ' + place.name, oninput: () => { field.setCustomValidity(''); drafts.set(id, field.value); } });
+  field.value = drafts.get(id) ?? '';
+  const close = () => {
+    drafts.delete(id);
+    fillNotes(box);
+    box.querySelector('.add').focus();
+  };
+  const cancel = () => {
+    const saved = field.value;
+    close();
+    if (!saved) return;
+    const restore = el('button', { type: 'button', onclick: () => {
+      drafts.set(id, saved);
+      drawComments();
+      $('#notice').replaceChildren();
+      const target = [...document.querySelectorAll('.notes')].find((item) => item.dataset.kind === place.kind && item.dataset.key === place.key);
+      if (target) target.querySelector('textarea').focus(); else location.hash = link(place.where);
+    } }, T.restore);
+    $('#notice').replaceChildren(restore);
+    restore.focus();
+  };
+  const save = () => {
+    const words = field.value.trim();
+    if (!words) { field.setCustomValidity(T.empty); field.reportValidity(); return; }
+    close();
+    change((list) => [...list, { id: `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, kind: place.kind, key: place.key, name: place.name, path: place.path, seen: place.text, words }]);
+    box.querySelector('.add').focus();
+  };
+  return el('div', { class: 'editor' }, field, el('button', { type: 'button', class: 'save', onclick: save }, T.save), ' ', el('button', { type: 'button', onclick: cancel }, T.cancel));
+}
+function fillNotes(box) {
+  const { kind, key } = box.dataset;
+  const here = comments().map((c) => [c, findPlace(c)]).filter(([c, found]) => c.kind === kind && found.place?.key === key);
+  const writing = drafts.has(`${kind}\n${key}`);
+  box.replaceChildren(...nodesOf([
+    here.map(([c, found]) => el('div', { class: 'comment' }, statusBadge(found.status), el('p', { class: 'words' }, c.words), remove(c))),
+    writing ? editor(box) : el('button', { type: 'button', class: 'add', 'aria-label': T.comment + ' · ' + key, onclick: () => { drafts.set(`${kind}\n${key}`, ''); fillNotes(box); box.querySelector('textarea').focus(); } }, symbol('comment'), T.comment),
+  ]));
+}
+function noteBox(kind, key) {
+  const box = el('div', { class: 'notes', 'data-kind': kind, 'data-key': key });
+  fillNotes(box);
+  return box;
+}
+
+const BREAK = /\r\n|[\r\n\u2028\u2029\u0085\v\f]/;
+const oneLine = (text) => text.split(BREAK).join(' ').replace(/\s+/g, ' ');
+const quoted = (text) => text.split(BREAK).map((line) => `> ${line}`).join('\n');
+const feedback = (list) => [`# skill-origins feedback: ${D.meta.name.split('/').at(-1)} ${D.meta.version}`, ...list.map((c, i) => {
+  const { status } = findPlace(c);
+  return [`## ${i + 1}. ${KINDS[c.kind]} · ${oneLine(c.name)}`, `Place: ${oneLine(c.path)}`, STATUS[status], quoted(c.seen), '', 'Comment:', quoted(c.words)].filter((line) => line !== undefined).join('\n');
+})].join('\n\n') + '\n';
+function drawList() {
+  const list = comments(), text = list.length ? feedback(list) : '';
+  const field = el('textarea', { class: 'export', readonly: true, rows: 8, 'aria-label': T.exportLabel });
+  field.value = text;
+  const copy = el('button', { type: 'button', class: 'copy', onclick: () => copyText(field, $('#comments [role="status"]')) }, T.copy);
+  $('#comments summary').textContent = `${T.comments}: ${list.length}`;
+  $('#comments > div').replaceChildren(...nodesOf([
+    stored ? null : el('p', { class: 'note' }, T.notStored),
+    list.map((c) => { const { place, status } = findPlace(c); const name = T.feedbackTypes[Object.keys(KINDS).indexOf(c.kind)] + ' · ' + c.name;
+      return el('div', { class: 'comment' }, el('div', { class: 'line' }, place ? el('a', { href: link(place.where) }, name) : el('strong', null, name), statusBadge(status)), el('blockquote', { class: 'short' }, c.kind === 'words' ? c.seen.replace(/^Supports: /gm, T.note + ' · ') : c.seen), el('p', { class: 'words' }, c.words), remove(c)); }),
+    list.length ? [copy, el('span', { role: 'status' }), field] : el('p', { class: 'note' }, T.noComments),
+    elsewhere().map(({ folder, list: found }) => el('p', { class: 'note' }, `${say(T.elsewhere, { n: found.length })} `, folder && el('code', null, decodeURI(folder)), ' ', el('button', { type: 'button', class: 'take', onclick: () => { change(() => found); $('#comments summary').focus(); } }, T.take))),
+  ]));
+}
+function drawComments() {
+  document.querySelectorAll('.notes').forEach(fillNotes);
+  drawList();
+}
+addEventListener('storage', (event) => { if (event.key === STORE) drawComments(); });
+
+let drawnWidth = 0;
+function fitFlow() {
+  const width = $('#flow').clientWidth;
+  if (!width || width === drawnWidth) return;
+  drawnWidth = width;
+  drawFlow();
+}
+const usedOutside = D.sources.filter((source) => isOutside(source) && partsFrom(source.id).length).length;
+$('#facts').textContent = [HAS_MAP ? plural(D.files.length, T.filesCounted) : null, !HAS_MAP ? null : usedOutside ? say(T.takenFrom, { sources: plural(usedOutside, T.outsideSources) }) : T.noOutside, say(T.version, { version: D.meta.version }), D.meta.commit ? say(T.changed, { date: dated(D.meta.date), commit: D.meta.commit }) : null].filter(Boolean).join(' · ');
+$('#share').replaceChildren(...WAYS.map((way) => [way.id, D.units.filter((part) => part.status === way.id).length]).filter(([, count]) => count).map(([id, count]) => el('i', { class: id, style: `flex:${count} 1 0` })));
+async function copyText(node, status) {
+  status.textContent = '';
+  try {
+    await navigator.clipboard.writeText(node.value ?? node.textContent);
+    status.textContent = T.copied;
+  } catch {
+    if (node.select) node.select(); else getSelection().selectAllChildren(node);
+    status.textContent = T.manualCopy;
+  }
+}
+$('.skip').onclick = () => $('#content').focus();
+$('.rebuild').prepend(symbol('refresh'));
+$('.rebuild').onclick = () => { $('#rebuild').scrollIntoView(); $('#rebuild button').focus(); };
+$('#rebuild button').prepend(symbol('copy'));
+$('#rebuild button').onclick = () => copyText($('#rebuild code'), $('#rebuild [role="status"]'));
+addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  if (!$('#tip').hidden) { tip(null); return; }
+  if (event.target.closest('.editor')) event.target.closest('.editor').lastChild.click();
+  else if (!$('#panel').hidden && !$('#skill').hidden) $('#panel .clear').click();
+});
+history.scrollRestoration = 'manual';
+document.addEventListener('click', (event) => {
+  const anchor = event.target.closest('a[href^="#"]');
+  if (!anchor || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+  event.preventDefault();
+  const destination = anchor.getAttribute('href');
+  const current = whereOf(location.hash);
+  const close = anchor.matches('#panel .clear');
+  const key = close ? current.part : null;
+  history.replaceState({ top: scrollY, search: $('#search')?.value }, '');
+  if (destination !== location.hash) history.pushState(null, '', destination);
+  render(destination);
+  if (close) {
+    const previous = [...document.querySelectorAll('#view .go, #view .name')].find((a) => whereOf(a.hash).part === key);
+    reveal(previous ?? $('#views [aria-current]'));
+  } else if (anchor.closest('#comments') && !$('#panel').hidden && !$('#skill').hidden) reveal($('#panel .clear'));
+});
+addEventListener('hashchange', () => {
+  render(location.hash);
+  if (history.state?.search && $('#search')) {
+    $('#search').value = history.state.search;
+    $('#search').dispatchEvent(new Event('input'));
+  }
+  if (history.state?.top != null) scrollTo(0, history.state.top);
+});
+render(location.hash);
+drawList();
+if (HAS_MAP) new ResizeObserver(() => requestAnimationFrame(() => { const before = drawnWidth; fitFlow(); if (drawnWidth !== before) { const where = whereOf(location.hash); showChoice(where, chosen(where)); } })).observe($('#flow'));
+else $('#skill').replaceChildren(el('p', { class: 'note' }, NO_ORIGIN), el('div', null, D.log.sources.length ? logView() : null));
+</script>
+</body>
+</html>

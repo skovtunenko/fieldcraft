@@ -1,11 +1,4 @@
 #!/bin/sh
-# Builds a real fixture tool from the shipped templates and proves the
-# isolation contract from inside the container: jq through mise, file through
-# apt, plus sh exposed only so the test can probe the sandbox.
-#
-# Needs a running engine, network for the build and `mise lock`, and host mise.
-# Skips (exit 0) when the engine is down.
-# SC2015: pass() always returns 0. SC2016: the probes expand inside the container.
 # shellcheck disable=SC2015,SC2016
 set -u
 

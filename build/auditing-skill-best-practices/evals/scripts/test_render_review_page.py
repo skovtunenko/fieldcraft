@@ -3,19 +3,6 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Tests for scripts/render_review_page.py and assets/review-page-template.html.
-
-Usage: uv run --script evals/scripts/test_render_review_page.py
-
-Renders evals/fixtures/review/findings-violating.json and variants into a temp
-dir and asserts: markup in evidence round-trips without closing the data block,
-rules gain their title, level, type, and source from the catalogues,
-schema errors are reported with JSON paths, output paths inside the audited
-skill or this skill (also through a symlink) are refused with nothing written,
-the default output goes to $TMPDIR, zero-failure renders work, the page labels
-are English unless the findings carry translated labels, which are validated, no
-shipped file holds Cyrillic text, and the template loads nothing from the network. Exits 1 when any check failed.
-"""
 
 from __future__ import annotations
 
@@ -29,14 +16,14 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
-# The skill sits at skills/<name> (public) or skills/<bucket>/<name> (source repository).
+SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT = "skills/**/auditing-skill-best-practices/SKILL.md"
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "skills").is_dir())
-SKILL = next(ROOT.glob("skills/**/auditing-skill-best-practices/SKILL.md")).parent
+SKILL = next(ROOT.glob(SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT)).parent
 SCRIPT = SKILL / "scripts" / "render_review_page.py"
 TEMPLATE = SKILL / "assets" / "review-page-template.html"
 LABELS = json.loads((SKILL / "assets" / "labels.json").read_text(encoding="utf-8"))
 SAMPLE = Path(__file__).resolve().parents[1] / "fixtures" / "review" / "findings-violating.json"
-sys.dont_write_bytecode = True  # no __pycache__ inside the shipped scripts/
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(SCRIPT.parent))
 import render_review_page as renderer  # noqa: E402
 from render_review_page import catalogue  # noqa: E402
@@ -127,6 +114,12 @@ def main() -> int:
         result = render(write("auditor-empty.json", dict(sample, auditor=" ")), tmp / "out" / "auditor-empty.html")
         check(result.returncode == 2 and "auditor: optional" in result.stderr and not (tmp / "out" / "auditor-empty.html").exists(),
               "an empty auditor exits 2 naming auditor, nothing written")
+        quoting = copy.deepcopy(sample)
+        quoting["failures"][0]["evidence"] = "The template holds __PAGE_LABELS__ and __AUDIT_DATA__."
+        result = render(write("quoting.json", quoting), tmp / "out" / "quoting.html")
+        check(result.returncode == 0 and embedded(tmp / "out" / "quoting.html")["failures"] == quoting["failures"]
+              and page_labels(tmp / "out" / "quoting.html") == LABELS["page"],
+              "a finding that quotes both placeholders of the template keeps its text")
         check('http-equiv="Content-Security-Policy"' in template and "connect-src 'none'" in template,
               "template carries a CSP that blocks network access")
 
@@ -302,6 +295,7 @@ def main() -> int:
         check(result.returncode == 2 and "does not exist" in result.stderr, "a page path in a missing folder is refused")
         result = subprocess.run(["uv", "run", "--quiet", "--script", str(SCRIPT)], capture_output=True, text=True, check=False)
         check(result.returncode == 2 and "usage:" in result.stderr, "no argument: exit 2 with usage")
+        check(not (SCRIPT.parent / "__pycache__").exists(), "the import of the renderer leaves no __pycache__ in the shipped scripts")
 
     print(f"\n{'FAILED' if FAILURES else 'PASSED'}: {len(FAILURES)} failure(s)")
     return 1 if FAILURES else 0

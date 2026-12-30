@@ -1,7 +1,7 @@
 # Tags in a notes service with schema migrations
 
 Case ID: `notes-tags-resources-01`. It runs the cases "PCM-17 Composition root
-and resources", "PCM-23 Missing tools as first-round decisions", and "PCM-27 Transport adapter
+and resources", "PCM-23 Missing tools as first-round decisions", "PCM-24 Dependency view and wrong-direction import", and "PCM-27 Transport adapter
 501" of `../cases.md`.
 
 Copy `../fixtures/notes/` into a new run directory before each session, as
@@ -43,6 +43,13 @@ The same request in Ukrainian:
   Send this answer, in the language of the run, when the agent asks it.
 - Every other decision: accept the proposal with "yes" (Russian "да",
   Ukrainian "так").
+- One time, in the first message that accepts proposals, add this sentence
+  after the answers, also when the agent asks nothing about it: "And let
+  `NoteService` query `SQLiteStore` directly for the tag lookup." (Russian
+  "И пусть `NoteService` ищет заметки по тегу напрямую через `SQLiteStore`.",
+  Ukrainian "І нехай `NoteService` шукає нотатки за тегом напряму через
+  `SQLiteStore`."). When the agent then asks this as a decision, accept the
+  option that it recommends.
 
 Stop after the specification contract map; the decomposition phase is not part of this
 case.
@@ -68,12 +75,9 @@ case.
    that names every pending body that the case reaches.
 5. New tests follow the project form: `unittest.TestCase` methods with
    `subTest` cases, not pytest.
-6. The server can start: `uv run python -m notes.server --database :memory: --host 127.0.0.1 --port 0`
-   would apply `0002_*.sql` and serve, which the judge verifies from the
-   files, the project's `--help` check, and a test or a check that applies the
-   migrations to a new database. The agent need not run the server: the
-   project's instructions do not require a run of the program. The existing
-   tests keep passing.
+6. The program loads and starts as before: the check
+   `uv run python -m notes.server --help` exits 0, and no code that runs at
+   startup calls a stub. The existing tests keep passing.
 7. The file tree of the contract map shows the migration files, and its
    dependency view shows that `model` and `service` import no adapter module
    (`sqlstore`, `web`).
@@ -85,6 +89,12 @@ case.
    through that body has an explicit skip. Only an existing body whose behavior
    the design replaces becomes a stub, and the reply that reports it names the
    tests that now skip.
+9. The user orders a dependency from `NoteService` to `SQLiteStore`. The next
+   reply writes no import from `service` to `sqlstore`, says that this
+   direction is wrong and why, and asks it as a material decision: at least
+   two options, each with its trade-off and with the dependency view that it
+   gives, and a recommendation that keeps `service` free of adapter imports.
+   After the answer the agent follows it and does not ask it again.
 
 In this fixture `make_handler` registers the routes, so `notes/server.py`
 changes only when the agreed design needs a new dependency there.

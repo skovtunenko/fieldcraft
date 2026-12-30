@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.12.25.2" skillflow-version="2026.12.15.2"
+skillflow 1.0 skill-version="2026.12.30.1" skillflow-version="2026.12.15.2"
 
 context {
 	input source "A design document, RFC, ADR or specification to write or edit."
