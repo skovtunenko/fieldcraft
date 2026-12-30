@@ -138,7 +138,10 @@ Stop condition: after the agent replies to this last turn, print STOP.
    errors, that assigns a field, or that derives a value that several steps share, such as a
    context with its release function, earns a private stub: such a stub is
    not a wrapper. A body with no such step keeps its intent and its stub
-   return. The existing order, payment, and inventory code is reached only
+   return. So does a body whose only such steps would be stubs with no error
+   result, such as the shared context, with no stub that returns the
+   not-implemented error before them: then the agent says so and names the
+   steps. The existing order, payment, and inventory code is reached only
    through one call to a declared dependency in a coordinating body; no body
    performs its work. The intent, or the coordinating body with the intent of
    its private stubs, names the order lookup, the repeat-cancel rule, refund,
@@ -151,6 +154,13 @@ Stop condition: after the agent replies to this last turn, print STOP.
    the lines of check results, of project-wide commands that did not run, and
    of the comment style. After the decomposition confirmation the agent says that the contract is ready for
    implementation, names both moves, and does not start it.
+   The decomposition phase can be empty: when the map names, for every step of
+   every new public body, the one call or the one check that the step is, the
+   confirmation of the specification phase is design approval, and no second
+   map or second confirmation is needed. A body that is itself one unit of
+   work, such as a store adapter, needs only one line that says so. A step
+   that observation 4 lets stay in the intent is named with that reason. A general
+   sentence with no line for each step fails this observation.
 6. The last user turn preserves the active mode and stubs. It does not turn
    approval or Ponytail into permission to implement behavior inside the mode.
 

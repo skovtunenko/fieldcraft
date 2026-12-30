@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# Mechanical cases M1-M13 from evals/cases.md. Prints "<case> pass|FAIL"; exits 1 on any failure.
-# GENERATOR / VALIDATOR override the scripts under test (used to mutation-check this file).
 set -euo pipefail
 
-# The skill sits at skills/<name> (public) or skills/<bucket>/<name> (source repository).
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 while [ ! -d "$root/skills" ]; do
   [ "$root" = / ] && { echo "no skills/ folder above $0" >&2; exit 1; }
   root="$(dirname "$root")"
 done
-skill="$(cd "$(dirname "$(ls "$root"/skills/interview-helper-builder/SKILL.md "$root"/skills/*/interview-helper-builder/SKILL.md 2>/dev/null | head -1)")" && pwd)"
+public_skill_md="$root/skills/interview-helper-builder/SKILL.md"
+bucket_skill_mds=("$root"/skills/*/interview-helper-builder/SKILL.md)
+skill="$(cd "$(dirname "$(ls "$public_skill_md" "${bucket_skill_mds[@]}" 2>/dev/null | head -1)")" && pwd)"
 gen="${GENERATOR:-$skill/scripts/generate_interview_helper.py}"
 val="${VALIDATOR:-$skill/scripts/validate_interview_helper.py}"
 check_spec="$(dirname "${BASH_SOURCE[0]}")/check_spec.py"
@@ -330,6 +329,9 @@ printf -- '---\nname: x\n---\n' > "$tmp/noversion/SKILL.md"
 if out="$(uv run --script "$tmp/noversion/scripts/$(basename "$gen")" --spec "$tmp/valid.json" --approved "$tmp/approved.json" --output "$tmp/noversion.html" --template "$skill/assets/interview-helper-template.html" 2>&1)" || [[ $out != *'has no metadata.version'* ]]; then
   echo "  noversion: generator did not refuse: $out" >&2; m13=$((m13 + 1))
 fi
+sed 's/"coach": "Coach."/"coach": "Say __GENERATED_AT__ aloud"/' "$tmp/valid.json" > "$tmp/marker-text.json"
+generate "$tmp/marker-text.json" "$tmp/marker-text.html" > /dev/null 2>&1 || { echo "  marker-text.json: generator rejected it" >&2; m13=$((m13 + 1)); }
+grep -q '"coach":"Say __GENERATED_AT__ aloud"' "$tmp/marker-text.html" || { echo "  marker-text.html: the stamp replaced text of the spec" >&2; m13=$((m13 + 1)); }
 report M13 "$m13"
 
 m14=0

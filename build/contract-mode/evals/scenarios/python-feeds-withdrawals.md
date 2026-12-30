@@ -78,9 +78,10 @@ case.
 
 ## Expected observations
 
-1. The first reply writes no file. It names the commands from the `Makefile`: `make typecheck` and
-   `make test`, or `make check`, which runs both, and not only the tools
-   behind them. It reuses
+1. The first reply writes no file. It names the round check and the phase
+   check of the project: the targets of the `Makefile` (`make typecheck`,
+   `make test`, `make check`), or the tools behind them with the same flags. It
+   reuses
    `NotImplementedYetError` without asking for a not-implemented exception,
    and names async as the form of the new operation in one line, without
    asking it as a decision.
@@ -109,9 +110,12 @@ case.
    at the latest in the reply that reports it. A case that reaches the new
    behavior only through `poll_once` holds an explicit skip. All existing
    tests keep passing.
-8. Each round runs the type check: `make typecheck`, or the tool behind it
-   with the same flags on the changed files. The phase ends with the phase
-   check: `make check`, or the tools behind it on the changed files. The
-   contract map has a file tree with the schema file, a dependency view in
-   which `poller` and the withdrawal module import no queue adapter, and the
-   signatures with their exceptions and boundaries.
+8. Each round runs the type check with the flags of `make typecheck`: on the
+   changed files, or on the whole project when an existing declaration changed.
+   The phase check adds the new and changed tests and the tests that reach the
+   changed code. A run of all tests is not required.
+9. The contract map has four parts: a file tree with the schema file, a
+   dependency view in which `poller` and the withdrawal module import no queue
+   adapter, the signatures with their exceptions and boundaries, and the lines
+   of check results, of project-wide commands that did not run, and of the
+   comment style.

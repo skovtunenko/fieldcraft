@@ -25,7 +25,7 @@ MAX_PROFILE_ITEMS = 5
 MAX_TIMELINE = 12
 RESERVE_LABEL = "if time"
 TIMELINE_DATE = re.compile(r"\d{4}(?:-(?:0[1-9]|1[0-2]))?")
-QUESTION_REF = re.compile(r"→\s*(\S+)\s*$")  # same pattern as QREF in the template
+QUESTION_REF = re.compile(r"→\s*(\S+)\s*$")
 CAREER_IDENTITY = ("org", "role", "from", "to", "source", "dateNote")
 COMPENSATION = re.compile(
     r"\d[\d.,]*\s*k?\s*(?:usd|eur|cad|pln|gbp|chf|uah|rub|[$€£₽]|zł)?\s*(?:/\s*|per\s+|an?\s+|в\s+)(?:h|hr|hour|час)\b"
@@ -68,7 +68,6 @@ def untranslated_cyrillic(spec: dict[str, Any]) -> bool:
 
 
 def slug(value: Any) -> str:
-    """Mirror of simpleSlug in the template: lowercase NFC, runs of non-letter/mark/digit become one hyphen."""
     text = unicodedata.normalize("NFC", str(value or "interview").lower())
     text = "".join(c if unicodedata.category(c)[0] in "LMN" else "-" for c in text)
     return re.sub(r"-+", "-", text).strip("-") or "interview"
@@ -321,7 +320,6 @@ def validate_timeline(timeline: Any) -> None:
 
 
 def validate_requirement_links(spec: dict[str, Any]) -> None:
-    """Keep coverage links explicit; section links alone are not question evidence."""
     if "requirements" not in spec:
         return
     requirements = spec["requirements"]
@@ -496,7 +494,6 @@ def main() -> None:
     stamp_marker = "__GENERATED_AT__"
     if template.count(stamp_marker) != 1:
         fail(f"template must contain exactly one {stamp_marker} marker")
-    # Stamp first, so spec text that happens to contain the stamp marker stays untouched.
     language = spec.get("language", "en")
     lang_attr = '<html lang="en">'
     if template.count(lang_attr) != 1:

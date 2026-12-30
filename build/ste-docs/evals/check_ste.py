@@ -20,8 +20,9 @@ STEP = re.compile(r"^\s*\d+[.)]\s+")
 BULLET = re.compile(r"^\s*[-*+]\s+")
 COMPLIANCE = re.compile(r"STE[- ]compliant|compliant with (ASD-)?STE|(соответств|відповіда)\w* (требованиям |вимогам )?(ASD-)?(STE|УТР|ГОСТ Р 58049)", re.I)
 RUSSIAN_NOT_UKRAINIAN = re.compile(r"[ыэъё]", re.I)
-# shortcut: splits on . ! ? followed by space; abbreviations such as "e.g." split early, which only shortens counts.
-SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+ABBREVIATIONS_INSIDE_A_SENTENCE = ("e.g.", "i.e.", "vs.", "cf.", "approx.", "т. е.", "т.е.", "т. к.", "т.к.", "напр.")
+INSIDE_A_TWO_PART_RUSSIAN_ABBREVIATION = r"(?<!\bт\.(?=\s\w\.))"
+SENTENCE_END = re.compile(r"(?<=[.!?])" + "".join(rf"(?<!\b{re.escape(a)})" for a in ABBREVIATIONS_INSIDE_A_SENTENCE) + INSIDE_A_TWO_PART_RUSSIAN_ABBREVIATION + r"\s+", re.I)
 
 
 def blocks(text: str) -> list[tuple[Kind, str]]:
@@ -43,8 +44,8 @@ def blocks(text: str) -> list[tuple[Kind, str]]:
         elif STEP.match(line):
             flush()
             item = STEP.sub("", line)
-            # shortcut: a numbered item that opens with a bold label is a list of options, not a step; judge others by hand.
-            result.append(("bullet" if item.startswith("**") else "step", item))
+            opens_with_the_bold_label_of_an_option = item.startswith("**")
+            result.append(("bullet" if opens_with_the_bold_label_of_an_option else "step", item))
         elif BULLET.match(line):
             flush()
             result.append(("bullet", BULLET.sub("", line)))
@@ -96,6 +97,13 @@ def self_test() -> None:
     assert check("- " + "word " * 24 + "end.")[0] == []
     seven = " ".join(["One short sentence."] * 7)
     assert "7 sentences" in check(seven)[0][0]
+    six = "Pick a queue, e.g. Redis, i.e. a store. " + " ".join(["One short sentence."] * 5)
+    assert check(six)[0] == [], "an abbreviation starts no new sentence"
+    assert "has 26 words" in check("word " * 13 + "e.g. " + "word " * 11 + "end.")[0][0], "an abbreviation does not split a long sentence"
+    for abbreviation in ("e.g.", "i.e.", "vs.", "cf.", "approx.", "т. е.", "т.е.", "т. к.", "т.к.", "напр.", "и т. д.,", "и т. п.,"):
+        assert check(f"Это кэш, {abbreviation} память. " + "Да, это так. " * 5)[0] == [], f"{abbreviation} starts no new sentence"
+    for unit in ("ширина 5 см.", "вес 5 т."):
+        assert check("слово " * 12 + unit + " Глубина " + "слово " * 8 + "это.")[0] == [], f"{unit} ends a sentence"
     assert check("This document is STE-compliant.")[0]
     assert "has 22 words (max 20)" in check("Мы " + "слово " * 20 + "были.")[0][0], "Russian description, 20-word limit"
     assert check("Ми " + "слово " * 20 + "є.")[0] == [], "Ukrainian description, 25-word limit"

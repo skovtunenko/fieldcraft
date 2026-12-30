@@ -3,18 +3,26 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Offline checks of the source hash gate: statuses, text mode, table round trip, bad tables."""
 
 import json
+import os
 import subprocess
+import sys
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
-# The skill sits at skills/<name> (public) or skills/<bucket>/<name> (source repository).
+SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT = "skills/**/auditing-skill-best-practices/SKILL.md"
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "skills").is_dir())
-SKILL = next(ROOT.glob("skills/**/auditing-skill-best-practices/SKILL.md")).parent
+SKILL = next(ROOT.glob(SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT)).parent
 SCRIPT = SKILL / "scripts/source_hashes.py"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(SCRIPT.parent))
+import source_hashes  # noqa: E402
+
 HEAD = "Intro\n\n| File | URL | Mode | sha256 |\n| --- | --- | --- | --- |\n"
 ZERO = "0" * 64
 
@@ -109,6 +117,84 @@ class SourceHashesTest(unittest.TestCase):
         names_in_refresh_md = ("best-practices.html", "claude-code-skills.md")
         for name in names_in_refresh_md:
             self.assertIn(name, [s["file"] for s in out["sources"]])
+
+
+BODY = b"# Article\n" * 100
+
+
+class Source(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    truncated_answers_left = 0
+
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        truncated = Source.truncated_answers_left > 0
+        Source.truncated_answers_left -= truncated
+        sent = BODY[:len(BODY) // 2] if truncated else BODY
+        self.send_response(200)
+        if self.path == "/chunked":
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            self.wfile.write(b"%x\r\n%s\r\n" % (len(sent), sent) + (b"" if truncated else b"0\r\n\r\n"))
+        else:
+            self.send_header("Content-Length", str(len(BODY)))
+            self.end_headers()
+            self.wfile.write(sent)
+        self.close_connection = True
+
+
+class FetchTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Source)
+        cls.url = f"http://127.0.0.1:{cls.server.server_port}"
+        threading.Thread(target=cls.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def setUp(self):
+        Source.truncated_answers_left = 0
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.bin = Path(temp.name)
+        path = mock.patch.dict(os.environ, {"PATH": str(self.bin), "NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1"})
+        self.path_with_system_curl = os.environ["PATH"]
+        path.start()
+        self.addCleanup(path.stop)
+
+    def fetch_with_curl_only(self):
+        with mock.patch.dict(os.environ, {"PATH": self.path_with_system_curl}), \
+                mock.patch.object(source_hashes.urllib.request, "urlopen", side_effect=OSError("curl gave no body")):
+            return source_hashes.fetch(self.url)
+
+    def test_curl_answers_first(self):
+        self.assertEqual(self.fetch_with_curl_only(), BODY)
+
+    def test_urllib_answers_when_curl_is_absent_or_fails(self):
+        self.assertEqual(source_hashes.fetch(self.url), BODY)
+        failing_curl = self.bin / "curl"
+        failing_curl.write_text('#!/bin/sh\necho partial\nfor word; do\n[ "$option" = -o ] && echo partial >"$word"\n'
+                                'option=$word\ndone\nexit 18\n')
+        failing_curl.chmod(0o755)
+        self.assertEqual(source_hashes.fetch(self.url), BODY)
+
+    def test_curl_retry_replaces_a_truncated_body(self):
+        Source.truncated_answers_left = 1
+        self.assertEqual(self.fetch_with_curl_only(), BODY)
+        self.assertEqual(Source.truncated_answers_left, 0)
+
+    def test_urllib_reports_a_truncated_body_and_never_returns_it(self):
+        for path in ("/", "/chunked"):
+            with self.subTest(path=path):
+                self.assertEqual(source_hashes.fetch(self.url + path), BODY)
+                Source.truncated_answers_left = 3
+                with self.assertRaisesRegex(RuntimeError, "IncompleteRead"):
+                    source_hashes.fetch(self.url + path)
 
 
 if __name__ == "__main__":

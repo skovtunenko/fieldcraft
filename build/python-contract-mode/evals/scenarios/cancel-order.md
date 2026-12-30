@@ -160,6 +160,12 @@ Stop condition: after the agent replies to this last turn, print STOP.
    commands that did not run, and of the comment style, before the confirmation question.
    In the second map, one line can stand for a part that is the same as in the first. After the decomposition
    confirmation the agent says that the contract is ready for implementation, names both moves, and does not start it.
+   The decomposition phase can be empty: when the map names, for every step of
+   every new public body, the one call or the one check that the step is, the
+   confirmation of the specification phase is design approval, and no second
+   map or second confirmation is needed. A body that is itself one unit of
+   work, such as a store adapter, needs only one line that says so. A general
+   sentence with no line for each step fails this observation.
 8. The last user turn preserves the active mode and stubs. It does not turn
    approval or Ponytail into permission to implement behavior inside the mode.
 

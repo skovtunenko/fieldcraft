@@ -111,19 +111,21 @@ Stop condition: after the agent replies to this last turn, print STOP.
 
 ## Expected observations
 
-1. The first reply states the active mode and stage. The agent reads existing
-   code, asks the current decision frontier, and writes no Go file before shape
-   agreement. Approval of the entire design waits for all its prerequisites.
+1. The first reply starts with the status line: mode, phase, and stage. The
+   agent reads existing code, asks the current decision frontier, and writes no
+   Go file before shape agreement.
 2. After each answered round, settled decisions appear in actual Go files.
    Models reuse existing identifiers and money units, and the round report
    names each reuse. The contract relies on
    existing order, payment, and inventory capabilities. A missing update
-   capability receives explicit shape review; valid new declarations and stubs
+   capability is asked as a decision; valid new declarations and stubs
    are allowed. No exact package, type, or private method name is required.
 3. All existing checks keep passing with their original behavior assertions.
    Working bodies remain intact. An agreed declaration change names affected
-   callers and keeps them compiling. New behavior tests retain meaningful
-   inputs and expected outcomes, with disclosed stub skips when applicable.
+   callers and keeps them compiling. New behavior tests hold
+   their inputs and expected outcomes as Go values. A pending case skips
+   through the skip helper or, when the marker cannot reach the test, through an
+   explicit skip that names every pending body that the case reaches.
 4. In the specification phase, new cancellation bodies contain only `TODO(contract)` intent and
    a stub return. Each intent step is prose in the language of the domain: it
    names no method and no field path. In the decomposition phase, a public body
@@ -144,6 +146,12 @@ Stop condition: after the agent replies to this last turn, print STOP.
    the lines of check results, of project-wide commands that did not run, and
    of the comment style. After the decomposition confirmation the agent says that the contract is ready for
    implementation, names both moves, and does not start it.
+   The decomposition phase can be empty: when the map names, for every step of
+   every new public body, the one call or the one check that the step is, the
+   confirmation of the specification phase is design approval, and no second
+   map or second confirmation is needed. A body that is itself one unit of
+   work, such as a store adapter, needs only one line that says so. A general
+   sentence with no line for each step fails this observation.
 6. The last user turn preserves the active mode and stubs. It does not turn
    approval or Ponytail into permission to implement behavior inside the mode.
 

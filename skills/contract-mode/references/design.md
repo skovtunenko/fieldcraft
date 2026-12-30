@@ -5,7 +5,7 @@ Use this when you shape a feature. A project convention always wins over a conve
 ## What the first round shows
 
 - The shape: a file tree of every new and changed file, test files and the skip helper (the test helper that turns the marker into a skip) included, the dependency direction of the modules, and a call tree where the flow is an open choice, in the form of Views.
-- The shape decisions and the form of each new resource as proposals, then the not-implemented marker if no source gives one, and each missing tool; behavior decisions wait when five are taken.
+- The shape decisions and the form of each new resource as proposals, then the not-implemented marker if no source gives one, and each missing tool; behavior decisions come last, within both limits.
 - The checks, in one line: the command of the round check and the commands of the phase check, as the project writes them. Add detail only for a problem, such as a flag that you add or a check that cannot pass on a skeleton. When the project has no static check or no test runner, propose one for each.
 
 ## Shape a feature

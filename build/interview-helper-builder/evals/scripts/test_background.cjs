@@ -1,4 +1,3 @@
-// Execute the live render path with DOM stubs; this checks output markup, not browser layout.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');

@@ -13,6 +13,7 @@ import {parseArgs} from "node:util";
 import {deflateRawSync} from "node:zlib";
 import {kinds, playground, repo, starts, states} from "./catalog.mjs";
 import {esc, icon, inline} from "./exhibits.mjs";
+import {worksCss, worksNav} from "./works.mjs";
 
 const SITE = import.meta.dirname;
 const MAX_WORDS = {does: 60, problem: 30, why: 35};
@@ -196,7 +197,8 @@ const filters = filter("all", "All", listed.length, true) + Object.entries(start
 
 const count = COUNT_WORDS[listed.length] ?? String(listed.length);
 const slots = {
-  style, sections, nav, chips, filters, repo,
+  works: worksNav("fieldcraft"),
+  style: `${style}\n${worksCss}`, sections, nav, chips, filters, repo,
   script: read(join(SITE, "site.js")),
   count: String(listed.length),
   last: String(groups.length + 1),

@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.1226.1" skillflow-version="2026.1221.1"
+skillflow 1.0 skill-version="2026.1230.1" skillflow-version="2026.1221.1"
 
 context "Turn repeated, deterministic work into documented mise tasks, review existing mise tasks, or set up a folder for them." {
 	input target "the folder of the request"
@@ -62,11 +62,15 @@ phase apply ref="Apply" "Write the approved files and no others." {
 }
 
 phase verify ref="Verify" "Prove each task, then report." {
-	step check-tasks by=llm "Test in a disposable, trusted copy. Never run a human-only task."
+	step check-tasks by=llm "Test in a disposable, trusted copy. Leave out human-only tasks and each run that reaches outside the copy."
 
-	decide outside "Does a check send or change anything outside the copy?" by=llm {
+	decide outside "Does a remaining check send or change anything outside the copy?" by=llm {
 		when yes {
 			gate run "Did the user approve this run?" "Approval of the task does not cover it." {
+				when approved {
+					step run-outside by=llm "Do the approved run and no other."
+				}
+
 				when rejected "the report names the gap"
 			}
 		}

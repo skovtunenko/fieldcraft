@@ -53,4 +53,24 @@ function gesture(outcome) {
   assert.equal(body.children.length, 1, 'the moving row is cleaned up');
   assert.equal(root.capture, null, 'pointer capture is released');
 }
+function touchStartsDrag(onGrip) {
+  const root = new Element(), body = new Element(), sidebar = new Element(), docEvents = {};
+  body.append(sidebar); sidebar.append(root);
+  const row = new Element(data.spec.sections[0].id); root.append(row);
+  const context = { document: { getElementById: () => ({ textContent: JSON.stringify(data) }), body, createElement: () => new Element(),
+    elementFromPoint: () => row, addEventListener: (name, fn) => { docEvents[name] = fn; } }, window: { addEventListener() {} } };
+  vm.createContext(context); vm.runInContext(js, context); context.root = root;
+  vm.runInContext('bindSectionDrag(root);', context);
+  const touch = { pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch', preventDefault() {} };
+  const target = { closest: selector => selector === '[data-nav-section]' ? row : selector === '.handle' && onGrip ? {} : null };
+  root.events.pointerdown({ ...touch, target, clientX: 20, clientY: 20 });
+  docEvents.pointermove({ ...touch, clientX: 20, clientY: 85 });
+  return row.parentElement === body;
+}
+assert.equal(touchStartsDrag(false), false, 'a touch on the row outside the grip must scroll the page, not drag');
+assert.equal(touchStartsDrag(true), true, 'a touch on the grip must drag the row');
+const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+const hidesGrip = css.split('\n').filter(line => /\.handle\{[^}]*display:none/.test(line));
+assert.equal(hidesGrip.length, 1);
+assert.match(hidesGrip[0], /^@media\(hover:hover\) and \(pointer:fine\)\{/, 'only a fine pointer may hide the grip: a touch has no other place to start a drag');
 for (const outcome of ['drop', 'outside', 'escape', 'cancel', 'blur', 'reset']) gesture(outcome);

@@ -7,6 +7,7 @@
 - [Proposal and reply table](#proposal-and-reply-table)
 - [Round report](#round-report)
 - [Contract map](#contract-map)
+- [No step earns a private stub](#no-step-earns-a-private-stub)
 - [What one answer settles with the map](#what-one-answer-settles-with-the-map)
 
 Pick the smallest view that makes the point clear, and put it next to the sentence that it supports. Keep only what the user needs for the current decision or confirmation; the code stays in the project files. When the user knows the surrounding structure, show a `diff`; show the whole block when most of it is new.
@@ -69,9 +70,9 @@ A **diff** shows what changed in any of these views, in a signature, or in behav
 
 ## Digest
 
-The digest lets the user answer without reading further. It has one line for each proposal: its number, the text of its heading, and, after the word "or", the code and title of each alternative. The word shows which text a "yes" accepts. When the recommendation costs something serious, such as money that can move before the change is complete or an existing protocol that every implementation must now extend, the line says so.
+The digest lets the user answer without reading further. It has one line for each proposal: its number, its heading or routine outcome, and, after the word "or", the code and title of each alternative. The word shows which text a "yes" accepts. When the recommendation costs something serious, such as money that can move before the change is complete or an existing protocol that every implementation must now extend, the line says so.
 
-`Worth your attention` lists each material decision, each change to existing code, and each proposal with an alternative. `Routine` lists only the others; leave out an empty group. A line with a reply code or a change to existing code is never routine: move it up.
+`Worth your attention` lists each material decision, each change to existing code, and each proposal with an alternative; each also has the full form below. `Routine` lists the others. Write each routine proposal once: in the digest or, without one, as one numbered line. A line with a reply code or a change to existing code is never routine: move it up. Leave out an empty group.
 
 ```text
 Mode: contract · specification · stage: proposals
@@ -89,7 +90,7 @@ Needed from you: 4 decisions. "yes" accepts all, "yes, 3A" takes alternative A f
 
 ## Proposal and reply table
 
-A proposal asks one decision; a second choice inside it is a proposal of its own. What follows from the decision is no second choice, so the same proposal shows it: each boundary call that it adds, and one example line for each unusual input that the decision has to answer, such as an empty, repeated, or malformed value. It has these parts, in this order:
+A proposal asks one decision; a second choice inside it is a proposal of its own. It shows the name of each new public declaration that it adds, also of a constant that only holds an agreed value. What follows from the decision is no second choice, so the same proposal shows it: each boundary call that it adds, and one example line for each unusual input that the decision has to answer, such as an empty, repeated, or malformed value. A proposal worth attention has these parts, in this order:
 
 1. A level-three heading: the number and the outcome that holds when the user accepts, as a statement. "A failed refund keeps the items reserved" says what "yes" means; a topic such as "Failure handling" and a question do not.
 2. A recommendation of at most two sentences.
@@ -205,6 +206,19 @@ Checkout.cancel(order_id) -> None
 Unchanged: `Orders.mark_cancelled`.
 
 **Checks** follow as above. A body that kept its intent keeps its signature view. When the confirmation covers both phases, show the complete map and add the line `Confirms both phases: specification and decomposition.`
+
+## No step earns a private stub
+
+When the confirmation of the specification map is design approval, **Operations** shows each public body that the change adds or turns into a stub as a call tree: one line for each intent step, with the one call or the one check that it is. A step that fits no such line earns a private stub. A body that is itself one unit of work, such as a store adapter, gets one line that says so. A sentence such as "each step is one call or one check" does not replace the lines: the user cannot check it.
+
+```text
+Archive.close(order_id) -> None
+  Orders.find              → OrderNotFoundError   # call
+  order already archived?  → return               # check
+  Orders.mark_archived                            # call
+
+SqlOrders.mark_archived(order_id) -> None         # one unit: store adapter
+```
 
 ## What one answer settles with the map
 

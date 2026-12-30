@@ -3,18 +3,6 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Mechanical tests for scripts/check_mechanical.py.
-
-Usage: uv run --script evals/scripts/test_check_mechanical.py
-
-Copies each fixture to a temp dir (renaming SKILL.md.fixture to SKILL.md, so the
-repo's own skill checks never see the fixtures as skills; the compliant fixture
-goes into a folder named after its skill, as OS-02 requires), runs the checker,
-and asserts expected statuses. Also checks usage errors, read-only behaviour,
-frontmatter edge cases, both catalogues' structure and source anchors, and that
-the script decides exactly the mechanical rule IDs of both catalogues. Exits 1
-after all checks when any failed.
-"""
 
 from __future__ import annotations
 
@@ -27,9 +15,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-# The skill sits at skills/<name> (public) or skills/<bucket>/<name> (source repository).
+SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT = "skills/**/auditing-skill-best-practices/SKILL.md"
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "skills").is_dir())
-SKILL = next(ROOT.glob("skills/**/auditing-skill-best-practices/SKILL.md")).parent
+SKILL = next(ROOT.glob(SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT)).parent
 SCRIPT = SKILL / "scripts" / "check_mechanical.py"
 HEADINGS = SKILL / "scripts" / "headings.py"
 CATALOGUE = SKILL / "references" / "best-practices-rules.md"
@@ -57,7 +45,7 @@ EXPECTED = {
         "OS-06": "n/a", "OS-08": "n/a", "OS-11": "fail",
     },
 }
-BROKEN_LINK = "See [the form rules](form-rules.md) for field limits.\n"
+LINK_THAT_THE_REPOSITORY_LINK_CHECK_WOULD_REJECT = "See [the form rules](form-rules.md) for field limits.\n"
 FOLDER = {"compliant": "filling-pdf-forms", "violating": "violating"}
 EXPECTED_FINDINGS = {
     "violating": [
@@ -104,9 +92,9 @@ def materialize(fixture: str, tmp: Path) -> Path:
     target = tmp / FOLDER[fixture]
     shutil.copytree(FIXTURES / fixture, target)
     (target / "SKILL.md.fixture").rename(target / "SKILL.md")
-    if fixture == "violating":  # the broken link lives only in the copy, so the repo's link checker never sees it
+    if fixture == "violating":
         with (target / "references" / "basics.md").open("a", encoding="utf-8") as handle:
-            handle.write(BROKEN_LINK)
+            handle.write(LINK_THAT_THE_REPOSITORY_LINK_CHECK_WOULD_REJECT)
     return target
 
 
@@ -218,6 +206,18 @@ def main() -> int:
         check(r["BP-09"]["status"] == "pass", "BP-09: folded 1023 chars plus newline is 1024")
         r = skill(tmp, "folded-over", f"---\nname: pdf-tools\ndescription: >\n{line}b\n---\n")
         check(r["BP-09"]["status"] == "fail", "BP-09: folded 1024 chars plus newline is 1025")
+        for label, folded, size in (
+            ("next to text", "  a\n    b\n  c\n", 8),
+            ("after an empty line", "  a\n\n    b\n\n  c\n", 10),
+            ("after two empty lines", "  a\n\n\n    b\n    c\n\n\n  d\n", 16),
+            ("of spaces only", "  a\n     \n  b\n", 8),
+        ):
+            r = skill(tmp, f"folded {label}", f"---\nname: pdf-tools\ndescription: >\n{'  ' + 'x' * 2000}\n\n{folded}---\n")
+            message = r["BP-09"]["findings"][0]["message"]
+            check(f"is {2001 + size} characters" in message, f"BP-09: YAML keeps the line breaks of a more-indented line {label} (got {message})")
+        read_folded = "import sys; sys.path.insert(0, sys.argv[1]); from check_mechanical import top_level_scalar; print(repr(top_level_scalar('>', ['  a', '    b', '  c'])))"
+        folded = subprocess.run([sys.executable, "-B", "-c", read_folded, str(SCRIPT.parent)], capture_output=True, text=True).stdout.strip()
+        check(folded == repr("a\n  b\nc\n"), f"a more-indented line next to text keeps its indent and both line breaks (got {folded})")
         r = skill(tmp, "tagged", "---\nname: pdf-<b>x</b>\ndescription: Does a thing.\n---\n")
         check(r["BP-06"]["status"] == "fail" and r["BP-05"]["status"] == "fail", "tag in name fails BP-05 and BP-06")
         r = skill(tmp, "reserved", "---\nname: claudette-tools\ndescription: Does a thing.\n---\n")
@@ -244,6 +244,11 @@ def main() -> int:
         found = sorted(f["message"] for f in r["BP-40"]["findings"])
         check(found == ["backslash path `assets\\t.xml`", "backslash path `scripts\\run.rb`", "backslash path `templates\\form`"],
               f"BP-40 catches backslash paths of any type, skips regex and registry text (got {found})")
+        r = skill(tmp, "segments", "---\nname: pdf-tools\ndescription: Does a thing.\n---\n\n"
+                  "Escaped scripts\\\\fill.rb, three assets\\\\\\t.xml.\nRegex `\\bin\\d`, `[-\\dx.eE]`.\n")
+        found = [(f["message"], f["fix"]) for f in r["BP-40"]["findings"]]
+        check(found == [("backslash path `scripts\\\\fill.rb`", "Write it with forward slashes: `scripts/fill.rb`.")],
+              f"BP-40: one or two backslashes join segments; a leading backslash or a start without a word is regex text (got {found})")
         r = skill(tmp, "windows", "---\nname: pdf-tools\ndescription: Does a thing.\n---\n\nOpen C:\\data\\me\\form.pdf.\n")
         check(r["BP-40"]["status"] == "fail", "drive-letter path fails BP-40")
         messages = [(f["message"], f["fix"]) for f in r["BP-40"]["findings"]]
@@ -281,10 +286,66 @@ def main() -> int:
             "comment-colon": ("description: Does a thing # note: fine\n", "pass"),
             "url": ("description: See https://example.com at 10:30.\n", "pass"),
             "indentless-list": ("description: Does a thing.\npaths:\n- src/**\n", "pass"),
+            "quote-closed-lines-later": ('description: "Does a thing.\n\n  Use when: asked\nor: told"\n', "pass"),
+            "single-quote-pair-at-line-end": ("description: 'it''\n  s fine'\n", "pass"),
+            "single-quote-pair-at-line-end-nested": ("metadata:\n  note: 'it''\n    [s fine'\n", "pass"),
+            "single-quote-pair-at-line-end-unclosed": ("description: 'it''\nmodel: opus\n", "fail"),
+            "single-quote-pair-only": ("description: ''''\n", "pass"),
+            "flow-list": ("allowed-tools: [Read, Write]\n", "pass"),
+            "flow-list-unclosed": ("allowed-tools: [Read\n", "fail"),
+            "flow-list-unclosed-before-keys": ("allowed-tools: [Read\nmodel: opus\npaths: [a, b]\n", "fail"),
+            "flow-list-wrong-bracket": ("allowed-tools: [Read}\n", "fail"),
+            "flow-list-empty-item": ("allowed-tools: [Read,, Write]\n", "fail"),
+            "flow-list-missing-comma": ('allowed-tools: ["Read" "Write"]\n', "fail"),
+            "flow-list-text-after": ("allowed-tools: [Read] Write\n", "fail"),
+            "flow-list-empty": ("allowed-tools: []\n", "pass"),
+            "flow-list-lines": ("allowed-tools: [\n  Read, # reads ] files\n  'it''s, ]',\n  \"a \\\" [\",\n]\nmodel: opus\n", "pass"),
+            "flow-list-600-items": (f"allowed-tools: [{', '.join(f'Bash(tool{i}:*)' for i in range(600))}]\n", "pass"),
+            "flow-list-2000-deep": (f"allowed-tools: {'[' * 2000}{']' * 2000}\n", "pass"),
+            "flow-map": ('hooks: {"a":[b, {c: d}], e: , f: https://example.com/x#y}\n', "pass"),
+            "flow-map-unclosed": ("hooks: {a: [b]\n", "fail"),
+            "flow-map-two-colons": ("hooks: {a: b: c}\n", "fail"),
+            "flow-in-map-unclosed": ("metadata:\n  tags: [a\n", "fail"),
+            "flow-in-list-unclosed": ("paths:\n  - [a\n", "fail"),
+            "flow-in-map-lines": ("hooks:\n  - on: [a,\n      b]\n    then: {c: d}\n", "pass"),
+            "bracket-in-nested-block-text": ("metadata:\n  note: |\n    usage: [options\n    mode: \"x\n  tag: a\n", "pass"),
+            "alias": ("model: &m opus\nagent: *m\n", "pass"),
+            "alias-undefined": ("paths: *.ts\n", "fail"),
+            "alias-undefined-in-flow": ('paths: ["*.md", **/*.ts]\n', "fail"),
+            "alias-undefined-in-list": ("paths:\n  - *.ts\n", "fail"),
+            "alias-before-its-anchor": ("agent: *m\nmodel: &m opus\n", "fail"),
+            "anchor-without-name": ("paths: & more\n", "fail"),
+            "anchor-on-list": ("paths: &p\n- a\n", "pass"),
+            "tag": ("model: !custom opus\n", "pass"),
+            "tag-flow-unclosed": ("allowed-tools: !!seq [Read\n", "fail"),
+            "flow-on-the-next-line": ("metadata:\n  tags:\n    [\n      a,\n    ]\n  b: c\nallowed-tools:\n  [\n    Read,\n  ]\n", "pass"),
+            "flow-on-the-next-line-unclosed": ("allowed-tools:\n  [\n    Read,\n", "fail"),
+            "flow-on-the-next-line-of-nested-key": ("metadata:\n  tags:\n    [a\n  b: c\n", "fail"),
+            "bracket-in-text-on-the-next-lines": ("description:\n  Does a thing\n  - [not a list\n", "pass"),
+            "flow-list-dashes": ("allowed-tools: [-, ?, x]\n", "pass"),
+            "flow-map-as-key-of-list-item": ("paths:\n  - [a]: b\n", "pass"),
+            "flow-closed-before-it-opens": ("allowed-tools: ]\n", "fail"),
         }
         for label, (body, status) in yaml_cases.items():
             r = named(f"yaml-{label}", f"---\nname: pdf-tools\n{body}---\n")
             check(r["OS-03"]["status"] == status, f"OS-03 {status} on {label} (got {r['OS-03']['status']}: {r['OS-03']['findings'][:1]})")
+        r = named("whole-indent", "---\n  name: pdf-tools\n  description: Does a thing.\n---\n")
+        check(r["OS-03"]["status"] == "pass", f"OS-03 passes a mapping that is indented as a whole (got {r['OS-03']['findings']})")
+        r = named("part-indent", "---\n  name: pdf-tools\ndescription: Does a thing.\n---\n")
+        check([f["line"] for f in r["OS-03"]["findings"]] == [3], "OS-03 fails a line that is less indented than the first entry")
+        no_entry = ["just words", "a:b", "--- a: 1"] + [f"{c}x: 1" for c in "\"'`@%,[]{}&*!|>"]
+        keys_as_written = {"plain": "plain", "-x": "-x", "?x": "?x", ":x": ":x", "a:b": "a:b", "spaced ": "spaced", '"d q"': "d q", "'s q'": "s q"}
+        r = named("entries", "\n".join(["---", *no_entry, *(f"{k}: 1" for k in keys_as_written), "first: second: 1", "---", ""]))
+        rejected = [f["line"] - 2 for f in r["OS-03"]["findings"] if "is not a `key: value` entry" in f["message"]]
+        check(rejected == list(range(len(no_entry))),
+              f"OS-03: a plain key starts with no indicator, but `-`, `?` or `:` before a non-space is no indicator (rejected: {rejected})")
+        keys = [re.match("`(.*)` is not a recognised", f["message"]).group(1) for f in r["OS-04"]["findings"]]
+        check(keys == [*keys_as_written.values(), "first"], f"a key is quoted or plain and ends at the first colon before a space (got {keys})")
+        long_lines = [f"the user asks for a PDF {what} " + "and more " * 60 for what in ("form", "page")]
+        r = named("excerpt", "\n".join(["---", *long_lines, "---", ""]))
+        excerpts = [(f["line"], re.search("`(.*)` is not", f["message"]).group(1), len(f["message"])) for f in r["OS-03"]["findings"]]
+        check(len(excerpts) == 2 and all([n for n, l in enumerate(long_lines, 2) if l.startswith(e)] == [at] and size < 120 for at, e, size in excerpts),
+              f"a message quotes enough of a long line to find it, and stays one short line (got {excerpts})")
         for label, text in (("blank-first", "\n---\nname: pdf-tools\ndescription: Does a thing.\n---\n"),
                             ("bom", "\ufeff---\nname: pdf-tools\ndescription: Does a thing.\n---\n")):
             r = named(label, text)
@@ -311,6 +372,17 @@ def main() -> int:
         for label, (body, status) in meta_cases.items():
             r = named(f"meta-{label}", f"---\nname: pdf-tools\ndescription: Does a thing.\n{body}---\n")
             check(r["OS-06"]["status"] == status, f"OS-06 {status} on {label} (got {r['OS-06']['status']})")
+        typed_by = {
+            "YAML 1.1 (PyYAML, the packaging validator)": ["yes", "off", "0b1", "1:30", "1_000", "2026-10-18"],
+            "the YAML 1.2 core schema (JavaScript parsers)": ["0o17", "-0o17", "09", "-.5", "1e3"],
+            "both": ["~", "true", "017", "0x1F", ".5", "5.", "1.5", ".inf"],
+            "neither": [".", "-.", "+.", ".e5", "._1", "0:3", "5_e1", "y", "v1", "1.2.3"],
+        }
+        for parsers, values in typed_by.items():
+            r = named(f"typed-{len(parsers)}", "---\nname: pdf-tools\ndescription: Does a thing.\nmetadata:\n"
+                      + "".join(f"  k{i}: {v}\n" for i, v in enumerate(values)) + "---\n")
+            flagged = [values[f["line"] - 5] for f in r["OS-06"]["findings"]]
+            check(flagged == ([] if parsers == "neither" else values), f"OS-06: plain values that {parsers} types as non-strings (flagged: {flagged})")
         r = named("meta-flow", '---\nname: pdf-tools\ndescription: Does a thing.\nmetadata: {version: "0.1"}\n---\n')
         check(r["OS-06"]["status"] == "n/a" and r["OS-06"]["not_evaluated"], "OS-06: flow-style metadata is not evaluated, never a silent pass")
         check(named("meta-none", "---\nname: pdf-tools\ndescription: Does a thing.\n---\n")["OS-06"]["status"] == "n/a",
@@ -400,6 +472,15 @@ def main() -> int:
         (target / "SKILL.md").write_text("---\nname: pdf-tools\ndescription: Does a thing.\n---\n\nNo links.\n", encoding="utf-8")
         r = run_rules(target)
         check(any(f["file"] == "references/schema.json" for f in r["BP-21"]["findings"]), "unlinked .json reference fails BP-21")
+        utf16 = {"references/le.md": b"\xff\xfe" + "Open C:\\a\\b.md\n".encode("utf-16-le"),
+                 "references/be.md": b"\xfe\xff" + "Open C:\\a\\b.md\n".encode("utf-16-be")}
+        for rel, data in {**utf16, "assets/late.bin": b"\xff" * 8191 + b"\0", "assets/later.bin": b"\xff" * 8192 + b"\0"}.items():
+            (target / rel).write_bytes(data)
+        unreadable = [u["file"] for u in json.loads(run(target).stdout)["unreadable"]]
+        check(unreadable == sorted(["assets/later.bin", "references/legacy.md", *utf16]),
+              f"a NUL in the first 8 KiB marks a binary file, but UTF-16 text with a byte-order mark is listed as unreadable (got {unreadable})")
+        for rel in (*utf16, "assets/late.bin", "assets/later.bin"):
+            (target / rel).unlink()
         locked = target / "references" / "locked"
         locked.mkdir()
         locked.chmod(0)
@@ -410,6 +491,8 @@ def main() -> int:
                           and out["rules"][k]["status"] == ("fail" if out["rules"][k]["findings"] else "n/a")
                           for k in ("BP-21", "BP-39", "BP-40")),
                   "unlistable folder is reported and marks the file-list rules not evaluated")
+            check(not {"BP-33", "BP-52", "BP-54"} & set(out["not_applicable"]),
+                  "a folder that cannot be listed may hold evaluation material and files: their judgment rules stay to be judged")
         finally:
             locked.chmod(0o755)
 
@@ -420,6 +503,19 @@ def main() -> int:
         check(run_rules(target)["BP-22"]["status"] == "fail", "BP-22: a long .txt reference without contents fails")
         (target / "references" / "codes.txt").write_text("Error codes\n\nContents: E1 to E9\n" + "E1 means x.\n" * 120, encoding="utf-8")
         check(run_rules(target)["BP-22"]["status"] == "pass", "BP-22: a plain 'Contents' line counts in a .txt reference")
+
+        target = tmp / "kinds"
+        for rel in ("assets/letter.md", "scripts/notes.md", "docs/guide.md", "top.md", "references/data.csv", "docs/data.csv",
+                    "scripts/run.py", "scripts/test_run.py", "scripts/run.test.ts", "scripts/run_test.go"):
+            (target / rel).parent.mkdir(parents=True, exist_ok=True)
+            (target / rel).write_text("Text.\n", encoding="utf-8")
+        (target / "SKILL.md").write_text("---\nname: kinds\ndescription: Does a thing.\n---\n\nNo links.\n", encoding="utf-8")
+        r = run_rules(target)
+        files = sorted(f["file"] for f in r["BP-21"]["findings"])
+        check(files == ["docs/guide.md", "references/data.csv", "top.md"],
+              f"a reference file is any file in references/, or Markdown outside assets/ and scripts/ (got {files})")
+        files = [f["file"] for f in r["BP-39"]["findings"]]
+        check("scripts/run.py" in files and not any("test" in f for f in files), f"a unit test beside a script needs no mention in SKILL.md (got {files})")
 
         target = tmp / "linked"
         (target / "shared").mkdir(parents=True)
@@ -463,6 +559,15 @@ def main() -> int:
                                        "Branch: !`git status` $ARGUMENTS\n\nSee [guide](references/guide.md).\n", encoding="utf-8")
         check(json.loads(run(full).stdout)["not_applicable"] == {},
               "nested evaluation folder, bundled file, injected command, allowed-tools, argument token: nothing is pre-decided")
+        doubtful = tmp / "doubtful"
+        (doubtful / "shared").mkdir(parents=True)
+        (tmp / "common" / "evals").mkdir(parents=True)
+        (doubtful / "shared" / "common").symlink_to(tmp / "common", target_is_directory=True)
+        (doubtful / "notes.txt").write_text("Text.\n", encoding="utf-8")
+        (doubtful / "SKILL.md").write_text("---\nname: doubtful\ndescription: Does a thing.\nallowed-tools:\n---\n\n"
+                                           "~~~\nAn example: !`date` costs $5.\n~~~\n", encoding="utf-8")
+        got = json.loads(run(doubtful).stdout)["not_applicable"]
+        check(got == {}, f"an empty evaluation folder behind a symlink, an empty allowed-tools, tokens in a code example: in doubt a rule is judged (got {got})")
         for body, judged in (("Costs $5,000.", True), (r"Costs \$5,000.", False), (r"Costs \\$5,000.", True),
                              ("Run ${CLAUDE_SKILL_DIR}/scripts/a.py with $HOME.", False)):
             (bare / "SKILL.md").write_text(f"---\nname: bare\ndescription: Does a thing.\n---\n\n{body}\n", encoding="utf-8")

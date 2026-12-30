@@ -53,6 +53,7 @@ LEVELS = ("must", "should", "consider")
 TYPES = ("mechanical", "judgment")
 STATUSES = ("pass", "fail", "n/a")
 RULE_ID = re.compile(r"^(?:BP|OS)-\d\d$")
+READABLE_AUDIT_DIGEST_BITS = 64
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TOP_KEYS = {"schema", "lang", "target", "snapshot", "audited", "hosts", "auditor", "labels", "rules", "failures",
             "not_evaluated"}
@@ -322,14 +323,14 @@ def main(argv: list[str]) -> int:
         for mark in (PLACEHOLDER, LABELS_PLACEHOLDER):
             if template.count(mark) != 1:
                 raise Invalid(f"template {TEMPLATE} must hold {mark} exactly once")
-        digest = hashlib.sha256(json.dumps(data["failures"], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]  # 64 bits: enough to tell audits apart, short enough to read
+        digest = hashlib.sha256(json.dumps(data["failures"], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:READABLE_AUDIT_DIGEST_BITS // 4]
         data["audit_id"] = f"{data['target']}|{data['snapshot']}|{data['audited']}|{digest}"
         stamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %z")
-        data["generated"] = stamp[:-2] + ":" + stamp[-2:]  # +HH:MM, as the interview pages write it
+        data["generated"] = stamp[:-2] + ":" + stamp[-2:]
         data["skill_version"] = skill_version()
         embedded = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
         labels = json.dumps(english_labels()["page"], ensure_ascii=False).replace("<", "\\u003c")
-        page = template.replace(LABELS_PLACEHOLDER, labels).replace(PLACEHOLDER, embedded)  # labels first: data may hold either mark
+        page = template.replace(LABELS_PLACEHOLDER, labels).replace(PLACEHOLDER, embedded)
         try:
             out.write_text(page, encoding="utf-8")
         except OSError as error:

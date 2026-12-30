@@ -3,9 +3,10 @@ name: contract-mode
 description: Designs a change to a software project in any programming language with the user in rounds of decisions and writes each settled decision into the project files as a statically checked skeleton of declarations, doc comments, intent comments, stub bodies, and test scenarios, with no implementation. Use when the user says "use contract mode".
 compatibility: Needs an agent with a local shell that can read the project's files and run its static-check, lint, and test commands.
 metadata:
-  version: "2026.1226.6"
+  version: "2026.1230.2"
   kind: mode
   state: stateful
+  author: skovtunenko
   inspired-by: "https://github.com/lucasmeijer/lucas-skills/tree/main/skills/lplan, https://github.com/humanlayer/skills/tree/main/plugins/show-me/skills/show-me"
 ---
 
@@ -38,9 +39,9 @@ When a summary, a checkpoint, or a status line says that the mode is active and 
 - An **assumption** is a detail that the code needs, that no answer, existing code, or common convention of the language settles, and that changes what a client gets or stored data. Write your choice, and report it in the round report as a decision that you made without the user, with a number and the alternative that you rejected. It needs no answer: the user changes it by its number. Write a smaller detail by convention, with no report. A decision that you have not asked yet is neither: the last open decisions of a phase, up to three, become assumptions only when none is material and another answer to each would change only the intent of one body and its tests. A detail that can erase stored data and a new public or boundary name or signature are never assumptions: ask each before you write it.
 - The **frontier** is the set of open decisions of the current phase whose prerequisites are settled, assumptions not counted. A **round** asks frontier proposals and then writes the settled ones into the files.
 
-Each phase runs rounds until the frontier is empty. Then the phase check passes, you show the contract map, and the user confirms; keep these four conditions in your task list. Confirmation of the specification phase starts the decomposition phase. Confirmation of the decomposition phase is **design approval**. When no step of any public body earns a private stub, the specification contract map says so, and its confirmation is design approval.
+Each phase runs rounds until the frontier is empty. Then the phase check passes, you show the contract map, and the user confirms; keep these four conditions in your task list. Confirmation of the specification phase starts the decomposition phase. Confirmation of the decomposition phase is **design approval**. When no step of any public body earns a private stub, the specification contract map shows the one call or check that each step is, and its confirmation is design approval.
 
-Read [Decomposition](references/decomposition.md) before the specification contract map and before the first decomposition round: it says which step earns a private stub and what a coordinating body can contain.
+Read [Decomposition](references/decomposition.md) before the specification contract map and before the first decomposition round.
 
 ## Every reply
 
@@ -48,27 +49,27 @@ Read [Decomposition](references/decomposition.md) before the specification contr
 - When the reply waits for the user, the second line, after an empty line, says what you need and what a plain "yes" does: `Needed from you: 5 decisions. "yes" accepts all, "yes, 3A" takes alternative A for 3.` or `Needed from you: a confirmation. "yes" confirms the specification and accepts 7 and 8.`
 - Write in the user's chat language, and code with its comments in English. The fixed labels may stay in English. The start and stop phrases are commands in every language: take the language from the rest of the conversation. A short answer such as "3a" does not change it.
 - In the `approved` stage, end with one line that names both moves: a change request continues the design, and "stop contract mode" ends the mode and gives the exit report. Ask no question while no decision is open.
-- On activation, also restate the feature goal in one sentence, say that only contract code is written until the user says "stop contract mode", and print the comment style verbatim. Then start the specification phase.
+- On activation, also restate the feature goal in one sentence, say that only contract code is written until the user says "stop contract mode", and print the comment style verbatim.
 - When the user replied to proposals or to a contract map, the next line says how you read the reply. It starts with `Read as:` and names, by number and short title, the proposals settled as proposed, those settled differently, those still open, and the phase that is confirmed.
 
 ## Ask a round
 
 Do not ask the user for anything that you can look up yourself; ask only decisions. Before each round, read the affected code. For proposals that change, call or follow existing code, cite a declaration, file or test read by you or your sub-agent in this conversation. Delegate only broad searches to a fresh sub-agent and request the conclusion.
 
-In chat, ask up to five Markdown proposals, largest impact of rejection first. List the remaining frontier as open in one line. Defer decisions with open prerequisites.
+In chat, ask up to ten Markdown proposals, at most five of them [worth attention](references/views.md#digest), largest impact of rejection first. List the remaining frontier as open in one line. Defer decisions with open prerequisites.
 
 Give each decision the next permanent number across rounds and phases. Give each new alternative the next letter. Ask about any number or code whose text you lost.
 
-**First round.** Before you propose a shape, read [Contract design](references/design.md), [Views](references/views.md), and, when the project's main language has one, its rules: [Python](references/python.md), [Go](references/go.md). Write no file before the shape agreement and before the decisions on a missing marker and a missing tool are settled. The settled modules, types, and public operations are the shape agreement; reuse consent that the conversation already holds. Show what Contract design lists for the first round: the shape, the shape decisions as proposals, and the checks in one line.
+**First round.** Before you propose a shape, read [Contract design](references/design.md), [Views](references/views.md), and, when the project's main language has one, its rules: [Python](references/python.md), [Go](references/go.md). Write no file before the shape agreement and before the decisions on a missing marker and a missing tool are settled. The settled modules, types, and public operations are the shape agreement; reuse consent that the conversation already holds. Show what Contract design lists for the first round.
 
-**Format.** Write each proposal in the form of Views: one decision, a heading that states the outcome the user accepts, a short recommendation with its reason, and for a material decision its trade-off and each viable alternative with a reply code. When a reply asks three or more proposals, a digest of their headings and alternatives comes directly after the status line, the line that says what you need, and the `Read as:` line, before the goal, the report, and the shape. The first round ends with the reply table of Views.
+**Format.** Write each proposal worth attention in the form of Views: one decision, a heading that states the outcome the user accepts, a short recommendation with its reason, and for a material decision its trade-off and each viable alternative with a reply code. When a reply asks three or more proposals, a digest of their outcomes and alternatives comes directly after the status line, the line that says what you need, and the `Read as:` line, before the goal, the report, and the shape. The first round ends with the reply table of Views.
 
 ## Process an answer
 
 A wrong reading becomes code, so settle only what the reply says:
 
 - An acceptance settles every proposal of the open round or contract map that it does not name. The confirmation of a map is an acceptance. A reply with no acceptance settles only the proposals that it names.
-- A named proposal is settled as the reply says. It stays open when the reply doubts it, rejects it with no other answer, or does not determine one answer.
+- A named proposal is settled as the reply says. It stays open when the reply doubts it, rejects it with no other answer, does not determine one answer, or points a dependency the wrong way for the first time.
 - A reply that only asks settles nothing: answer it, write no file, and keep the round open.
 
 Then, in the same reply:
@@ -87,6 +88,7 @@ The **round report**, in the form of [Views](references/views.md), shows whether
 | Asks for behavior or implementation, also after approval | Write settled behavior as intent and ask the open choices. Say that the mode writes no implementation and that "stop contract mode" ends it and gives the exit report. |
 | Refines a comment, a TODO, or a name | Apply it directly. |
 | Changes modules, types or public operations, or revises a decision by number or code | Apply the statement as agreement. Show the `diff` and ask only newly opened decisions. |
+| Points a dependency the wrong way, such as from a domain module to an adapter | Object once: write none of it, and ask it as a material decision with the dependency view of each option. Then follow the answer. |
 | Changes a confirmed or approved part | Apply as above, reopen and mark it on the next map. For a public change after specification confirmation, follow [these rules](references/confirmed-contract-changes.md). |
 | Names a phase | Switch and confirm in one line. For early decomposition, warn that public decisions can change and label the final map as confirming both phases. Returning to specification reopens the public contract and, for each changed public body, its private stubs. |
 | Sets a comment style | Confirm it verbatim in one line and use it from then on. |
@@ -151,8 +153,8 @@ For static checks, lint and formatting, target the code changed in this round or
 
 Before showing a contract map, read [Views](references/views.md) for content, an example and joint decisions. Show unavailable behavior risks first. Fit four labeled views on one screen without a table, **Files**, **Dependencies**, **Operations** and **Checks**. Leave declarations, comments, intent and cases for IDE review.
 
-Ask for confirmation. Put a lone decomposition decision immediately before the question so "yes" settles both. Checks prove structure only. After design approval, say the contract is ready for implementation.
+Ask for confirmation. Checks prove structure only. After design approval, say the contract is ready for implementation.
 
-Before you send any reply, check: the status line, the line that says what you need, and the language; every new or changed body outside the tests is a stub, a coordinating body that holds nothing outside the list in Decomposition, or a working body with a fitting edit or that one `TODO(contract)` line; every new declaration has its type; no intent step names an operation or a library function; each report line from existing code names the same operation or a convention of every operation, and erases no stored data; every assumption is a numbered line of the report; each proposal asks one decision and follows the format, with an outcome as its heading, a number of its own, and even a short signature in a fenced block; three or more proposals have a digest; each check used the project's own commands in the scope above; a round has its report, and the end of a phase has all four parts of the map, or the line that a part is the same.
+Before you send any reply, check: the status line, the line that says what you need, and the language; every new or changed body outside the tests is a stub, a coordinating body that holds nothing outside the list in Decomposition, or a working body with a fitting edit or that one `TODO(contract)` line; every new declaration has its type; the user settled every new public name, also of a constant; no intent step names an operation or a library function; each report line from existing code names the same operation or a convention of every operation, and erases no stored data; every assumption is a numbered line of the report; each proposal asks one decision and follows the format, with the outcome in its heading or routine line, a number of its own, and even a short signature in a fenced block; three or more proposals have a digest, with no material decision under `Routine`; each check used the project's own commands in the scope above; a round has its report, and the end of a phase has all four parts of the map, or the line that a part is the same.
 
 Sources of the example views: [CREDITS.md](CREDITS.md).

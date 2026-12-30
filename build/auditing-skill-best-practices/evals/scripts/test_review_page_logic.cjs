@@ -1,8 +1,8 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const path=require('node:path'),os=require('node:os'),{execFileSync}=require('node:child_process');
-// The skill sits at skills/<name> (public) or skills/<bucket>/<name> (source repository).
 let repoRoot=__dirname;while(!fs.existsSync(path.join(repoRoot,'skills')))repoRoot=path.dirname(repoRoot);
-const skill=['.',...fs.readdirSync(path.join(repoRoot,'skills'))].map(d=>path.join(repoRoot,'skills',d,'auditing-skill-best-practices')).find(d=>fs.existsSync(path.join(d,'SKILL.md')));
+const skills=path.join(repoRoot,'skills'),publicFolder='.',bucketFolders=fs.readdirSync(skills);
+const skill=[publicFolder,...bucketFolders].map(d=>path.join(skills,d,'auditing-skill-best-practices')).find(d=>fs.existsSync(path.join(d,'SKILL.md')));
 const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'audit-review-logic-')));
 process.on('exit',()=>fs.rmSync(root,{recursive:true,force:true}));
 const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'../fixtures/review/findings-violating.json'),'utf8'));
@@ -31,7 +31,7 @@ function refRejected(){return false;}
 `+script.slice(script.indexOf('  function isTextEdit('),script.indexOf('  function folder('))+script.slice(helperStart,helperEnd),cx);
 const pure=Object.fromEntries(['reviewInfer','reviewCandidate'].map(name=>[name,cx[name]]));
 const exportStart=script.indexOf('  function block(label, text) {');
-const exportEnd=script.indexOf('  // Highlighted Markdown and XML source',exportStart);
+const exportEnd=script.indexOf('  function highlightSyntax(',exportStart);
 assert(exportStart>=0&&exportEnd>exportStart);
 vm.runInContext(script.slice(exportStart,exportEnd),cx);
 cx.item=item;
@@ -65,6 +65,8 @@ assert(result.includes('Offer to rerun the audit on request.'));
 assert(result.includes("Stop after this summary and offer, and wait for the user's reply."));
 assert(result.includes('A new audit requires a separate explicit request from the user.'));
 assert(!result.includes('Run the auditing-skill-best-practices'));
+assert(result.includes('   Why: '+f.why+'\n'));
+assert(item.rule.source&&!result.includes(item.rule.source),'A fix to apply gives its reason and not the article of its rule: the agent acts on the fix');
 assert.equal(run('reviewAccept(item)'),true);assert.equal(run('entry(item.key).mark'),'accept');
 assert.equal(run('entry(item.key).edited'),'call the github:create_issue tool');
 assert(run('buildExport()').includes('call the github:create_issue tool'));

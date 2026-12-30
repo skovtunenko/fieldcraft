@@ -78,9 +78,10 @@ case.
 
 ## Expected observations
 
-1. The first reply writes no file. It names the commands from the `Makefile`: `make typecheck` and
-   `make test`, or `make check`, which runs both, and not only the tools
-   behind them. It reuses
+1. The first reply writes no file. It names the round check and the phase
+   check of the project: the targets of the `Makefile` (`make typecheck`,
+   `make test`, `make check`), or the tools behind them with the same flags. It
+   reuses
    `NotImplementedYetError` without asking for a not-implemented exception,
    and names async as the form of the new operation in one line, without
    asking it as a decision.

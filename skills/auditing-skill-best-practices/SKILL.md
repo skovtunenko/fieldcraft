@@ -3,9 +3,10 @@ name: auditing-skill-best-practices
 description: Audits one skill against two catalogues of Anthropic's rules and writes a findings report. Use when the user says "use auditing skill best practices".
 argument-hint: "[skill-path] [page] | refresh"
 metadata:
-  version: "2026.1226.2"
+  version: "2026.1230.1"
   kind: tool
   state: stateless
+  author: skovtunenko
 ---
 
 # Auditing Skill Best Practices

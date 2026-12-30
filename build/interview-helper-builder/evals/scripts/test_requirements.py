@@ -3,7 +3,6 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""Requirement links and approval boundaries for the live coverage renderer."""
 import copy
 import unittest
 

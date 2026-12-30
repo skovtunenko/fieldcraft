@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-#MISE description="Check the frontmatter of each skill and run the self-tests of the eval scripts"
+#MISE description="Check for new comments and the frontmatter of each skill, and run the self-tests of the eval scripts"
 
 set -euo pipefail
+
+uv run --quiet --script .mise/scripts/check_comments.py
 
 # The skills CLI and kasetto read name and description; each skill also carries a quoted metadata.version.
 status=0

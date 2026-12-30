@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.1226.7" skillflow-version="2026.1225.6"
+skillflow 1.0 skill-version="2026.1230.2" skillflow-version="2026.1225.6"
 
 context "Contract mode designs the contract of a Python feature with the user in rounds of decisions. Each settled decision goes into the real project files as a type-checked skeleton that does no useful work." {
 	input feature "The feature goal and its domain context, from the conversation."
@@ -39,12 +39,12 @@ decide existing-skeleton "Do the files hold a skeleton from an earlier round or 
 phase specification ref="specification" "This phase designs the public contract: modules and their dependency direction, public operations, exceptions, boundaries, resources, and test scenarios." {
 	phase specification-rounds "Repeat these steps while specification decisions await an answer." {
 		step ask-round by=llm ref="Ask a round" """
-			- Present the whole frontier, but at most five decisions. Three or more proposals start with a digest directly after the first lines. Number the decisions through the whole mode. Give each proposal one decision, a numbered heading that states the outcome the user accepts, a recommendation, a code block for technical structures when needed, and a quoted reason. The same proposal shows what follows from its decision: each boundary call that it adds, and the outcome for each unusual input that it has to answer. List each viable alternative separately with its reply code and title in bold and its trade-off on the next line. Order them by how much of the contract changes when the user rejects one, the most first, and name the rest as open. Before each round, read the code that its decisions touch; a proposal that changes, calls, or follows existing code names that code, and names only code that was read. The first round of the mode ends with the reply table.
-			- The first round shows the shape as a tree of every new file, tests and skip hook included, with the dependency direction, asks the form of each new resource, names the sync or async form of each new public operation, names in one line the commands of the round check and of the phase check, as the project writes them, with detail only for a problem, and asks for a missing type checker or test runner. For a project that uses uv and has no type checker, it recommends uv check. It asks nothing about the not-implemented exception: a stub raises the builtin NotImplementedError, or the project's own not-implemented exception, or a marker that the user or the project's instructions for agents name. In the first round the shape leads, then each missing item; behavior decisions wait when five are taken.
+			- Present the whole frontier, but at most ten decisions, at most five of them worth attention: material, a change to existing code, or with an alternative. Three or more proposals start with a digest directly after the first lines. Number the decisions through the whole mode. Give each proposal one decision. A routine proposal is one numbered line. Each other one has a numbered heading that states the outcome the user accepts, a recommendation, a code block for technical structures when needed, and a quoted reason. The same proposal shows what follows from its decision: each boundary call that it adds, and the outcome for each unusual input that it has to answer. List each viable alternative separately with its reply code and title in bold and its trade-off on the next line. Order them by how much of the contract changes when the user rejects one, the most first, and name the rest as open. Before each round, read the code that its decisions touch; a proposal that changes, calls, or follows existing code names that code, and names only code that was read. The first round of the mode ends with the reply table.
+			- The first round shows the shape as a tree of every new file, tests and skip hook included, with the dependency direction, asks the form of each new resource, names the sync or async form of each new public operation, names in one line the commands of the round check and of the phase check, as the project writes them, with detail only for a problem, and asks for a missing type checker or test runner. For a project that uses uv and has no type checker, it recommends uv check. It asks nothing about the not-implemented exception: a stub raises the builtin NotImplementedError, or the project's own not-implemented exception, or a marker that the user or the project's instructions for agents name. In the first round the shape leads, then each missing item; behavior decisions come last, within both limits.
 			- The proposal of a material decision names at least one viable alternative, each option with its trade-off, or names the option that the constraints exclude.
-			- A reply that only asks about a decision gets an answer, and the round stays open.
+			- A reply that only asks about a decision gets an answer, and the round stays open. When a reply, in either phase, points a dependency the wrong way for the first time, the agent writes none of it, asks it as a material decision with the dependency view of each option, and then follows the answer.
 			""" {
-			output round "The frontier proposals of this round, each with its reason."
+			output round "The frontier proposals of this round, with a reason for each that is not routine."
 			input answers "The user's reply. It settles the decisions that it answers; a plain acceptance settles the whole round. An acceptance with exceptions settles every proposal that it does not name. A reply with no acceptance settles only the proposals that it names; an open proposal returns in the next round."
 		}
 
@@ -79,7 +79,7 @@ phase specification ref="specification" "This phase designs the public contract:
 
 	step specification-map by=llm ref="Contract map" """
 		- Show separate labeled views: a file tree of new and changed files and a dependency view of their modules.
-		- Add each public signature with its exceptions and boundaries, and the lines of checks, commands not run, and comment style. The map holds all four parts.
+		- Add each public signature with its exceptions and boundaries, and the lines of checks, commands not run, and comment style. The map holds all four parts. When no step of any public body earns a stub, show each changed body as a call tree with the one call or the one check that each step is.
 		- Directly before the question, ask the private stubs when they are the only proposal of the decomposition phase.
 		- Ask the user to confirm.
 		""" {
@@ -89,7 +89,7 @@ phase specification ref="specification" "This phase designs the public contract:
 	gate confirm-specification "Does the user confirm the specification phase?" """
 		- Confirmation fixes the public contract, settles the proposals asked with the map, and starts the decomposition phase.
 		- When the answer confirms the map but changes an assumption by its number, the rest is confirmed. Write the change, run the phase check, and show its diff; the next map marks it.
-		- When no public body has a step that earns a stub, the contract map says so, and this confirmation is design approval.
+		- When no public body has a step that earns a stub, the contract map shows it step by step, and this confirmation is design approval.
 		"""
 }
 
@@ -101,7 +101,7 @@ phase decomposition ref="decomposition" "The decomposition phase designs deeper,
 			- A change to the public contract confirmed in the specification phase follows references/confirmed-contract-changes.md: the agent writes the change that the user states, or proposes its own as a decision. During this phase, the next contract map marks the public-contract change and confirms both phases. A change after a design approval that the confirmation of the specification phase gave starts this phase with no confirmation of the specification phase of its own, when a public body then has a step that earns a stub; otherwise the specification phase follows, and its confirmation is design approval again.
 			- A step earns a stub when it holds a rule of more than one intent step, a compensation, or data that needs a new private type; a step that makes more than one call, continues after a failure, collects or joins failures, assigns an attribute, or computes a value earns one. The agent tests every intent step. A public body with no such step keeps its intent, and the agent says so and names the one call or check that each step is: code for it would be the finished operation. A public body with such a step becomes a coordinating body.
 			""" {
-			output decomposition-round "The decomposition proposals of this round, each with its reason."
+			output decomposition-round "The decomposition proposals of this round, with a reason for each that is not routine."
 			input decomposition-answers "The user's reply. It settles the decomposition decisions that it answers; a plain acceptance settles the whole round. An acceptance with exceptions settles every proposal that it does not name. A reply with no acceptance settles only the proposals that it names; an open proposal returns in the next round."
 		}
 

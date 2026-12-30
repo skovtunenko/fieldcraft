@@ -12,9 +12,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# The skill sits at skills/<name> (public) or skills/<bucket>/<name> (source repository).
+SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT = "skills/**/interview-helper-builder/SKILL.md"
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "skills").is_dir())
-SKILL = next(ROOT.glob("skills/**/interview-helper-builder/SKILL.md")).parent
+SKILL = next(ROOT.glob(SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT)).parent
 sys.path.insert(0, str(SKILL / "scripts"))
 from generate_interview_helper import section_minutes, untranslated_cyrillic
 
@@ -44,14 +44,12 @@ def cyrillic_paths(node: Any, path: str = "$") -> list[str]:
     return []
 
 
-def stems(text: str) -> set[str]:
-    # ponytail: 5-letter prefix match stands in for stemming; swap for a real stemmer if warnings get noisy.
+def five_letter_stems(text: str) -> set[str]:
     words = re.findall(r"[a-z]+", text.lower())
     return {w[:5] for w in words if len(w) >= 5 and w not in STOPWORDS}
 
 
-def joins_two_clauses(signal: str) -> bool:
-    # ponytail: heuristic, flags " and " with 3+ words on its right and no list comma before it.
+def may_join_two_clauses(signal: str) -> bool:
     for m in re.finditer(r"(?<!,) and ", signal):
         if len(signal[m.end():].split()) >= 3 and len(signal[: m.start()].split()) >= 2:
             return True
@@ -98,10 +96,10 @@ def check(spec: Any) -> tuple[list[str], list[str], int]:
                 seen.add(norm)
                 if len(str(sig).split()) > MAX_WORDS:
                     warnings.append(f"{qid}: signal over {MAX_WORDS} words: {sig!r}")
-                if joins_two_clauses(str(sig)):
+                if may_join_two_clauses(str(sig)):
                     warnings.append(f"{qid}: signal may join two clauses with 'and': {sig!r}")
-            signal_stems = set().union(*(stems(str(x)) for x in pos + neg)) if pos + neg else set()
-            if not stems(str(q.get("purpose", ""))) & signal_stems:
+            signal_stems = set().union(*(five_letter_stems(str(x)) for x in pos + neg)) if pos + neg else set()
+            if not five_letter_stems(str(q.get("purpose", ""))) & signal_stems:
                 warnings.append(f"{qid} (section {sid}): no signal shares a distinctive word with its purpose")
 
     brief = spec.get("candidateBriefing") or []

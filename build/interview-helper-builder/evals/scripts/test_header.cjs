@@ -20,27 +20,30 @@ const ctx = {
 };
 vm.createContext(ctx);vm.runInContext(script, ctx);
 ctx.bindHeaderSize();
-assert.equal(styles.get('--header-height'), '92px', 'initial header height not measured');
+assert.equal(styles.get('--covered-by-sticky-header'), '92px', 'initial header height not measured');
 height = 127.5;onSize();
-assert.equal(styles.get('--header-height'), '128px', 'content change did not update the offset');
+assert.equal(styles.get('--covered-by-sticky-header'), '128px', 'content change did not update the offset');
 ctx.window.innerWidth = 773;height = 174;events.resize();
-assert.equal(styles.get('--header-fold'), '100px', 'rows above the timer do not scroll away below 1360px');
-assert.equal(styles.get('--header-height'), '74px', 'tablet resize retained desktop offset');
+assert.equal(styles.get('--rows-scrolled-away-above-timer'), '100px', 'rows above the timer do not scroll away below 1360px');
+assert.equal(styles.get('--covered-by-sticky-header'), '74px', 'tablet resize retained desktop offset');
 ctx.window.innerWidth = 720;events.resize();
-assert.equal(styles.get('--header-height'), '0px', 'static mobile header still reserves sticky space');
-assert.equal(styles.get('--header-fold'), '0px', 'static mobile header is shifted');
+assert.equal(styles.get('--covered-by-sticky-header'), '0px', 'static mobile header still reserves sticky space');
+assert.equal(styles.get('--rows-scrolled-away-above-timer'), '0px', 'static mobile header is shifted');
 ctx.window.innerWidth = 390;onSize();
-assert.equal(styles.get('--header-height'), '0px');
+assert.equal(styles.get('--covered-by-sticky-header'), '0px');
 delete ctx.ResizeObserver;
 ctx.window.innerWidth = 1360;height = 110;ctx.bindHeaderSize();
-assert.equal(styles.get('--header-height'), '110px', 'resize fallback failed without observer');
-assert.equal(styles.get('--header-fold'), '0px', 'one-row header lost its top rows');
+assert.equal(styles.get('--covered-by-sticky-header'), '110px', 'resize fallback failed without observer');
+assert.equal(styles.get('--rows-scrolled-away-above-timer'), '0px', 'one-row header lost its top rows');
 assert.match(script, /renderTimer\(\);bindHeaderSize\(\)/, 'header measurement not bound during init');
-// Sidebar links scroll in-page, so they still work where fragment navigation is blocked (data:/srcdoc previews).
+const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+assert.match(css, /^html\{[^}]*scroll-padding-top:calc\(var\(--covered-by-sticky-header,/m, 'the page root does not keep scroll targets out from under the sticky header');
+assert.doesNotMatch(css, /scroll-margin/, 'single targets carry a header offset of their own on top of the root offset');
 const scrolled = [], hashes = [];
 const section = { scrollIntoView: opts => scrolled.push(opts) };
 ctx.document.getElementById = id => (id === 'section-3' ? section : null);
-ctx.history = { replaceState: (_, __, hash) => { hashes.push(hash); throw new Error('blocked'); } };
+const historyOfDataOrSrcdocPreview = { replaceState: (_, __, hash) => { hashes.push(hash); throw new Error('blocked'); } };
+ctx.history = historyOfDataOrSrcdocPreview;
 const click = href => {
   let prevented = false;
   const link = href && { getAttribute: () => href, classList: { contains: () => false } };
@@ -56,7 +59,7 @@ assert.match(script, /\$\('#navList'\)\.addEventListener\('click',navTo\)/, 'nav
 console.log('Header offsets: initial size, content changes, tablet/mobile resizing, and observer fallback pass');
 console.log('Sidebar navigation: in-page scroll, blocked history, and ignored clicks pass');
 
-// Exercise the real section/final handlers; model bubbling so chevrons cannot toggle twice.
+const bubbleToDocument = target => ctx.onSectionHeaderClick({ target });
 const nodes = new Map();
 const node = selector => {
   if (!nodes.has(selector)) {
@@ -68,7 +71,7 @@ const node = selector => {
       setAttribute: (k, v) => { attrs[k] = String(v); },
       querySelector: s => node(selector + ' ' + s), querySelectorAll: s => s === '.done-collapse' ? [node(selector + ' ' + s)] : [],
       addEventListener: (name, fn) => { listeners[name] = fn; },
-      click() { listeners.click?.({ target: this }); ctx.onSectionHeaderClick({ target: this }); },
+      click() { listeners.click?.({ target: this }); bubbleToDocument(this); },
       closest: s => s.split(',').includes('button') ? nodes.get(selector) : null,
     });
   }
@@ -107,9 +110,8 @@ targets.push({
   header: node('#final-section .section-header'), button: node('#finalToggle'),
   folded: () => vm.runInContext('state.finalCollapsed', ctx),
 });
-// Init owns the background handler; retain it without booting unrelated UI features.
-const prepHandler = script.match(/\$\('#prepToggle'\)\.addEventListener\('click',([\s\S]*?)\);window\.addEventListener/)[1];
-node('#prepToggle').addEventListener('click', vm.runInContext('(' + prepHandler + ')', ctx));
+const prepToggleHandlerCutFromInit = script.match(/\$\('#prepToggle'\)\.addEventListener\('click',([\s\S]*?)\);window\.addEventListener/)[1];
+node('#prepToggle').addEventListener('click', vm.runInContext('(' + prepToggleHandlerCutFromInit + ')', ctx));
 ctx.applyPrep();
 targets.push({
   header: node('#prep > .prep-head'), button: node('#prepToggle'),

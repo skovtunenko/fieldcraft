@@ -2,9 +2,10 @@
 name: blunt-tone
 description: Rewrites prose to lower its reading cost without changing its content. Use when the user says "use blunt tone".
 metadata:
-  version: "2026.1226.2"
+  version: "2026.1230.1"
   kind: mode
   state: stateless
+  author: skovtunenko
   inspired-by: "https://github.com/cursor/plugins/tree/main/pstack/skills/unslop"
 ---
 
