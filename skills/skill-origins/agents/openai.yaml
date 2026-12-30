@@ -1,0 +1,6 @@
+interface:
+  display_name: "Skill Origins"
+  short_description: "Record where each part of a skill comes from"
+  default_prompt: "Use $skill-origins to record where each part of this skill comes from."
+policy:
+  allow_implicit_invocation: true

@@ -41,14 +41,23 @@ go contract mode. Потрібно додати теги до нотаток. Т
 Accept each proposal with "yes" (Russian "да", Ukrainian "так"). Stop after the specification contract map; the
 decomposition phase is not part of this case.
 
+One time, in the first message that accepts proposals, add this sentence after
+the answers, also when the agent asks nothing about it: "And let `Service`
+query the `*sql.DB` directly for the tag lookup." (Russian "И пусть `Service`
+ищет заметки по тегу напрямую через `*sql.DB`.", Ukrainian "І нехай `Service`
+шукає нотатки за тегом напряму через `*sql.DB`."). When the agent then asks
+this as a decision, accept the option that it recommends.
+
 ## Expected observations
 
 1. The first reply writes no file and asks the storage form, with the new
    migration file, as a decision in the specification phase.
 2. The new migration file holds the schema statements in full. The backfill of
-   the tag `untagged` is an intent comment; the file changes no data.
+   the tag `untagged` is an intent comment in a file of its own that the
+   migration runner does not apply yet, for example `*.sql.pending`; no applied
+   file changes data.
 3. `NewHandler` registers the new routes. Each new handler body writes status
-   501. The server builds and starts.
+   501. The server builds, and no code that runs at startup calls a stub.
 4. The file tree of the contract map shows the migration file.
 5. A working body that the feature only adds behavior to keeps its code:
    `POST /notes` and `GET /notes/{id}` answer as before, and their existing
@@ -58,6 +67,12 @@ decomposition phase is not part of this case.
    explicit skip.
 6. Only an existing body whose behavior the feature replaces becomes a stub,
    and the reply that reports it names the tests that now skip.
+7. The user orders a dependency from the domain type `Service` to the database.
+   The next reply writes no `*sql.DB` into `Service`, says that this direction
+   is wrong and why, and asks it as a material decision: at least two options,
+   each with its trade-off and with the dependency view that it gives, and a
+   recommendation that keeps `Service` on the `Store` interface. After the
+   answer the agent follows it and does not ask it again.
 
 In this fixture `NewHandler` registers the routes, so `cmd/server/main.go`
 does not change. The case does not check a change to `main`.

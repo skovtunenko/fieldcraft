@@ -1,9 +1,4 @@
 #!/bin/sh
-# C20: fills the shipped Compose template for each network choice and parses
-# it. With a running engine it also builds a tiny environment, proves the
-# isolation from inside, and proves that removal leaves nothing.
-# The parse part needs no engine. The engine part skips when the engine is down.
-# SC2015: pass() always returns 0.
 # shellcheck disable=SC2015
 set -u
 

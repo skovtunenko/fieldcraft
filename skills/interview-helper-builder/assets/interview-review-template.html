@@ -104,7 +104,6 @@ header{container:head/inline-size}
 .nav-arrows button{min-height:27px;width:25px;padding:4px;border:0;background:transparent;box-shadow:none;color:#4f6440}
 .nav-arrows button .icon{width:15px;height:15px}
 .nav-arrows button:hover:not(:disabled){background:#dfe6c9;box-shadow:inset 0 0 0 1px #b5c49c}
-/* Touch drags start only from the grip, so it stays visible without a fine pointer. */
 @media(hover:hover) and (pointer:fine){.nav-item{grid-template-columns:minmax(0,1fr) 30px;padding-left:12px}.nav-item .handle{display:none}.nav-arrows{opacity:0;transition:opacity .15s ease}.nav-item:hover .nav-arrows,.nav-item:focus-within .nav-arrows{opacity:1}}
 .sidebar-foot{margin:15px 7px 0;padding-top:13px;border-top:1px dashed var(--line)}
 .sidebar-foot p{font-size:12px;color:var(--muted);margin:0 0 6px;line-height:1.6}
@@ -156,25 +155,23 @@ h1{font:500 clamp(30px,3.5vw,45px)/1.12 var(--serif);letter-spacing:-.045em;marg
 .tl-head{display:flex;gap:6px 18px;align-items:baseline;flex-wrap:wrap;margin-bottom:12px}
 .tl-title{margin:0;font:500 21px/1.25 var(--serif);letter-spacing:-.02em;color:var(--accent)}
 .timeline .hint{margin:0;font-size:12px;color:var(--muted)}
-.tl-bar{position:relative;display:flex;height:52px;border:1px solid #d8ceb3;border-radius:14px;background:repeating-linear-gradient(135deg,#fbf6e9 0 6px,#f6efdc 6px 12px);overflow:hidden}
-.tl-block{position:relative;flex:0 0 auto;min-width:0;display:flex;border-right:2px solid var(--paper)}
+.tl-bar{position:relative;display:flex;height:52px;border:1px solid #d8ceb3;border-radius:14px;background:repeating-linear-gradient(135deg,#fbf6e9 0 6px,#f6efdc 6px 12px);overflow:hidden;--focus-ring-inside-clip:-4px;--last-grip-reach-inside-clip:0px}
+.tl-block{--grip-reach-into-next-block:12px;position:relative;flex:0 0 auto;min-width:0;display:flex;border-right:2px solid var(--paper)}
 .tl-block:nth-child(4n+1) .tl-label{background:linear-gradient(#e3ead2,#d4dfbe)}
 .tl-block:nth-child(4n+2) .tl-label{background:linear-gradient(#f2ead2,#e8dcb8)}
 .tl-block:nth-child(4n+3) .tl-label{background:linear-gradient(#dfe7dc,#cbd9c6)}
 .tl-block:nth-child(4n+4) .tl-label{background:linear-gradient(#efe3d6,#e3d0bd)}
 .tl-label{flex:1 1 auto;min-width:0;display:flex;gap:6px;align-items:center;justify-content:flex-start;height:100%;padding:0 14px;border:0;border-radius:0;box-shadow:none;color:var(--text);font-size:12px;text-align:left;overflow:hidden}
-/* The bar clips its blocks, so the ring sits inside. */
-.tl-label:focus-visible{outline-offset:-4px;border-radius:9px}
+.tl-label:focus-visible{outline-offset:var(--focus-ring-inside-clip);border-radius:9px}
 .tl-label:hover{filter:brightness(1.03)}
 .tl-label b{flex:0 0 auto;font:italic 15px var(--serif);color:var(--accent)}
 .tl-label span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tl-label em{flex:0 0 auto;margin-left:auto;font-style:normal;font-weight:600;color:#5d5340}
 .tl-block.mine .tl-label em{color:var(--accent);text-decoration:underline dotted}
-/* 12px reach into the next block; the bar clips the last grip, so that one sits inside. */
-.tl-grip{position:absolute;top:0;right:-12px;z-index:2;width:24px;height:100%;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;cursor:ew-resize;touch-action:none}
+.tl-grip{position:absolute;top:0;right:calc(-1*var(--grip-reach-into-next-block));z-index:2;width:24px;height:100%;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;cursor:ew-resize;touch-action:none}
 .tl-grip::after{content:'';position:absolute;top:12px;bottom:12px;right:11px;width:2px;border-radius:2px;background:#8d9b78;opacity:.35;transition:opacity .12s}
 .tl-grip:focus-visible{outline-offset:-3px;border-radius:9px}
-.tl-block:last-child .tl-grip{right:0}.tl-block:last-child .tl-grip::after{right:2px}
+.tl-block:last-child{--grip-reach-into-next-block:var(--last-grip-reach-inside-clip)}.tl-block:last-child .tl-grip::after{right:2px}
 .tl-grip:hover::after,.tl-grip:focus-visible::after,.tl-resizing .tl-grip::after{opacity:1}
 .tl-resizing,.tl-resizing *{cursor:ew-resize!important;user-select:none!important}
 .tl-free{flex:0 0 auto;display:grid;place-items:center;color:var(--muted);font:italic 13px var(--serif);white-space:nowrap;overflow:hidden}
@@ -225,7 +222,6 @@ h1{font:500 clamp(30px,3.5vw,45px)/1.12 var(--serif);letter-spacing:-.045em;marg
 .time-chip{max-width:100%}
 .section-detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.9fr);gap:16px 28px;align-items:start;padding:14px 22px 20px 152px}
 .section-brief{display:grid;gap:12px;min-width:0}
-/* A brief that holds only the closed sources panel counts as empty. */
 .section-brief:not(:has(>:not([hidden]))){display:none}
 .section-detail:not(:has(.section-brief>:not([hidden]))){grid-template-columns:minmax(0,640px)}
 .section.collapsed .section-detail{display:none}
@@ -332,8 +328,6 @@ h1{font:500 clamp(30px,3.5vw,45px)/1.12 var(--serif);letter-spacing:-.045em;marg
 .keep:focus-within{outline:3px solid var(--accent);outline-offset:3px}
 .question.excluded{border-color:#cfad9a;background:#fcf4eb}
 .question.excluded .q-title,.question.excluded .q-ask{color:var(--muted);text-decoration:line-through;text-decoration-color:#b88e76}
-/* Sits in the title row, chip-sized, so the section head keeps its height. */
-.section-remove{padding:3px 10px 3px 6px;min-height:28px}
 .section-remove input{width:16px;height:16px}
 .section-remove input:checked::after{left:4px;top:1px}
 .section.excluded .section-head{--head-bg:#f6e9df;border-color:#cfad9a}
@@ -476,7 +470,6 @@ function appendQuestions(p,asks=[]){
   for(const a of asks){if(!a||Object.keys(a).sort().join()!=='id,text'||typeof a.id!=='string'||!a.id.trim()||ids.has(a.id)||typeof a.text!=='string')throw Error('Invalid added question');const q={id:a.id,origin:'new',request:a.text};p.sections[p.sections.length-1].questions.push(q);ids.set(a.id,q);}
 }
 function addQuestion(sectionId){const section=draft.sections.find(s=>s.id===sectionId),all=items(draft).question;if(!section)return false;let n=1;while(all.has(`review-question-${n}`))n++;lastCancelledRequest=null;const id=`review-question-${n}`;section.questions.push({id,origin:'new',request:''});persist();render();$('request-'+id)?.focus();return true;}
-// The last cancelled request stays restorable until the next addition, cancellation, or reset.
 let lastCancelledRequest=null;
 function keepQuestion(id){const at=findQuestion(id);if(at)lastCancelledRequest={kind:'question',sid:at.s.id,at:at.qi,q:at.q};}
 function keepSection(id){const at=findSection(id);if(at)lastCancelledRequest={kind:'section',at:at.si,s:{...at.s,questions:[]},comment:comments.section[id],intent:intents.section[id],time:timing.section[id]};}
@@ -567,7 +560,6 @@ function findSection(id){const si=draft.sections.findIndex(s=>s.id===id);return 
 function findQuestion(id){for(let si=0;si<draft.sections.length;si++){const s=draft.sections[si],qi=s.questions.findIndex(q=>q.id===id);if(qi>=0)return{s,si,q:s.questions[qi],qi};}return null;}
 function qText(q){return clip(q.title||q.ask||q.request||'New question');}
 function timeFrom(kind,it){const b=proposedMinutes(kind,it);return b??(kind==='section'?(it.minutes||'not set'):'no estimate');}
-// shortcut: layout is one snapshot, so one Undo restores draft order; split rows when each move is stored.
 function canonicalLayout(){
   const baseS=items(BASE.spec).section,baseQ=items(BASE.spec).question;
   const addedQ=new Map(draft.sections.map(s=>[s.id,s.questions.filter(q=>!baseQ.has(q.id)).map(q=>q.id)]));

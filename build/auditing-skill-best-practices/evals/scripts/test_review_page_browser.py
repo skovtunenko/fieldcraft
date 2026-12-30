@@ -3,30 +3,10 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Browser test of the review page: edit -> accept -> reload -> export.
-
-Usage: uv run --script evals/scripts/test_review_page_browser.py
-
-Renders evals/fixtures/review/findings-violating.json plus a second BP-55
-failure and an OS-15 failure at SKILL.md:15 sharing BP-15's edit, opens it in headless Chrome (CDP over --remote-debugging-pipe,
-standard library only) with a fresh profile, and asserts: both BP-55 titles
-name their location; accept on BP-07 and edit on BP-15 (new After, a comment)
-show in the live instruction, and Resolves names OS-15's location; a reject with a comment shows as a reason not to
-apply, a reject without one goes in with no reason given; marks, edit, comment, and instruction survive a
-reload; a folded card, Collapse all, Expand all, and a sidebar unfold survive a reload, and Reset review unfolds; the sidebar nests a
-shared edit's findings under its owner, and the owner's toggle hides them across a reload;
-a failure with reviewer_reason starts rejected with that reason, Accept and Edit off, and
-exports as rejected; the export stops without another audit; a hand-edited instruction survives a reload and Rebuild restores the
-built one; focus stays in the card after a decision, a fold, and a saved edit; no two card controls share a name; the Copy
-button confirms on itself; a phone shows the failure list on request; no console error or exception. Chrome comes from CHROME_BIN, else
-the macOS default install, else google-chrome / chromium on PATH. Exit 1 when
-a check failed, 2 when no browser could run (never a silent pass).
-Chrome must create a socket for its profile, so an agent runs this test outside
-its command sandbox.
-"""
 
 from __future__ import annotations
 
+import html
 import json
 import os
 import shutil
@@ -34,11 +14,12 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 from pathlib import Path
 
-# The skill sits at skills/<name> (public) or skills/<bucket>/<name> (source repository).
+SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT = "skills/**/auditing-skill-best-practices/SKILL.md"
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "skills").is_dir())
-SKILL = next(ROOT.glob("skills/**/auditing-skill-best-practices/SKILL.md")).parent
+SKILL = next(ROOT.glob(SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT)).parent
 SCRIPT = SKILL / "scripts" / "render_review_page.py"
 SAMPLE = Path(__file__).resolve().parents[1] / "fixtures" / "review" / "findings-violating.json"
 MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -76,14 +57,14 @@ class Browser:
         self.from_chrome, from_chrome_w = os.pipe()
 
         def fds() -> None:
-            high = os.dup(to_chrome_r), os.dup(from_chrome_w)  # a pipe may already sit on 3 or 4; dup2 onto itself keeps close-on-exec
-            os.dup2(high[0], CHROME_READS_COMMANDS_FROM_FD)
-            os.dup2(high[1], CHROME_WRITES_REPLIES_TO_FD)
+            os.dup2(to_chrome_r, CHROME_READS_COMMANDS_FROM_FD)
+            os.dup2(from_chrome_w, CHROME_WRITES_REPLIES_TO_FD)
 
         self.proc = subprocess.Popen(
             [binary, "--headless=new", "--remote-debugging-pipe", f"--user-data-dir={profile}", "--no-first-run",
              "--no-default-browser-check", "--disable-extensions", "--disable-gpu", "about:blank"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=fds, close_fds=False)  # close_fds would shut fds 3 and 4 after preexec_fn
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=fds,
+            pass_fds=(CHROME_READS_COMMANDS_FROM_FD, CHROME_WRITES_REPLIES_TO_FD))
         os.close(to_chrome_r)
         os.close(from_chrome_w)
         self.reader = os.fdopen(self.from_chrome, "rb")
@@ -134,7 +115,6 @@ CARD = "Array.from(document.querySelectorAll('article.question')).find(c => c.qu
 
 
 DESKTOP = {"width": 1200, "height": 800, "deviceScaleFactor": 1, "mobile": False}
-# Reset asks in a dialog of the page: a sandboxed frame ignores window.confirm.
 RESET = "document.getElementById('resetReview').click(); document.getElementById('resetConfirm').click()"
 CANCEL_RESET = """(() => { document.getElementById('resetReview').click();
   const dialog = document.getElementById('resetDialog'), text = dialog.open ? dialog.textContent : 'no dialog';
@@ -167,8 +147,44 @@ WORST_CONTRAST_AND_SMALLEST_TEXT = """(() => {
           border: Math.min(...fields.map(e => Math.min(worst(rgba(getComputedStyle(e).borderTopColor)[0], e), worst(rgba(getComputedStyle(e).borderTopColor)[0], e.parentElement))))}; })()"""
 
 
+STAMP_DRAWN_AND_IMAGE_REFUSED = """(async () => {
+  const refused = [], stamp = document.querySelector('.question[data-mark="accept"] .q-top .q-state'), drawn = getComputedStyle(stamp).maskImage;
+  document.addEventListener('securitypolicyviolation', e => refused.push(e.effectiveDirective));
+  stamp.style.setProperty('--stamp-ink-streaks', 'url(data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=)');
+  for (let i = 0; i < 50 && !refused.length; i++) await new Promise(r => setTimeout(r, 20));
+  stamp.style.removeProperty('--stamp-ink-streaks');
+  return [drawn.split('(')[0], [...new Set(refused)]]; })()"""
+STORED_FOLDS_AND_DECISION = """(id => { const key = Object.keys(localStorage).find(k => k.startsWith('skill-audit-review:'));
+  const state = JSON.parse(localStorage.getItem(key)); return [state.folded, state[id.replace('card-', '')], id.replace('card-', '')]; })"""
+SHOWN_AS = "(() => [document.getElementById('exportPreview'), document.getElementById('exportText')].map(n => n.checkVisibility()))()"
+MARKUP = '<img src="x" onerror="window.markupRan = true"> <b>bold</b> <!-- note --> `code` &amp; **strong** <script>window.markupRan = true</script>'
+USE_IN_FRAME = """<script>addEventListener('load', async () => {
+  await new Promise(r => setTimeout(r, 100));
+  document.querySelectorAll('.nav-item')[5].click();
+  const landed = document.querySelector('.question.flash, .also-item.flash').getBoundingClientRect().top - document.querySelector('header').offsetHeight;
+  document.querySelector('.act-accept:enabled').click();
+  const count = () => document.getElementById('exportCount').textContent, press = id => { const b = document.getElementById(id); if (b.checkVisibility()) b.click(); };
+  const accepted = count(); press('resetReview'); press('resetConfirm');
+  parent.postMessage({landed, accepted, reset: count()}, '*'); })</script>"""
+
+
+def used_in_sandboxed_frame(browser: Browser, host: Path, source: str) -> dict | None:
+    host.write_text("<!doctype html><script>onmessage = e => { window.got = e.data; }</script>"
+                    f'<iframe sandbox="allow-scripts" width="1200" height="800" {source}></iframe>', encoding="utf-8")
+    browser.send("Page.navigate", {"url": host.as_uri()})
+    for _ in range(50):
+        if got := browser.js("window.got ?? null"):
+            return got
+        time.sleep(0.1)
+    return None
+
+
 def click(browser: Browser, rid: str, action: str) -> None:
     browser.js(f"({CARD.format(rid=rid)}).querySelector('button.act-{action}').click()")
+
+
+def undecide_so_its_section_stays_listed(browser: Browser, accepted: str) -> None:
+    click(browser, accepted, "accept")
 
 
 def type_into(browser: Browser, textarea_js: str, value: str) -> None:
@@ -244,6 +260,9 @@ def main() -> int:
             type_into(browser, f"({CARD.format(rid='BP-43')}).querySelector('textarea[id^=\"comment-\"]')", REASON)
             click(browser, "BP-21", "accept")
             check(browser.js(f"({CARD.format(rid='BP-21')}).dataset.mark") == "accept", "a decision switches straight to another one, here Accept")
+            stamp = browser.js(STAMP_DRAWN_AND_IMAGE_REFUSED)
+            check(stamp == ["repeating-linear-gradient", ["img-src"]],
+                  f"a gradient draws the ink streaks of a stamp, and the policy of the page refuses an image there (got {stamp})")
             click(browser, "BP-21", "reject")
             before = snapshot(browser)
             text = before["instruction"]
@@ -287,8 +306,12 @@ def main() -> int:
             browser.wait_loaded()
             check(snapshot(browser)["instruction"] == rebuilt["instruction"], "after Rebuild a reload shows the built instruction")
 
+            unfolded = browser.js(f"{STORED_FOLDS_AND_DECISION}({CARD.format(rid='BP-07')}.id)")
             browser.js(f"({CARD.format(rid='BP-07')}).querySelector('button.fold-card').click()")
             check(browser.js(f"({CARD.format(rid='BP-07')}).classList.contains('folded')"), "the footer Fold button folds a handled card")
+            stored = browser.js(f"{STORED_FOLDS_AND_DECISION}({CARD.format(rid='BP-07')}.id)")
+            check(stored[0] == {**unfolded[0], stored[2]: True} and stored[1] == unfolded[1] and stored[1]["mark"] == "accept",
+                  f"a fold is stored apart from the decision on the card, which stays as it was (got {unfolded}, then {stored})")
             colours = browser.js(f"[getComputedStyle({CARD.format(rid='BP-07')}).backgroundColor,"
                                  f" getComputedStyle({CARD.format(rid='BP-43')}).backgroundColor,"
                                  f" getComputedStyle({CARD.format(rid='BP-52')}).backgroundColor]")
@@ -345,7 +368,7 @@ def main() -> int:
                      (".act-accept", ".fold-card", ".chev", ".act-edit", ".save-edit")]
             check(focus == ["BP-52 accept", "BP-52 chev", "BP-52 chev", "BP-52 code inline-edit-text", "BP-52 edit"],
                   f"focus stays in the card after a decision, a fold, and a saved edit (got {focus})")
-            click(browser, "BP-26", "accept")  # undecided again, so its section stays in the list
+            undecide_so_its_section_stays_listed(browser, accepted="BP-26")
             folded_bp07_in_nav = "document.querySelector('.nav-item')"
             others = [browser.js(f"{PRESS_AND_TELL_FOCUS}({folded_bp07_in_nav})")]
             browser.js("document.querySelector('.also-item summary').click()")
@@ -391,6 +414,14 @@ def main() -> int:
             phone = browser.js("""(() => { const t = document.getElementById('sideToggle'), nav = document.getElementById('nav');
               const seen = [nav.checkVisibility()]; t.click(); seen.push(nav.checkVisibility(), t.getAttribute('aria-expanded'));
               t.click(); seen.push(document.documentElement.scrollWidth); return seen; })()""")
+            browser.js("(f => { f.value = 'reject'; f.dispatchEvent(new Event('change')); })(document.getElementById('filter-state'))")
+            last = ""
+            for _ in range(browser.js("document.querySelectorAll('.question').length")):
+                last = browser.js(f"{PRESS_AND_TELL_FOCUS}(document.querySelector('.question .q-footer .act-reject'))")
+            left = browser.js("[document.querySelectorAll('.question').length, document.getElementById('filter-state').checkVisibility()]")
+            check(last == " chev side-toggle" and left == [0, False],
+                  f"when no card is left on a phone that hides the filters, focus goes to the button that opens them (got {last!r}, {left})")
+            browser.js("(f => { f.value = ''; f.dispatchEvent(new Event('change')); })(document.getElementById('filter-state'))")
             browser.send("Emulation.setDeviceMetricsOverride", DESKTOP)
             check(phone == [False, True, "true", 390] and browser.js("document.getElementById('nav').checkVisibility()"),
                   f"on a phone the failure list opens on request and nothing overflows; on a desktop it always shows (got {phone})")
@@ -407,6 +438,23 @@ def main() -> int:
             check(snapshot(browser)["count"] == "0" and browser.js(f"{ref}.dataset.mark") == "" and not any(browser.js(folds))
                   and browser.js(groups).get("BP-07") == ["BP-05"],
                   "the reset, folded BP-07 and its folded sidebar group opened again included, survives a reload")
+
+            seen = [browser.js(SHOWN_AS)]
+            browser.js("document.querySelector('[data-syntax-mode=\"edit\"]').click()")
+            seen.append(browser.js(SHOWN_AS))
+            type_into(browser, "document.getElementById('exportText')", MARKUP)
+            browser.js("document.querySelector('[data-syntax-mode=\"preview\"]').click()")
+            seen.append(browser.js(SHOWN_AS))
+            markup = browser.js("""(async () => { const pre = document.getElementById('exportPreview'); await new Promise(r => setTimeout(r, 100));
+              return [pre.textContent, [...new Set([...pre.querySelectorAll('*')].map(n => n.tagName))], window.markupRan ?? false]; })()""")
+            check(markup == [MARKUP, ["SPAN"], False], f"the preview shows markup in the instruction as text and never builds or runs it (got {markup})")
+            selected = browser.js("""(async () => { Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async () => { throw new Error('refused'); }}});
+              document.execCommand = () => false; document.getElementById('copyTop').click(); await new Promise(r => setTimeout(r, 100));
+              const box = document.getElementById('exportText'); return document.activeElement === box && box.value.slice(box.selectionStart, box.selectionEnd); })()""")
+            seen.append(browser.js(SHOWN_AS))
+            check(seen == [[True, False], [False, True], [True, False], [False, True]] and selected == MARKUP,
+                  f"the instruction shows as a preview, and its text field shows in Edit mode or, all selected, when no copy works (got {seen}, {selected!r})")
+            browser.js("document.getElementById('exportRebuild').click(); document.querySelector('[data-syntax-mode=\"preview\"]').click()")
 
             type_into(browser, f"({CARD.format(rid='BP-26')}).querySelector('textarea[id^=\"comment-\"]')", QUESTION)
             asked = snapshot(browser)
@@ -465,6 +513,13 @@ def main() -> int:
             check("BP-43" not in snapshot(browser)["instruction"], "un-rejecting drops it from the export")
             browser.js(RESET)
             check(browser.js(f"({card43}).dataset.mark") == "reject", "Reset review restores the earlier rejection")
+
+            framed = page.read_text(encoding="utf-8") + USE_IN_FRAME
+            for kind, source in (("srcdoc", f'srcdoc="{html.escape(framed)}"'), ("data:", f'src="data:text/html;charset=utf-8,{urllib.parse.quote(framed)}"')):
+                used = used_in_sandboxed_frame(browser, tmp / "host.html", source)
+                check(used is not None and abs(used["landed"] - 16) < 2, f"in a sandboxed {kind} frame a sidebar click still scrolls to its card (got {used})")
+                check(used is not None and [used["accepted"], used["reset"]] == ["1", "0"],
+                      f"in a sandboxed {kind} frame, which ignores window.confirm, Reset still asks and resets (got {used})")
 
             errors = [e for e in browser.events if e.get("method") == "Runtime.exceptionThrown"
                       or (e.get("method") == "Runtime.consoleAPICalled" and e["params"].get("type") == "error")]

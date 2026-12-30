@@ -33,6 +33,12 @@ vm.createContext(ctx);vm.runInContext(script, ctx);
 assert.equal(typeof ctx.setTimerEnd, 'function', 'a late pause has no local end-time correction');
 const run = code => vm.runInContext(code, ctx);
 const reset = () => { storage.clear();clock(11, 30);run('state.questions={};state.sections={};state.flags=[];state.briefing={};embeddedTimer=null;storageAvailable=true;timerTicker=null'); };
+const reopen = (page = script) => {
+  const tab = vm.createContext({ ...ctx });
+  vm.runInContext(page, tab);
+  vm.runInContext('checkStorage();loadState();migrate();renderFlags()', tab);
+  return code => vm.runInContext(code, tab);
+};
 const endAt = value => { node('#timerEndAt').value = value;ctx.setTimerEnd(); };
 
 reset();ctx.startTimer();
@@ -74,6 +80,31 @@ assert.equal(node('#timerStart').disabled, true, 'Start stays active while the t
   assert.ok(line && line.includes(`; heard: "${pos}"`) && line.includes(`; observed: "${neg}"`), 'paired cues are not on the follow-up line');
   assert.ok(!pr.includes('<positive_signals_rated>') && !pr.includes('<negative_signals_observed>'), 'paired cues repeated in a signal block');
   run('state.questions={}');
+}
+{
+  const { id, positives: [pos] } = run('CONFIG.sections[0].questions[0]'), marks = { signals: { 'followup:why-that-one': '+' } };
+  for (const followup of ['Why that one?', { text: 'Why that one?', listenFor: pos }]) {
+    storage.set(run('STORAGE_KEY'), JSON.stringify({ questions: { [id]: marks } }));
+    const tab = reopen(script.replace('"followups":[]', () => `"followups":[${JSON.stringify(followup)}]`));
+    const card = tab('generatePrompt();renderQuestion(CONFIG.sections[0].questions[0])');
+    assert.ok(card.includes('data-scale-key="followup:why-that-one"'), 'a follow-up lost its state key: ' + JSON.stringify(followup));
+    assert.equal(card.includes('class="probe-cues"'), typeof followup !== 'string', 'only a paired follow-up shows the signal it elicits');
+    assert.ok(node('#promptOutput').value.includes('- Follow-up "Why that one?": + (strong answer)'), 'a follow-up lost its rating in the prompt: ' + JSON.stringify(followup));
+  }
+}
+{
+  const { id } = run('CONFIG.sections[0].questions[0]');
+  const savedBeforeRedFlag = { strong: 'Strong', adequate: 'Adequate', concern: 'Concern', neutral: 'Neutral / factual' };
+  for (const [rating, label] of Object.entries(savedBeforeRedFlag)) {
+    storage.set(run('STORAGE_KEY'), JSON.stringify({ questions: { [id]: { rating } } }));
+    reopen()('generatePrompt()');
+    assert.ok(node('#promptOutput').value.includes(`<interviewer_rating>${label}</interviewer_rating>`), `the saved verdict "${rating}" no longer reads as ${label}`);
+  }
+  const chips = [...ctx.renderQuestion(run('CONFIG.sections[0].questions[0]')).matchAll(/data-rating="(\w+)"/g)].map(m => m[1]);
+  assert.deepEqual(chips, ['redflag', 'concern', 'adequate', 'strong', 'neutral'], 'verdict chips do not run from worst to best with neutral last');
+  storage.set(run('STORAGE_KEY'), JSON.stringify({ questions: { [id]: { signals: { 'positive:heard': true, 'positive:cleared': false, 'negative:seen': true } } } }));
+  assert.equal(reopen()('JSON.stringify(Object.values(state.questions)[0].signals)'), '{"positive:heard":"+","negative:seen":true}', 'positive checkboxes of an older page were not read as explained well');
+  storage.delete(run('STORAGE_KEY'));
 }
 clock(12, 50, 43);ctx.pauseTimer();
 assert.equal(node('#timerStart').disabled, false);assert.equal(node('#timerPause').disabled, true, 'Pause stays active while paused');
@@ -130,6 +161,12 @@ assert.equal(ctx.loadTimer().elapsed, 1000);
 ctx.resetTimer();assert.equal(ctx.loadTimer().elapsed, 0);assert.equal(ctx.loadTimer().endedAt, undefined);
 run('storageAvailable=false;embeddedTimer=null');ctx.startTimer();assert.equal(ctx.loadTimer().running, false);
 assert.equal(ctx.loadTimer().historyFrom, undefined, 'unavailable timer invented a run interval');
+assert.equal(JSON.stringify(ctx.stampNow()), JSON.stringify({ at: now }), 'a mark made before the timer ran claims an elapsed time');
+clock(9, 5);ctx.addFlag();
+assert.match(node('#flagList').innerHTML, /<span class="mark-time"[^>]*>09:05<\/span>/, 'a mark without elapsed time does not show the wall clock');
+reset();ctx.startTimer();clock(11, 31, 5);
+assert.equal(JSON.stringify(ctx.stampNow()), JSON.stringify({ at: now, el: 65000 }), 'a mark does not carry the wall clock and the elapsed time');
+run('storageAvailable=false;embeddedTimer=null');
 {
   const rail = node('#paceRail');run('state.questions={}');
   run('renderPaceRail(0)');
@@ -153,5 +190,12 @@ assert.equal(ctx.loadTimer().historyFrom, undefined, 'unavailable timer invented
   assert.equal(run('state.flags.map(f=>f.id+f.note).join()'), 'afirst,bsecond');
   run('deleteFlag("a");addFlag()');
   assert.ok(!node('#flagList').innerHTML.includes('data-flag-undo'), 'a new flag kept the old undo');
+  run('state.flags=[{id:"a",note:"first",at:1},{id:"b",note:"second",at:2}];deleteFlag("a");deleteFlag("b")');
+  assert.equal(node('#flagList').innerHTML.match(/data-flag-undo/g).length, 1, 'more than the last deleted flag can be restored');
+  run('restoreFlag()');
+  assert.equal(run('state.flags.map(f=>f.id).join()'), 'b', 'undo restored another flag than the last deleted one');
+  run('deleteFlag("b")');
+  reopen();
+  assert.ok(!node('#flagList').innerHTML.includes('data-flag-undo'), 'undo of a deleted flag survived a reload');
 }
 console.log('Timer end: late pause, local date/time, pauses, midnight, start edits, repeat edits, resume, legacy limits, post-end marks, prompt, backup, storage priority, reset, and pace rail pass');

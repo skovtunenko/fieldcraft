@@ -3,7 +3,6 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""Follow-up probe pairs: accepted shapes and rejected pairings."""
 import unittest
 
 from test_background import spec

@@ -18,7 +18,7 @@ A project convention always wins over the conventions below; only the plain rule
 ## What the first round shows
 
 - The shape: a file tree of every new and changed file, test files and the skip hook (`conftest.py`) included, the dependency direction of the modules, and a call tree where the flow is an open choice, in the form of [Views](views.md).
-- The shape decisions and the form of each new resource as proposals, then a type checker and a test runner if the project has none; behavior decisions wait when five are taken. If the project uses uv and has no type checker, recommend `uv check`: it runs ty and adds no dependency, but it is experimental.
+- The shape decisions and the form of each new resource as proposals, then a type checker and a test runner if the project has none; behavior decisions come last, within both limits. If the project uses uv and has no type checker, recommend `uv check`: it runs ty and adds no dependency, but it is experimental.
 - The sync or async form of each new public operation, in one line and not as a proposal.
 - The checks, in one line: the command of the round check and the commands of the phase check, each copied from the project's documentation, task file, or instructions. When the project has a task runner, name its targets, such as `make typecheck` and `make test`, and not the tools behind them. Add detail only for a problem, such as a flag that you add or a check that cannot pass on a skeleton.
 

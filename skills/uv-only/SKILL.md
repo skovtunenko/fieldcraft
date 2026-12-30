@@ -8,9 +8,10 @@ description: >-
   uv; also use when the user asks to initialize, install, activate, or verify
   the uv-only interceptors.
 metadata:
-  version: "2026.12.26.3"
+  version: "2026.12.30.1"
   kind: rule
   state: stateless
+  author: skovtunenko
   inspired-by: "https://github.com/mitsuhiko/agent-stuff/tree/main/skills/uv"
 ---
 

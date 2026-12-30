@@ -3,19 +3,23 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""One end-to-end check of Git scope selection and renderer baseline capture."""
 
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-# The skill sits at skills/<name> (public) or skills/<bucket>/<name> (source repository).
+SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT = "skills/**/auditing-skill-best-practices/SKILL.md"
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / "skills").is_dir())
-SKILL = next(ROOT.glob("skills/**/auditing-skill-best-practices/SKILL.md")).parent
+SKILL = next(ROOT.glob(SKILL_MD_IN_PUBLIC_OR_PRIVATE_LAYOUT)).parent
 SCRIPTS = SKILL / "scripts"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(SCRIPTS))
+import stale_scope  # noqa: E402
+
 SAMPLE = Path(__file__).resolve().parents[1] / "fixtures/review/findings-violating.json"
 
 
@@ -90,6 +94,22 @@ class ScopeTest(unittest.TestCase):
             self.assertEqual(json.loads(cli("stale_scope.py", target, root / "absent.json").stdout)["fallback"], "full")
             findings.with_suffix(".scope.json").unlink()
             self.assertEqual(json.loads(cli("stale_scope.py", target, findings).stdout)["fallback"], "full")
+
+    def test_a_cited_file_name_with_a_space_is_found_whole(self):
+        self.assertIn("field notes.md", stale_scope.cited_paths("field notes.md:1", "", {"field notes.md"}))
+
+    def test_a_citation_added_to_a_file_whose_name_git_quotes_resolves_beside_that_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            subprocess.run(["git", "init", "--quiet", str(root)], check=True)
+            quoted_by_git = root / "target" / "références" / 'field "notes".md'
+            quoted_by_git.parent.mkdir(parents=True)
+            quoted_by_git.write_text("Old\n")
+            findings = root / "prior.json"
+            findings.write_text(json.dumps({"target": str(root / "target"), "rules": []}))
+            stale_scope.save_baseline(root / "target", findings)
+            quoted_by_git.write_text("See missing.md\n")
+            self.assertEqual(stale_scope.card(root / "target", findings)["cited"], ["références/missing.md"])
 
 
 if __name__ == "__main__":

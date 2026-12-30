@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.12.26.3" skillflow-version="2026.12.25.6"
+skillflow 1.0 skill-version="2026.12.30.1" skillflow-version="2026.12.25.6"
 
 context {
 	input task "the Python task"

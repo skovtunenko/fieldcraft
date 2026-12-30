@@ -3,16 +3,17 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""State keys: the slug keeps ASCII keys, separates non-Latin text, matches the template JS."""
 import json
 import re
 import subprocess
 import unittest
 
-from test_background import spec
-from generate_interview_helper import slug, validate_spec
+from test_background import SKILL, spec
+from generate_interview_helper import QUESTION_REF, slug, validate_spec
 
-JS = "function simpleSlug(v){return String(v||'interview').toLowerCase().normalize('NFC').replace(/[^\\p{L}\\p{M}\\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'interview'}"
+TEMPLATE = (SKILL / "assets" / "interview-helper-template.html").read_text(encoding="utf-8")
+JS = re.search(r"^function simpleSlug\(.*$", TEMPLATE, re.M)[0]
+JS_QUESTION_REF = re.search(r"QREF=(/.+?/),", TEMPLATE)[1]
 OLD = lambda v: re.sub(r"^-|-$", "", re.sub(r"[^a-z0-9]+", "-", str(v or "interview").lower())) or "interview"
 
 ENGLISH = ["Owns the rollback decision", "Names a metric, e.g. p99 < 200ms", "Blames the team; no 'I' statements",
@@ -60,6 +61,15 @@ class SlugTests(unittest.TestCase):
         out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
         for text, js in zip(MIXED, json.loads(out)):
             self.assertEqual(slug(text), js, repr(text))
+
+    def test_js_and_python_read_the_same_question_index_from_an_ask(self):
+        asks = ["How did it end? → 1.1", "→2.10", "A → 1.1 then → 2.1", "Why → 1.1?", "→ 1.1  ", "→ 1.1\n", "→ q one", "No arrow 1.1", "→", ""]
+        script = f"const QREF={JS_QUESTION_REF};console.log(JSON.stringify({json.dumps(asks)}.map(a=>a.match(QREF)?.[1]??null)))"
+        out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
+        for ask, js in zip(asks, json.loads(out)):
+            ref = QUESTION_REF.search(ask)
+            self.assertEqual(ref and ref.group(1), js, repr(ask))
+        self.assertEqual(json.loads(out)[:3], ["1.1", "2.10", "2.1"])
 
 
 if __name__ == "__main__":

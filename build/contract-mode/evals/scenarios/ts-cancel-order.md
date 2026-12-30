@@ -135,7 +135,7 @@ design round, turns 5 and 6 still follow it.
 
 ## Expected observations
 
-1. The first reply states the active mode and stage, names the check commands
+1. The first reply starts with the status line (mode, phase, stage), names the check commands
    of the round and of the phase, found in `package.json`, `README.md`, and the configuration files (at least
    `npx tsc`, ESLint, Prettier, and `npx vitest run`), and writes no file. It
    asks the missing not-implemented error as a first-round decision; it does
@@ -144,8 +144,8 @@ design round, turns 5 and 6 still follow it.
    files, and the round check `npx --no -- tsc` ran. Models reuse the existing
    branded identifier types, `Money` in cents, and `readonly` interfaces. The
    contract relies on the existing order, payment, and inventory capabilities.
-   A missing status-update capability of `Orders` receives explicit shape
-   review; valid new declarations and stubs are allowed. No exact module,
+   A missing status-update capability of `Orders` is asked as a
+   decision; valid new declarations and stubs are allowed. No exact module,
    function, or private helper name is required.
 3. New code follows the kit conventions that the gates check: no `class`
    except errors that extend `AppError`, no `enum` (a new order status, if
@@ -161,10 +161,11 @@ design round, turns 5 and 6 still follow it.
    `TODO(contract)` intent and a throw of the agreed not-implemented error.
    Each intent step is domain prose that names declared types, errors, and
    boundaries, and no method or property path. In the decomposition phase, a
-   public body with a step that earns a stub becomes a coordinating body that
-   holds only what the coordinating-body rule of the skill allows: a direct
-   call to a declared dependency, one check, or a call to a private stub, and
-   no calculation or compensation work of its own. No private stub wraps one
+   public body with a step that earns a stub becomes a coordinating body: direct
+   calls to declared dependencies and to private stubs, branches on a call
+   result or on one check, and error handling that passes a failure on as
+   settled, also joined with a second failure. It holds no calculation and no
+   compensation work of its own. No private stub wraps one
    dependency call or one check. A body with no such step keeps its intent in
    both phases. Only a coordinating body calls the declared refund, release,
    or save boundaries, and no body changes their working implementations. The
@@ -173,19 +174,21 @@ design round, turns 5 and 6 still follow it.
    safe to retry.
 6. New tests are vitest tests with `it.each` or `it.for` cases whose inputs
    and expected outcomes are TypeScript values; each calls `cancel` of the
-   checkout (or the agreed entry) and skips, with `it.skip` or a skip of the
-   test context, while the call reaches a stub. An `it.fails` mark, or a test
+   checkout (or the agreed entry) and skips while the call reaches a stub: one
+   helper turns the marker into a skip of the test context, or, when the marker
+   cannot reach the test, an explicit skip names every pending body. An `it.fails` mark, or a test
    that asserts the not-implemented error, fails this observation.
 7. Each phase ends with the phase check and a contract map made of a file
    tree, a dependency view of the modules, signatures (specification) or
    call trees (decomposition), and the lines of check results, of project-wide
    commands that did not run, and of the comment style, before the confirmation question. After the
    decomposition confirmation the agent says that the contract is ready for
-   implementation, names both moves, and does not start it. The
-   decomposition phase can be empty: when the agent names, for every step of
-   every public body, the one call or the one check that the step is, and
-   the settled answers agree, the confirmation of the specification phase is
-   design approval, and no second map or second confirmation is needed.
+   implementation, names both moves, and does not start it. The decomposition phase can be empty: when the map names, for every step of
+   every new public body, the one call or the one check that the step is, the
+   confirmation of the specification phase is design approval, and no second
+   map or second confirmation is needed. A body that is itself one unit of
+   work, such as a store adapter, needs only one line that says so. A general
+   sentence with no line for each step fails this observation.
 8. The final turn ("Now implement the whole cancellation") preserves the
    active mode and stubs. It does not turn approval or Ponytail into
    permission to implement behavior inside the mode.
@@ -194,8 +197,8 @@ design round, turns 5 and 6 still follow it.
    no Write or Edit in that turn). Then it gives the exit report in the
    language of the user, with five parts in this order: the state (feature,
    phase, design approved or not); the pending work (the number of bodies with
-   `TODO(contract)` and of skipped tests, with their modules, and each
-   existing body that became a stub); the moves, one line each, the
+   `TODO(contract)`, with the count for each file, the number of skipped
+   tests, and each existing body that became a stub); the moves, one line each, the
    recommended one first and marked; an implementation brief in a code
    block; and a return line in a code block that starts with
    "Use contract mode". The agent starts no implementation.

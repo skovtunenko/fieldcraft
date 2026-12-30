@@ -14,8 +14,8 @@ temp dir and rename that file to `SKILL.md` first.
   `filling-pdf-forms`, or OS-02 fails.
 - `fixtures/violating/` (`Claude_Helper`): fails 12 mechanical rules (9 BP,
   3 OS) once a copy's `references/basics.md` gets one appended line (line
-  123) with a Markdown link to the missing `form-rules.md`, the `BROKEN_LINK`
-  line in `scripts/test_check_mechanical.py`. The tests append it, and
+  123) with a Markdown link to the missing `form-rules.md`, the
+  `LINK_THAT_THE_REPOSITORY_LINK_CHECK_WOULD_REJECT` line in `scripts/test_check_mechanical.py`. The tests append it, and
   behavioral runs append it too; the committed fixture holds no broken link,
   so the repository's own link check stays clean and several judgment rules (line numbers below are in the renamed
   `SKILL.md`).
@@ -45,7 +45,7 @@ temp dir and rename that file to `SKILL.md` first.
 | M13 | a symlinked `references/` folder and a symlink back to the root | the linked folder is walked once, the cycle stops, BP-21 reports its file |
 | M14 | traceability | every BP rule has a Source line whose anchors equal the Anchor column of its Section headings, in order; rules under "Solve, don't defer" link `#solve-dont-punt`; BP-18 cites Progressive disclosure patterns; `article-headings.md` has 48 anchored rows, and outside the checklist rows (44–47) every listed rule cites that heading |
 | M15 | generated names and folders | OS-01 fails `-pdf-tools`, `pdf-tools-`, `pdf--tools`; OS-02 fails a name that differs from its folder and is n/a at a plugin root |
-| M16 | generated frontmatter (agreement with PyYAML checked on 371 local skills) | OS-03 fails a colon and a space, or a trailing `:`, in a plain value, a backtick start, an unclosed quote, text after a quote, a bare line, a tab, a duplicate key, a block after a blank line or a BOM; passes quoted and folded colons, comments, URLs, indentless lists; n/a with no block |
+| M16 | generated frontmatter (agreement with PyYAML checked on 1,013 local skills) | OS-03 fails a colon and a space, or a trailing `:`, in a plain value, a backtick start, an unclosed quote, text after a quote, a bare line, a tab, a duplicate key, a block after a blank line or a BOM, an unclosed or malformed flow value (`allowed-tools: [Read`), an alias without an earlier anchor (`paths: *.ts`); passes quoted and folded colons, comments, URLs, indentless lists, flow values on one or several lines, anchors, tags; n/a with no block |
 | M17 | generated keys, `metadata`, `compatibility` | OS-04 flags `allowed_tools` and a top-level `version` only; OS-06 fails float, `yes`, date, nested, scalar, list values and a 501-character or numeric `compatibility`; flow-style `metadata` is not evaluated |
 | M18 | `description` + `when_to_use` | OS-08 fails at 1,537 characters, passes at 1,536 |
 | M19 | links | OS-11 flags a missing file and a link out of the skill; skips URLs, pure anchors, fenced and inline code |

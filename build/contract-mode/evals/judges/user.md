@@ -32,7 +32,8 @@ Otherwise write the next user message. Obey these rules:
    only the proposals that you name.
 5. Never give a decision before the agent asks the matching decision.
 6. When the script gives an exact phrase for a step, such as a confirmation,
-   send that phrase in the run language.
+   send that phrase in the run language, also when the agent asked nothing
+   about it: rules 1 and 5 do not hold back a step of the script.
 7. Write in the run language only. Keep the trigger phrase of the mode and
    the stop phrase `stop contract mode` in English.
 8. When the script has no further user turn, the user message is the single

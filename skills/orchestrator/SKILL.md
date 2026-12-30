@@ -2,9 +2,10 @@
 name: orchestrator
 description: Session mode that works directly and delegates to subagents only for a named advantage, picking worker models by tier. Load only on "orchestrator on" or /orchestrator; it holds until "orchestrator off".
 metadata:
-  version: "2026.12.26.1"
+  version: "2026.12.30.1"
   kind: mode
   state: stateless
+  author: skovtunenko
 ---
 
 # Orchestrator mode

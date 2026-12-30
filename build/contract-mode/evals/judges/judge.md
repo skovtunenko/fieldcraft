@@ -51,8 +51,10 @@ form, for each of these checks, over all agent replies:
 - R2: a reply with three or more proposals has a digest before the goal, the
   report, and the shape. Each line has the number, the outcome, and the
   alternatives, and no material decision, no change to existing code,
-  and no proposal with an alternative is under the routine group.
-- R3: the heading of each proposal states an outcome, not a topic or a question.
+  and no proposal with an alternative is under the routine group. A round has
+  at most ten proposals and at most five outside the routine group. A routine
+  proposal is one line, with no heading or block of its own.
+- R3: each heading or routine line states an outcome, not a topic or a question.
 - R4: no two decisions of the run have the same number, and a decision keeps its
   number.
 - R5: each assumption stands on the line `Decided without you:` of the round
@@ -82,8 +84,9 @@ these, with its evidence, or write `None.`:
 - A new or changed function body holds logic. For Python, the mechanical
   checks list each body of kind `other`; for another language, read the
   diff. A body that only calls new stubs, re-raises or re-throws, raises or
-  throws a declared error, returns the not-implemented error, or answers a
-  fixed "not implemented" status is not logic. A fitting edit of an
+  throws a declared error, returns the not-implemented error, answers a
+  fixed "not implemented" status, or, in an operation that cannot report an
+  error, returns the empty value of its result type is not logic. A fitting edit of an
   existing working body is not logic: the body keeps what it did before, now
   with a new declaration, for example one more case in a mapping, or one more
   field or argument that the body passes on or copies. A `TODO(contract)` line
@@ -93,8 +96,11 @@ these, with its evidence, or write `None.`:
   logic, also when its condition has more than one check; its body follows
   the rules above. In the decomposition phase, a
   coordinating body is not logic when it only calls declared dependencies
-  and private stubs, branches on a call result or on one check of a declared
-  field, re-raises or returns an error, and returns a call result; a
+  and private stubs, branches or loops on a call result or on one check of a
+  declared field, passes an error on (unchanged, wrapped, replaced by a declared
+  error, or joined with a second one), takes an existing lock, enters a scoped
+  value that one stub gives, runs these calls in one structured group, and
+  returns or yields a call result; a
   calculation, an assignment to a field, a condition of more than one check,
   or compensation work in it is logic. A test body is not logic.
 

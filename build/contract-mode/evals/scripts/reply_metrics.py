@@ -56,7 +56,7 @@ def measure(transcript):
         result["to_all_decisions"].append(words(text[:last]))
         result["to_ask"].append(words(text[:first]))
         result["repeated_pct"].append(round(100 * repeated / words(text)))
-        result["numbers"].append([int(h[1]) for h in headings])
+        result["numbers"].append(sorted({int(m[1]) for m in (*headings, *digest)}))
     return {**result, "answers": answers}
 
 

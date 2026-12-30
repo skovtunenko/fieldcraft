@@ -4,22 +4,23 @@
 #   prepare_run.sh --verify <run-dir>     -> exit 1 and list paths if skill/ changed
 set -euo pipefail
 
-# The skill sits at skills/<name> (public) or skills/<bucket>/<name> (source repository).
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 while [ ! -d "$root/skills" ]; do
   [ "$root" = / ] && { echo "no skills/ folder above $0" >&2; exit 1; }
   root="$(dirname "$root")"
 done
-skill_root="$(cd "$(dirname "$(ls "$root"/skills/interview-helper-builder/SKILL.md "$root"/skills/*/interview-helper-builder/SKILL.md 2>/dev/null | head -1)")" && pwd)"
+public_skill_md="$root/skills/interview-helper-builder/SKILL.md"
+bucket_skill_mds=("$root"/skills/*/interview-helper-builder/SKILL.md)
+skill_root="$(cd "$(dirname "$(ls "$public_skill_md" "${bucket_skill_mds[@]}" 2>/dev/null | head -1)")" && pwd)"
 
 usage() {
   echo "usage: $0 <scenario> <run-dir> | --verify <run-dir>" >&2
   exit 2
 }
 
-# .cc-writes/ is the agent harness's own write log, not skill content.
+agent_harness_write_log=.cc-writes
 sorted_sha256_manifest() {
-  (cd "$1" && fd --hidden --no-ignore --follow -E .git -E .cc-writes --type f --print0 . | LC_ALL=C sort -z | xargs -0 shasum -a 256)
+  (cd "$1" && find -L . \( -name .git -o -name "$agent_harness_write_log" \) -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256)
 }
 
 [[ $# -eq 2 ]] || usage
@@ -53,7 +54,7 @@ if [[ -e $run_dir ]] && [[ -n "$(ls -A "$run_dir")" ]]; then
 fi
 
 mkdir -p "$run_dir/skill" "$run_dir/workspace"
-rsync -a --exclude '/evals/' --exclude '.cc-writes/' "$skill_root/" "$run_dir/skill/"
+rsync -a --exclude '/evals/' --exclude "$agent_harness_write_log/" "$skill_root/" "$run_dir/skill/"
 cp -R "$fixture/." "$run_dir/workspace/"
 sorted_sha256_manifest "$run_dir/skill" > "$run_dir/skill.manifest"
 echo "skill:     $(cd "$run_dir/skill" && pwd)"

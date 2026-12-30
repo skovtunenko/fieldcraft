@@ -22,7 +22,7 @@ import re
 import sys
 from pathlib import Path
 
-sys.dont_write_bytecode = True  # importing the sibling checker must not modify the skill
+sys.dont_write_bytecode = True
 import check_mechanical as checker  # noqa: E402
 
 CATALOGUES = [Path(__file__).resolve().parents[1] / "references" / name

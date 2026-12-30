@@ -12,7 +12,6 @@ Usage: check_reply.py [--work] REPLY.md...   (exit 1 on any violation)
 import re
 import sys
 
-# shortcut: FE0F is optional because "1⃣" and "1️⃣" render the same; make it strict if a host shows a difference.
 KEYCAP = r"[0-9]️?⃣"
 NONE_LINE = "⏸️ Nothing needed from you right now."
 NEEDED = re.compile(rf"^⏩ Needed from you: ((?:{KEYCAP})+) ⤴️$")
@@ -67,6 +66,8 @@ def self_test() -> None:
     assert check(ok_none) == [], check(ok_none)
     assert check(ok_two) == [], check(ok_two)
     assert check(ok_ten) == [], check(ok_ten)
+    drawn_the_same_without_fe0f = ok_two.replace("1️⃣", "1⃣").replace("2️⃣", "2⃣")
+    assert drawn_the_same_without_fe0f != ok_two and check(drawn_the_same_without_fe0f) == []
     assert check(work, work=True) == []
     assert check(work.replace("**:", ":**"), work=True) == []
     assert check(work.replace("**Evidence**:", "## Evidence"), work=True)

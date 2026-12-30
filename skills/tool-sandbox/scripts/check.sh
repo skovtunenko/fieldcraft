@@ -2,6 +2,7 @@
 # Inventory and drift check for tool-sandbox tools in a project.
 #
 #   check.sh [--deep] [project-root]
+#   check.sh --help
 #
 # Prints every tools/<name>/ as TOOL (managed) or UNMANAGED, the pins and
 # commands of each managed tool, and one PROBLEM line per defect followed by
@@ -24,9 +25,23 @@ path_without_managed_tools() (
 )
 PATH="$(path_without_managed_tools)"
 
+misused() {
+  echo "error: $1" >&2
+  echo "usage: check.sh [--deep] [project-root]" >&2
+  exit 2
+}
 deep=0
-if [ "${1:-}" = "--deep" ]; then deep=1; shift; fi
-root="$(cd "${1:-.}" 2>/dev/null && pwd)" || { echo "usage: check.sh [--deep] [project-root]" >&2; exit 2; }
+project=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --deep) deep=1 ;;
+    -h | --help) sed -n '2,/^set -u/s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    -*) misused "unknown flag $1; valid flags: --deep, --help" ;;
+    *) [ -z "$project" ] || misused "one project at a time; extra: $1"; project="$1" ;;
+  esac
+  shift
+done
+root="$(cd "${project:-.}" 2>/dev/null && pwd)" || misused "no folder $project"
 assets="$(cd "$(dirname "$0")/../assets" && pwd)"
 marker="# managed-by: tool-sandbox"
 

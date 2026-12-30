@@ -1,0 +1,43 @@
+{
+  "files": [
+    { "id": "SKILL.md", "role": "The whole skill.", "base": null }
+  ],
+  "units": [
+    {
+      "id": "three-lines",
+      "compared": "efd46488d2f7",
+      "title": "Three lines",
+      "status": "own",
+      "from": [{ "source": "owner" }, { "source": "own" }],
+      "upstream": [],
+      "voice": ["2026-11-03: three lines and no more"],
+      "what": "The owner wants three lines. The agent chose what each line holds.",
+      "changed": "",
+      "in": [{ "file": "SKILL.md", "where": "the rule on three lines", "find": "- **Three lines.**" }]
+    },
+    {
+      "id": "plain-words",
+      "compared": "936d25c956d1",
+      "title": "The result, not the commit",
+      "status": "own",
+      "from": [{ "source": "owner" }],
+      "upstream": [],
+      "voice": ["2026-11-05: the point, not the names of commits"],
+      "what": "The status says what was done.",
+      "changed": "",
+      "in": [{ "file": "SKILL.md", "where": "the rule on plain words", "find": "- **Plain words.**" }]
+    },
+    {
+      "id": "blockers",
+      "compared": "efc129756ea6",
+      "title": "A question about blockers",
+      "status": "own",
+      "from": [{ "source": "own" }],
+      "upstream": [],
+      "voice": [],
+      "what": "The agent asks, because the log does not show what blocks the work.",
+      "changed": "",
+      "in": [{ "file": "SKILL.md", "where": "the rule on blockers", "find": "- **Ask about blockers.**" }]
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 [![check](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml/badge.svg)](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml)
 [![release](https://img.shields.io/github/v/release/skovtunenko/fieldcraft?sort=date)](https://github.com/skovtunenko/fieldcraft/releases/latest)
 [![license](https://img.shields.io/github/license/skovtunenko/fieldcraft)](https://github.com/skovtunenko/fieldcraft/blob/main/LICENSE)
-[![skills](https://img.shields.io/badge/skills-15-blue)](#skills)
+[![skills](https://img.shields.io/badge/skills-16-blue)](#skills)
 [![agents](https://img.shields.io/badge/agents-Claude%20Code%20%C2%B7%20Codex-6e56cf)](#install)
 [![evals](https://img.shields.io/badge/evals-uv%20%C2%B7%20node-de5fe9)](#evals)
 
@@ -33,6 +33,7 @@ install command for the skills that you tick.
 | [`orchestrator`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/orchestrator/SKILL.md) | a session mode: the agent works directly and delegates to subagents only for a named advantage | you say "orchestrator on" |
 | [`python-contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/python-contract-mode/SKILL.md) | designs the contract of a Python feature with you and writes it into the project as type-checked code, with stubs in place of behavior | you say "python contract mode" |
 | [`reply-contract`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/reply-contract/SKILL.md) | ends each reply with a fixed status line and numbers each ask | the agent writes any reply |
+| [`skill-origins`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/skill-origins/SKILL.md) | records where each part of a skill comes from (your words, a decision of the agent, or an outside source), checks the records, and builds an offline page to audit them | the agent creates a skill or changes what one does, or you ask where a rule comes from |
 | [`ste-docs`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/ste-docs/SKILL.md) | writes design docs, RFCs, ADRs, and specs in ASD-STE100 Simplified Technical English, or by the same principles in another language | the agent writes or edits such a document |
 | [`tool-sandbox`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/tool-sandbox/SKILL.md) | puts software in a disposable Docker container instead of on your computer: a one-off run, a tool that the project keeps, or an environment for a whole project | you say "use tool sandbox" |
 | [`uv-only`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/uv-only/SKILL.md) | runs all Python work through [uv](https://docs.astral.sh/uv/): scripts, tools, dependencies, CI | a task touches Python |
@@ -89,7 +90,7 @@ version in `metadata.version` of its `SKILL.md`.
 The tasks need [mise](https://mise.jdx.dev/); it installs Node.js and uv.
 
 ```bash
-mise run check   # check each skill's frontmatter and run the self-tests of the eval scripts
+mise run check   # refuse new comments, check each skill's frontmatter and run the self-tests of the eval scripts
 mise run site    # build the website into _site/
 ```
 

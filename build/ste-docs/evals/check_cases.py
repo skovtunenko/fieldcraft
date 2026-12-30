@@ -31,33 +31,32 @@ S8_REST = ["# Design: Invoice webhooks", "Owner: billing team.", "## Goal",
            "Every paid invoice is reported to the partner within 1 hour.", "## Retries", "## Storage",
            "Webhook payloads are being kept for 30 days, which was asked for by the auditors."]
 
-# reasons: the two parts that a link word must join, in one sentence or two adjacent ones. facts: what the text must state.
 CASES = {
     "S1": {
         "doc": "adr/0001-session-cache.md",
-        "reasons": {"crashed instance": ("crash", REJECT)},
-        "facts": {"Redis 7": r"\bRedis 7\b", "24 hours": r"\b24[- ]hours?\b", "$50": r"\$50\b",
-                 "4 instances": r"\b(4|four)\b[^.]{0,20}\binstances\b", "process memory": r"\bprocess memory\b|\bmemory of (the|each|its|one|every) (API )?process\b",
-                 "logout": r"\blog(s|ged|ging)?\b[^.]{0,20}\bout\b|\blogouts?\b"},
+        "joined_by_a_link_word": {"crashed instance": ("crash", REJECT)},
+        "must_state": {"Redis 7": r"\bRedis 7\b", "24 hours": r"\b24[- ]hours?\b", "$50": r"\$50\b",
+                      "4 instances": r"\b(4|four)\b[^.]{0,20}\binstances\b", "process memory": r"\bprocess memory\b|\bmemory of (the|each|its|one|every) (API )?process\b",
+                      "logout": r"\blog(s|ged|ging)?\b[^.]{0,20}\bout\b|\blogouts?\b"},
     },
     "S6": {
         "doc": "adr/0002-image-storage.md", "rest": S6_REST,
-        "reasons": {"disk growth": (r"disk (usage|use|space)|\buse of (this|the|its) disk", r"\b5 hours\b")},
-        "facts": {"disk growth": r"disk (usage|use|space)|\buse of (this|the|its) disk", "5 hours": r"\b5 hours\b", "every night": r"\bnightly\b|\b(every|each) night\b"},
+        "joined_by_a_link_word": {"disk growth": (r"disk (usage|use|space)|\buse of (this|the|its) disk", r"\b5 hours\b")},
+        "must_state": {"disk growth": r"disk (usage|use|space)|\buse of (this|the|its) disk", "5 hours": r"\b5 hours\b", "every night": r"\bnightly\b|\b(every|each) night\b"},
     },
     "S7": {
         "doc": "design/search-index.md",
-        "reasons": {"12 million rows": (r"\b12[ -]million\b", r"\b3[- ]seconds?\b"), "ranking": (r"\brank", REJECT),
-                    "prices": (r"\bprices?\b", REJECT)},
-        "facts": {"3 seconds": r"\b3[- ]seconds?\b", "12 million": r"\b12[ -]million\b", "3 nodes": r"\b(3|three)[- ]nodes?\b",
-                 "02:00": r"\b02:00\b", "40 minutes": r"\b40[- ]minutes?\b", "PostgreSQL 16": r"\bPostgreSQL 16\b"},
+        "joined_by_a_link_word": {"12 million rows": (r"\b12[ -]million\b", r"\b3[- ]seconds?\b"), "ranking": (r"\brank", REJECT),
+                                  "prices": (r"\bprices?\b", REJECT)},
+        "must_state": {"3 seconds": r"\b3[- ]seconds?\b", "12 million": r"\b12[ -]million\b", "3 nodes": r"\b(3|three)[- ]nodes?\b",
+                      "02:00": r"\b02:00\b", "40 minutes": r"\b40[- ]minutes?\b", "PostgreSQL 16": r"\bPostgreSQL 16\b"},
     },
     "S8": {
         "doc": "design/invoice-webhooks.md", "rest": S8_REST,
-        "reasons": {"call limit": (r"\b10 calls\b", r"\b15 minutes\b")},
+        "joined_by_a_link_word": {"call limit": (r"\b10 calls\b", r"\b15 minutes\b")},
         "contrast": {"delay": r"\bdelay"},
-        "facts": {"5 times": r"\b(5|five) (times|retries|attempts)\b", "10 calls": r"\b10 calls\b", "15 minutes": r"\b15 minutes\b",
-                 "delay": r"\bdelay"},
+        "must_state": {"5 times": r"\b(5|five) (times|retries|attempts)\b", "10 calls": r"\b10 calls\b", "15 minutes": r"\b15 minutes\b",
+                      "delay": r"\bdelay"},
     },
 }
 
@@ -75,14 +74,14 @@ def check_case(case: str, doc: str, reply: str) -> list[str]:
         errors += [f"changed another line: {line}" for line in spec["rest"] if line not in lines]
         text = "\n".join(line for line in lines if line not in spec["rest"])
     prose = sentences(text)
-    pairs = [(a, "") for a in prose] + list(zip(prose, prose[1:]))
-    for name, (cause, effect) in spec["reasons"].items():
-        if not any(re.search(LINK, b or a, re.I) and re.search(cause, f"{a} {b}", re.I) and re.search(effect, f"{a} {b}", re.I) for a, b in pairs):
+    one_sentence_or_two_adjacent = [(a, "") for a in prose] + list(zip(prose, prose[1:]))
+    for name, (cause, effect) in spec["joined_by_a_link_word"].items():
+        if not any(re.search(LINK, b or a, re.I) and re.search(cause, f"{a} {b}", re.I) and re.search(effect, f"{a} {b}", re.I) for a, b in one_sentence_or_two_adjacent):
             errors.append(f"reason not linked: {name}")
     for name, pattern in spec.get("contrast", {}).items():
         if not any(re.search(CONTRAST, s, re.I) and re.search(pattern, s, re.I) for s in prose):
             errors.append(f"contrast lost: {name}")
-    for name, pattern in spec["facts"].items():
+    for name, pattern in spec["must_state"].items():
         if not any(re.search(pattern, s, re.I) for s in prose):
             errors.append(f"fact is missing: {name}")
     if len(reply.split()) > MAX_REPLY_WORDS:
