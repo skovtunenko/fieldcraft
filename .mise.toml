@@ -1,5 +1,3 @@
-# Tasks live in .mise/tasks/. List them: mise tasks
 [tools]
 node = "24"
-# mise run check runs the self-tests of the eval scripts
 uv = "0.14"
