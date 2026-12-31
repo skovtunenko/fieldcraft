@@ -4,7 +4,7 @@ description: Creates, edits, converts, checks, and exports editable draw.io diag
 license: MIT
 allowed-tools: [Bash, Read, Write]
 metadata:
-  version: "2026.1226.1"
+  version: "2026.1231.1"
   kind: tool
   state: stateful
   inspired-by: "https://github.com/Agents365-ai/drawio-skill"

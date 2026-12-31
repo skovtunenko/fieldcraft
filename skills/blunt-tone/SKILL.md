@@ -2,7 +2,7 @@
 name: blunt-tone
 description: Rewrites prose to lower its reading cost without changing its content. Use when the user says "use blunt tone".
 metadata:
-  version: "2026.1230.1"
+  version: "2026.1231.1"
   kind: mode
   state: stateless
   author: skovtunenko

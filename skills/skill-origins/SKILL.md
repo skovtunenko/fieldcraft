@@ -2,7 +2,7 @@
 name: skill-origins
 description: Track the origin of skill rules and review them on an offline page. Use for skill-origins setup, before creating a skill, changing its behavior or sources, or editing a mapped skill, and for questions about origin, alignment with intent or "# skill-origins feedback".
 metadata:
-  version: "2026.1230.1"
+  version: "2026.1231.1"
   kind: rule
   state: stateful
   author: skovtunenko

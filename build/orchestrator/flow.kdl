@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.1230.1" skillflow-version="2026.1226.2"
+skillflow 1.0 skill-version="2026.1231.1" skillflow-version="2026.1226.2"
 
 context {
 	input request "orchestrator on or /orchestrator, optional model choices and an optional first task."

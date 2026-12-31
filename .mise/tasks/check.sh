@@ -3,7 +3,7 @@
 
 set -euo pipefail
 
-uv run --quiet --script .mise/scripts/check_comments.py
+node .mise/scripts/check_comments.mjs
 
 # The skills CLI and kasetto read name and description; each skill also carries a quoted metadata.version.
 status=0
