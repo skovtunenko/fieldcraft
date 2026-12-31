@@ -2,7 +2,7 @@
 name: ste-docs
 description: Writes design docs, RFCs, ADRs and specs in ASD-STE100 Simplified Technical English, or by the same principles in another language, with given-new flow. Use when writing or editing such a document; not for chat replies.
 metadata:
-  version: "2026.1230.1"
+  version: "2026.1231.1"
   kind: rule
   state: stateless
   author: skovtunenko

@@ -1,7 +1,7 @@
 # Fieldcraft
 
 [![website](https://img.shields.io/badge/website-skovtunenko.github.io%2Ffieldcraft-5d7048)](https://skovtunenko.github.io/fieldcraft/)
-[![check](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml/badge.svg)](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml)
+[![check](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml/badge.svg?event=pull_request)](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml?query=event%3Apull_request)
 [![release](https://img.shields.io/github/v/release/skovtunenko/fieldcraft?sort=date)](https://github.com/skovtunenko/fieldcraft/releases/latest)
 [![license](https://img.shields.io/github/license/skovtunenko/fieldcraft)](https://github.com/skovtunenko/fieldcraft/blob/main/LICENSE)
 [![skills](https://img.shields.io/badge/skills-16-blue)](#skills)
@@ -82,8 +82,9 @@ site/                 the website: build.mjs, the page, one card file for each s
 ```
 
 This repository receives releases from a private source repository. A
-release has a calendar version, `vYYYY.MDD.N`. Each skill has its own
-version in `metadata.version` of its `SKILL.md`.
+release has a calendar version, `vYYYY.MDD.N`: `v2027.105.2` is the second
+release of January 5, 2027. Each skill has its own version in
+`metadata.version` of its `SKILL.md`.
 
 ## Development
 

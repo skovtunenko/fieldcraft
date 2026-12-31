@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.1230.2" skillflow-version="2026.1225.6"
+skillflow 1.0 skill-version="2026.1231.1" skillflow-version="2026.1225.6"
 
 context "Contract mode designs the contract of a Go feature with the user in rounds of decisions. Each settled decision goes into the real project files as a compilable skeleton that does no useful work." {
 	input feature "The feature goal and its domain context, from the conversation."

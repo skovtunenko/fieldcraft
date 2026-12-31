@@ -3,7 +3,7 @@ name: python-contract-mode
 description: Designs a change to a Python system with the user in rounds of decisions and writes each settled decision into the project files as a type-checked skeleton of declarations, docstrings, intent comments, stub bodies, and test scenarios, with no implementation. Use when the user says "python contract mode".
 compatibility: Needs an agent with a local shell that can read the project's files and run its Python type-check, lint, and test commands.
 metadata:
-  version: "2026.1230.2"
+  version: "2026.1231.1"
   kind: mode
   state: stateful
   author: skovtunenko

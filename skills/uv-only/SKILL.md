@@ -8,7 +8,7 @@ description: >-
   uv; also use when the user asks to initialize, install, activate, or verify
   the uv-only interceptors.
 metadata:
-  version: "2026.1230.1"
+  version: "2026.1231.1"
   kind: rule
   state: stateless
   author: skovtunenko

@@ -2,7 +2,7 @@
 name: interview-helper-builder
 description: Builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback. Use when the user says "use interview helper builder".
 metadata:
-  version: "2026.1230.1"
+  version: "2026.1231.1"
   kind: workflow
   state: stateless
   author: skovtunenko

@@ -3,7 +3,7 @@ name: tool-sandbox
 description: Sets up a disposable Docker sandbox for software that must stay off the host, as a one-off run, a tool the project keeps, or an environment for a whole project. Use when the user says "use tool sandbox".
 argument-hint: "[run|create|update|check|remove|adopt|env] [name] [details]"
 metadata:
-  version: "2026.1230.1"
+  version: "2026.1231.1"
   kind: tool
   state: stateful
   author: skovtunenko

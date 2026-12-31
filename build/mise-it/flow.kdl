@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.1230.1" skillflow-version="2026.1221.1"
+skillflow 1.0 skill-version="2026.1231.1" skillflow-version="2026.1221.1"
 
 context "Turn repeated, deterministic work into documented mise tasks, review existing mise tasks, or set up a folder for them." {
 	input target "the folder of the request"

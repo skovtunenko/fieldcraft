@@ -2,7 +2,7 @@
 name: mise-it
 description: Turns repeated steps into documented mise tasks that a person and an agent both run. Use when the user says "mise it".
 metadata:
-  version: "2026.1230.1"
+  version: "2026.1231.1"
   kind: tool
   state: stateless
   author: skovtunenko

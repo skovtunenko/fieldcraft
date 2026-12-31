@@ -2,7 +2,7 @@
 name: catch-up
 description: Rebuilds where a conversation stands from live evidence and gives one of four verdicts (done, dropped, continue here, continue in fresh context). Use when the user says "catch up" or "catch me up".
 metadata:
-  version: "2026.1230.1"
+  version: "2026.1231.1"
   kind: tool
   state: stateless
   author: skovtunenko

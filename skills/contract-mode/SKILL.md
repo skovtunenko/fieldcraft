@@ -3,7 +3,7 @@ name: contract-mode
 description: Designs a change to a software project in any programming language with the user in rounds of decisions and writes each settled decision into the project files as a statically checked skeleton of declarations, doc comments, intent comments, stub bodies, and test scenarios, with no implementation. Use when the user says "use contract mode".
 compatibility: Needs an agent with a local shell that can read the project's files and run its static-check, lint, and test commands.
 metadata:
-  version: "2026.1230.2"
+  version: "2026.1231.1"
   kind: mode
   state: stateful
   author: skovtunenko

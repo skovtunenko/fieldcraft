@@ -2,7 +2,7 @@
 name: reply-contract
 description: Ends every reply with a numbered "What I need from you" section and a fixed status line, and adds Evidence, How it was checked and Decided without me after work. Use on every reply.
 metadata:
-  version: "2026.1230.1"
+  version: "2026.1231.1"
   kind: rule
   state: stateless
   author: skovtunenko
