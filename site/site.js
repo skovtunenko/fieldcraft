@@ -10,7 +10,7 @@
   };
 
   const kit = new Set((store.get("fieldcraft.kit") ?? "").split(",").filter((name) => names.includes(name)));
-  let tool = "skills", view = "all";
+  let tool = "skills", agent = "claude", view = "all";
 
   function command(picks) {
     const flags = picks.map((name) => ` --skill ${name}`).join("");
@@ -41,6 +41,8 @@
     for (const node of $$("[data-kit-hint]")) node.textContent = hint(picks.length);
     for (const node of $$("[data-command]")) node.textContent = command(picks);
     for (const button of $$("[data-tool]")) button.setAttribute("aria-pressed", String(button.dataset.tool === tool));
+    for (const button of $$("[data-agent]")) button.setAttribute("aria-pressed", String(button.dataset.agent === agent));
+    for (const node of $$("[data-agent-command]")) node.hidden = node.dataset.agentCommand !== agent;
     for (const button of $$("[data-view]")) button.setAttribute("aria-pressed", String(button.dataset.view === view));
     store.set("fieldcraft.kit", picks.join(","));
   }
@@ -72,6 +74,7 @@
     const data = button.dataset;
     if ("kit" in data) { kit.has(data.kit) ? kit.delete(data.kit) : kit.add(data.kit); render(); }
     else if ("tool" in data) { tool = data.tool; render(); }
+    else if ("agent" in data) { agent = data.agent; render(); }
     else if ("view" in data) { view = data.view; render(); }
     else if ("themeBtn" in data) theme(data.themeBtn || null);
     else if ("themeCycle" in data) theme(data.themeCycle || null);
@@ -79,7 +82,7 @@
     else if (button.id === "pickAll") { names.forEach((name) => kit.add(name)); render(); }
     else if (button.id === "pickNone") { kit.clear(); render(); }
     else if ("copy" in data) {
-      const text = button.closest("section").querySelector("[data-command]").textContent;
+      const text = button.closest("section").querySelector(".command:not([hidden])").textContent;
       (navigator.clipboard?.writeText(text) ?? Promise.reject()).then(() => toast("Command copied"), () => toast("Copy failed: select the command and copy it"));
     }
     else if ("press" in data) {

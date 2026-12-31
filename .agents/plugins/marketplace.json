@@ -1,0 +1,20 @@
+{
+  "name": "fieldcraft",
+  "interface": {
+    "displayName": "Fieldcraft"
+  },
+  "plugins": [
+    {
+      "name": "fieldcraft",
+      "source": {
+        "source": "local",
+        "path": "./skills"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

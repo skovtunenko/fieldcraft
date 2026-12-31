@@ -64,6 +64,25 @@
 </aside>
 
 <main>
+<section class="section get-plugin" id="plugin" aria-labelledby="pluginTitle">
+  <div>
+    <h2 id="pluginTitle">Install the plugin</h2>
+    <p>It brings all {{count}} skills. Some start without a phrase, such as <code>reply-contract</code> in each reply. Start a new session after the install.</p>
+    <a href="#install">Install only some skills</a>
+  </div>
+  <div>
+    <div class="syntax-toolbar js-only" role="group" aria-label="Agent">
+      <button type="button" class="btn" data-agent="claude" aria-pressed="true">Claude Code</button>
+      <button type="button" class="btn" data-agent="codex" aria-pressed="false">Codex</button>
+      <button type="button" class="btn primary" data-copy><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>Copy<span class="sr-only"> command</span></button>
+    </div>
+    <pre class="term command" data-agent-command="claude" aria-label="Commands for Claude Code" tabindex="0">claude plugin marketplace add {{repo}}
+claude plugin install fieldcraft@fieldcraft</pre>
+    <pre class="term command" data-agent-command="codex" aria-label="Commands for Codex" tabindex="0">codex plugin marketplace add {{repo}}
+codex plugin add fieldcraft@fieldcraft</pre>
+  </div>
+</section>
+
 {{sections}}
 
 <div class="filter-empty" id="filterEmpty" hidden>No skill matches this filter. <button type="button" class="btn small" data-view="all">Show all</button></div>
