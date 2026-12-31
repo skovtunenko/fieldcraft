@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-#MISE description="Check for new comments and the frontmatter of each skill, and run the self-tests of the eval scripts"
+#MISE description="Check for new comments, the plugin files and the frontmatter of each skill, and run the self-tests of the eval scripts"
 
 set -euo pipefail
 
 node .mise/scripts/check_comments.mjs
+node .mise/scripts/check_plugins.mjs
 
 # The skills CLI and kasetto read name and description; each skill also carries a quoted metadata.version.
 status=0

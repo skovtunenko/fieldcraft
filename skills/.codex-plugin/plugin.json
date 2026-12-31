@@ -1,0 +1,37 @@
+{
+  "name": "fieldcraft",
+  "version": "2026.1231.2",
+  "description": "16 agent skills for engineering work, skill audits, interviews, and how an agent talks to you.",
+  "author": {
+    "name": "skovtunenko",
+    "url": "https://github.com/skovtunenko"
+  },
+  "homepage": "https://skovtunenko.github.io/fieldcraft/",
+  "repository": "https://github.com/skovtunenko/fieldcraft",
+  "license": "MIT",
+  "skills": [
+    "./ambition-lens",
+    "./auditing-skill-best-practices",
+    "./blunt-tone",
+    "./catch-up",
+    "./contract-mode",
+    "./drawio-skill",
+    "./go-contract-mode",
+    "./interview-helper-builder",
+    "./mise-it",
+    "./orchestrator",
+    "./python-contract-mode",
+    "./reply-contract",
+    "./skill-origins",
+    "./ste-docs",
+    "./tool-sandbox",
+    "./uv-only"
+  ],
+  "interface": {
+    "displayName": "Fieldcraft",
+    "shortDescription": "16 agent skills for engineering work, skill audits and interviews.",
+    "developerName": "skovtunenko",
+    "category": "Productivity",
+    "websiteURL": "https://skovtunenko.github.io/fieldcraft/"
+  }
+}

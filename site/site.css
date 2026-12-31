@@ -127,6 +127,11 @@ aside{position:sticky;top:calc(var(--header-height) + 16px);align-self:start;max
 .section-number{width:38px;height:38px;display:grid;place-items:center;color:var(--bg);font:italic 400 19px/1 var(--serif);border:3px solid var(--card-head);border-radius:50%;background:var(--accent);box-shadow:0 0 0 1px var(--accentLine)}
 .section-title h2{margin:0;font-family:var(--serif);font-size:25px;font-weight:400;letter-spacing:-.025em;line-height:1.25}
 .section-body{padding:20px}
+.get-plugin{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:14px 28px;align-items:center;padding:18px 20px;border-color:var(--gold-wash-line);background:var(--gold-wash)}
+.get-plugin h2{margin:0 0 4px;font:400 25px/1.25 var(--serif);letter-spacing:-.025em}
+.get-plugin p{margin:0 0 6px;font-size:14px}
+.get-plugin .btn.primary{margin-left:auto}
+.get-plugin .term+.term{margin-top:8px}
 #install .section-header{background:var(--gold-wash)}
 #install .section-number{background:linear-gradient(160deg,var(--gold-top),var(--gold-bot));color:var(--gold-ink);box-shadow:0 0 0 1px var(--gold-line)}
 .question{border:1px solid var(--slip-line);border-radius:17px;background:var(--panel);overflow:hidden;margin:0 0 20px;scroll-margin-top:calc(var(--header-height) + 12px);box-shadow:0 2px 3px var(--drop);transition:border-color .15s ease}
@@ -319,7 +324,7 @@ aside[data-more="start end"] .nav-list{mask-image:linear-gradient(to right,trans
 .nav-more[data-nav-more="-1"] .ico{transform:scaleX(-1)}
 .nav-more[data-nav-more="1"]{inset-inline-end:8px}
 aside[data-more~=start] .nav-more[data-nav-more="-1"],aside[data-more~=end] .nav-more[data-nav-more="1"]{display:inline-flex}}
-@media(max-width:900px){.signal-grid,.rewrite,.card-top,.sbx-shapes{grid-template-columns:1fr}
+@media(max-width:900px){.signal-grid,.rewrite,.card-top,.sbx-shapes,.get-plugin{grid-template-columns:1fr}
 .sbx-shapes{grid-template-rows:none;row-gap:12px}
 .sbx-shape{grid-row:auto;grid-template-rows:none}
 .question-header{grid-template-columns:auto minmax(0,1fr)}
@@ -342,6 +347,9 @@ aside[data-more~=start] .nav-more[data-nav-more="-1"],aside[data-more~=end] .nav
 .section-header{grid-template-columns:auto minmax(0,1fr);padding:14px 12px;gap:10px}
 .section-title h2{font-size:22px}
 .section-body{padding:8px}
+.get-plugin{padding:12px;gap:8px}
+.get-plugin h2{font-size:22px}
+.get-plugin .term{font-size:11px}
 .section{margin-bottom:16px;border-radius:18px}
 /* the text of a card uses the full width: the index sits beside the name only */
 .question-header{padding:12px;gap:8px 10px}

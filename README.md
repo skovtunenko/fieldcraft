@@ -40,7 +40,7 @@ install command for the skills that you tick.
 
 ## Install
 
-Pick one: the [skills CLI](https://skills.sh/) or
+To choose skills, use the [skills CLI](https://skills.sh/) or
 [kasetto](https://kasetto.dev/). Both install into the current project.
 
 ```bash
@@ -54,6 +54,36 @@ npx skills add skovtunenko/fieldcraft --skill uv-only
 test -f kasetto.yaml || echo "agent: claude-code" > kasetto.yaml
 kst add https://github.com/skovtunenko/fieldcraft --skill uv-only --project
 ```
+
+To get all 16 skills at once, install the plugin for
+[Claude Code](https://code.claude.com/docs/en/discover-plugins) or
+[Codex](https://developers.openai.com/codex/plugins):
+
+```bash
+# Claude Code plugin: this repository is its own marketplace
+claude plugin marketplace add skovtunenko/fieldcraft
+claude plugin install fieldcraft@fieldcraft
+
+# Codex plugin: the repository is its marketplace too
+codex plugin marketplace add skovtunenko/fieldcraft
+codex plugin add fieldcraft@fieldcraft
+```
+
+The plugin also brings the skills that start without a phrase, such as
+`reply-contract` in each reply and `uv-only` for Python work.
+
+To update the plugin:
+
+```bash
+# Claude Code: refresh the marketplace, then update the plugin
+claude plugin marketplace update fieldcraft
+claude plugin update fieldcraft@fieldcraft
+
+# Codex
+codex plugin marketplace upgrade fieldcraft
+```
+
+A new or updated plugin loads in the agent's next session.
 
 By hand: copy `skills/<name>` into the skills folder of your agent.
 
@@ -76,22 +106,25 @@ Keep run results outside the repository.
 
 ```text
 skills/<name>/        the skill: SKILL.md, agents/, references/, assets/
+skills/               the plugin: all skills, and a plugin manifest for Claude Code and for Codex
 build/<name>/evals/   eval cases, grader prompts, fixtures, test scripts
 site/                 the website: build.mjs, the page, one card file for each skill
 .mise/tasks/          the check task and the site task
+.claude-plugin/       plugin marketplace for Claude Code
+.agents/plugins/      plugin marketplace for Codex
 ```
 
 This repository receives releases from a private source repository. A
 release has a calendar version, `vYYYY.MDD.N`: `v2027.105.2` is the second
-release of January 5, 2027. Each skill has its own version in
-`metadata.version` of its `SKILL.md`.
+release of January 5, 2027. The plugin has the version of the release. Each
+skill has its own version in `metadata.version` of its `SKILL.md`.
 
 ## Development
 
 The tasks need [mise](https://mise.jdx.dev/); it installs Node.js and uv.
 
 ```bash
-mise run check   # refuse new comments, check each skill's frontmatter and run the self-tests of the eval scripts
+mise run check   # refuse new comments, check the plugin files and each skill's frontmatter, and run the self-tests of the eval scripts
 mise run site    # build the website into _site/
 ```
 
