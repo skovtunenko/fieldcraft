@@ -1,7 +1,7 @@
 {
   "name": "fieldcraft",
-  "version": "2027.101.1",
-  "description": "16 agent skills for engineering work, skill audits, interviews, and how an agent talks to you.",
+  "version": "2027.101.2",
+  "description": "15 agent skills for engineering work, skill audits, interviews, and how an agent talks to you.",
   "author": {
     "name": "skovtunenko",
     "url": "https://github.com/skovtunenko"
@@ -15,7 +15,6 @@
     "./blunt-tone",
     "./catch-up",
     "./contract-mode",
-    "./drawio-skill",
     "./go-contract-mode",
     "./interview-helper-builder",
     "./mise-it",
