@@ -138,6 +138,8 @@ aside{position:sticky;top:calc(var(--header-height) + 16px);align-self:start;max
 .q-index{min-width:36px;height:30px;display:grid;place-items:center;color:var(--index-ink);font:italic 500 16px/1 var(--serif);padding:0 9px;background:var(--index-wash);border:1px solid var(--index-line);border-radius:999px;box-shadow:inset 0 0 0 1px var(--glint)}
 .q-title{margin:2px 0 0;font-family:var(--mono);font-size:17px;font-weight:650;line-height:1.4;letter-spacing:-.01em}
 .q-purpose{margin-top:5px;max-width:86ch;color:var(--muted);font-size:14px;line-height:1.55}
+.q-license{display:flex;align-items:flex-start;gap:6px;margin-top:8px;color:var(--warn);font-size:14px;font-weight:650;line-height:1.45}
+.q-license .ico{margin-top:2px}
 .q-tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center;max-width:330px}
 .kit-btn .ico:nth-of-type(2),.kit-btn[aria-pressed=true] .ico:nth-of-type(1){display:none}
 .kit-btn[aria-pressed=true] .ico:nth-of-type(2){display:inline}
@@ -346,7 +348,7 @@ aside[data-more-skills-at~=start] .nav-arrow-for-pointer[data-nav-more="-1"],asi
 .question-header{padding:12px;gap:8px 10px}
 .q-name-and-purpose{display:contents}
 .q-title{align-self:center;margin:0}
-.q-purpose{grid-column:1/-1;margin-top:0}
+.q-purpose,.q-license{grid-column:1/-1;margin-top:0}
 .question-body{padding:12px}
 .signal-panel{padding:11px 12px}
 .sheet,.term{padding:12px;font-size:12px}
