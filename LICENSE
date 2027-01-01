@@ -1,3 +1,14 @@
+The MIT License below covers this repository, except these two folders:
+
+  skills/drawio-skill/
+  build/drawio-skill/
+
+They are not under MIT. Their license is MITNC-1.0, in
+skills/drawio-skill/LICENSE. It grants no rights to Anthropic and its products.
+Third-party material in skills/drawio-skill/ keeps the license that its notices name.
+
+----------------------------------------------------------------------
+
 MIT License
 
 Copyright (c) 2026 Sergiy Kovtunenko

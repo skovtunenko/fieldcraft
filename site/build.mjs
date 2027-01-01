@@ -59,6 +59,7 @@ function skillAt(dir) {
   const cut = dir.lastIndexOf(`${sep}skills${sep}`), flowInMirroredBuildFolder = cut < 0 ? null : join(dir.slice(0, cut), "build", dir.slice(cut + 8), "flow.kdl");
   return {
     name, version, kind, state, frontmatter, description, read: file,
+    license: /^license:[ \t]*(\S+)/m.exec(frontmatter)?.[1] ?? "MIT",
     flow: flowInMirroredBuildFolder && existsSync(flowInMirroredBuildFolder) ? read(flowInMirroredBuildFolder) : null,
     fail: (message) => fail(`${name}: ${message}`),
     quote(path, text) {
@@ -98,6 +99,7 @@ for (const name of listed) {
   const card = (await import(pathToFileURL(path).href)).default(skill);
   if (!starts[card.start]) fail(`${name}: start must be one of ${Object.keys(starts).join(", ")}`);
   if (/^disable-model-invocation:\s*true\s*$/m.test(skill.frontmatter)) fail(`${name}: the frontmatter has disable-model-invocation; a published skill starts on a phrase or automatically`);
+  if ((skill.license === "MIT") === Boolean(card.license)) fail(`${name}: SKILL.md says the license is ${skill.license}; a card names its license only when it is not MIT`);
   if (!card.say) fail(`${name}: say is missing`);
   if (card.start === "phrase" && !skill.description.includes(`"${card.say}"`)) fail(`${name}: the description no longer names the phrase "${card.say}"`);
   for (const [field, max] of Object.entries(MAX_WORDS)) if (!card[field] || words(card[field]) > max) fail(`${name}: ${field} is missing or has more than ${max} words`);
@@ -174,7 +176,7 @@ function article(name, index) {
   const facts = (card.facts ?? []).map((fact) => `<span class="pill">${esc(fact)}</span>`).join("");
   const github = (file, path, href) => externalLinkTile({href, mark: `<span class="dest-mark">${icon(file)}</span>`, name: path, where: "github.com", accessibleName: `${path} of ${name} on github.com, opens in a new tab`});
   return `<article class="question" id="${name}" data-skill="${name}" data-kind="${skill.kind}" data-start="${card.start}">
-<header class="question-header"><div class="q-index">${index}</div><div class="q-name-and-purpose"><h3 class="q-title">${name}</h3><p class="q-purpose">${inline(card.does)}</p></div>
+<header class="question-header"><div class="q-index">${index}</div><div class="q-name-and-purpose"><h3 class="q-title">${name}</h3><p class="q-purpose">${inline(card.does)}</p>${card.license ? `<p class="q-license">${icon("alert")}<span>${inline(card.license)}</span></p>` : ""}</div>
 <div class="q-tools"><span class="pill">${esc(kindLabelsInPageOrder[skill.kind].label)} · ${esc(stateLabels[skill.state])} · v${esc(skill.version)}</span><button type="button" class="btn small kit-btn js-only" data-kit="${name}" aria-pressed="false">${icon("plus")}${icon("check")}Add to kit<span class="sr-only"> ${name}</span></button></div>
 <div class="dock">${github("file", "SKILL.md", blob(name, "SKILL.md"))}${github("target", "Evals", `https://github.com/${repo}/tree/main/build/${name}/evals`)}${flowLink(skill)}</div></header>
 <div class="question-body"><div class="card-top"><div class="signal-panel negative"><div class="signal-panel-title">${icon("alert")}Problem</div><p>${inline(card.problem)}</p></div><div class="signal-panel positive"><div class="signal-panel-title">${icon("star")}Why use it</div><p>${inline(card.why)}</p></div></div>
@@ -199,6 +201,7 @@ const filters = filter("all", "All", listed.length, true) + Object.entries(start
 const count = COUNT_WORDS[listed.length] ?? String(listed.length);
 const slots = {
   works: worksNav("fieldcraft"),
+  licenseExceptions: listed.filter((name) => cards.get(name).license).map((name) => `. <a href="#${name}">${name}</a> is under ${inline(cards.get(name).license)}`).join(""),
   style: `${style}\n${worksCss}`, sections, nav, chips, filters, repo,
   script: read(join(SITE, "site.js")),
   count: String(listed.length),

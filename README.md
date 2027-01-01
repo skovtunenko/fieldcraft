@@ -3,8 +3,8 @@
 [![website](https://img.shields.io/badge/website-skovtunenko.github.io%2Ffieldcraft-5d7048)](https://skovtunenko.github.io/fieldcraft/)
 [![check](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml/badge.svg?event=pull_request)](https://github.com/skovtunenko/fieldcraft/actions/workflows/check.yml?query=event%3Apull_request)
 [![release](https://img.shields.io/github/v/release/skovtunenko/fieldcraft?sort=date)](https://github.com/skovtunenko/fieldcraft/releases/latest)
-[![license](https://img.shields.io/github/license/skovtunenko/fieldcraft)](https://github.com/skovtunenko/fieldcraft/blob/main/LICENSE)
-[![skills](https://img.shields.io/badge/skills-15-blue)](#skills)
+[![license](https://img.shields.io/badge/license-MIT%2C%20drawio--skill%3A%20MITNC--1.0-blue)](#license)
+[![skills](https://img.shields.io/badge/skills-16-blue)](#skills)
 [![agents](https://img.shields.io/badge/agents-Claude%20Code%20%C2%B7%20Codex-6e56cf)](#install)
 [![evals](https://img.shields.io/badge/evals-uv%20%C2%B7%20node-de5fe9)](#evals)
 
@@ -26,6 +26,7 @@ install command for the skills that you tick.
 | [`blunt-tone`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/blunt-tone/SKILL.md) | rewrites prose so it is easier to read, without a change in meaning | you say "use blunt tone" |
 | [`catch-up`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/catch-up/SKILL.md) | tells you where a long conversation stands, checked against the workspace, with one verdict: done, drop, continue here, compact, or new session | you say "catch up" or "catch me up" |
 | [`contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/contract-mode/SKILL.md) | designs the contract of a change with you in a project in any programming language and writes it into the project as statically checked code, with stubs in place of behavior | you say "use contract mode" |
+| [`drawio-skill`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/drawio-skill/SKILL.md) | creates, edits, converts, checks, and exports editable draw.io diagrams with the local draw.io CLI and no online service; a fork of [Agents365-ai/drawio-skill](https://github.com/Agents365-ai/drawio-skill). [Not MIT](#license): MITNC-1.0 | you ask for draw.io or an editable diagram |
 | [`go-contract-mode`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/go-contract-mode/SKILL.md) | designs the contract of a Go feature with you and writes it into the project as code that compiles, with stubs in place of behavior | you say "go contract mode" |
 | [`interview-helper-builder`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/interview-helper-builder/SKILL.md) | builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback: questions, signals to rate, a timer, and a scorecard | you say "use interview helper builder" |
 | [`mise-it`](https://github.com/skovtunenko/fieldcraft/blob/main/skills/mise-it/SKILL.md) | turns repeated steps into documented [mise](https://mise.jdx.dev/) tasks that a person and an agent both run | you say "mise it" |
@@ -54,7 +55,7 @@ test -f kasetto.yaml || echo "agent: claude-code" > kasetto.yaml
 kst add https://github.com/skovtunenko/fieldcraft --skill uv-only --project
 ```
 
-To get all 15 skills at once, install the plugin for
+To get all 16 skills at once, install the plugin for
 [Claude Code](https://code.claude.com/docs/en/discover-plugins) or
 [Codex](https://developers.openai.com/codex/plugins):
 
@@ -145,4 +146,18 @@ problem or to suggest a skill.
 
 ## License
 
-MIT, see [`LICENSE`](https://github.com/skovtunenko/fieldcraft/blob/main/LICENSE).
+MIT, see [`LICENSE`](https://github.com/skovtunenko/fieldcraft/blob/main/LICENSE),
+for everything except `drawio-skill`:
+
+| Folder | License |
+| --- | --- |
+| `skills/drawio-skill/`, `build/drawio-skill/` | [MITNC-1.0](https://github.com/skovtunenko/fieldcraft/blob/main/skills/drawio-skill/LICENSE), not MIT: Anthropic and its products get no rights |
+| every other folder | MIT |
+
+`drawio-skill` is a fork and keeps the license of its author, which is not an
+open source license. The products of Anthropic include Claude. Section 2(c) leaves
+independent users free to use the skill "with their own chosen tools or services for
+their own non-Anthropic purposes". The upstream code
+up to v3.5.2 is also available under
+[MIT](https://github.com/skovtunenko/fieldcraft/blob/main/skills/drawio-skill/LICENSE-MIT).
+The `data/` folder of the skill holds the licenses of the bundled shape index and logos.
