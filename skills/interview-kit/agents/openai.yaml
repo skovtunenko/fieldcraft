@@ -1,0 +1,6 @@
+interface:
+  display_name: "Interview Kit"
+  short_description: "Build candidate-specific offline interview kit HTML"
+  default_prompt: "Use $interview-kit to turn this role and candidate context into an approved interview plan and a standalone local HTML interview kit."
+policy:
+  allow_implicit_invocation: true

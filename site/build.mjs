@@ -3,7 +3,7 @@
 // node build.mjs --out <dir> <skill-dir>...   (Node 22+, no packages, no network)
 //
 // Each fact has one source. The build reads from the skill folders: the versions, the palette
-// (the :root tokens of the interview-helper-builder page template), each quote, and each excerpt.
+// (the :root tokens of the interview-kit page template), each quote, and each excerpt.
 // A quote or an anchor that the skill no longer contains stops the build.
 import assert from "node:assert/strict";
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from "node:fs";
@@ -106,8 +106,8 @@ for (const name of listed) {
   cards.set(name, card);
 }
 
-const tokens = /:root\{([^}]*)\}/.exec(skills.get("interview-helper-builder")?.read("assets/interview-helper-template.html") ?? fail("interview-helper-builder is not among the skill folders; the site takes its palette from that skill"))?.[1]
-  ?? fail("the page template of interview-helper-builder has no :root block of tokens");
+const tokens = /:root\{([^}]*)\}/.exec(skills.get("interview-kit")?.read("assets/interview-kit-template.html") ?? fail("interview-kit is not among the skill folders; the site takes its palette from that skill"))?.[1]
+  ?? fail("the page template of interview-kit has no :root block of tokens");
 const css = read(join(SITE, "site.css"));
 const dark = /@media screen\{:root\[data-theme=dark\]\{([^}]*)\}\}/.exec(css)?.[1] ?? fail("site.css has no :root[data-theme=dark] block in @media screen");
 const names = (text) => new Set([...text.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));

@@ -47,7 +47,7 @@ Some content cannot be converted and remains HTML/raster: tables, lists, links, 
 | `shape=cylinder3;` | cylinder — databases |
 | `swimlane;` | group/container with title bar |
 
-For **vendor/branded icons** (AWS/Azure/GCP/Cisco/Kubernetes) and any non-trivial shape, don't guess the `shape=mxgraph.*` name — a wrong name renders as a blank box. Run `python3 <this-skill-dir>/scripts/shapesearch.py "<keywords>"` to get the exact official style + size, or see `references/shapes.md` for the hand-writable cheatsheet. For AI/LLM vendor logos use `scripts/local_aiicons.py` (embedded, offline; see `references/local-ai-icons.md`); for Databricks and other brands without a stencil use a labelled generic shape (offline policy: no remote icons).
+For **vendor/branded icons** (AWS/Azure/GCP/Cisco/Kubernetes) and any non-trivial shape, don't guess the `shape=mxgraph.*` name — a wrong name renders as a blank box. Run `python3 <this-skill-dir>/scripts/shapesearch.py "<keywords>"` to get the exact official style + size, or see `references/shapes.md` for the hand-writable cheatsheet. For **AI/LLM brand logos** (OpenAI, Claude, Gemini, …), which draw.io has none of, use `python3 <this-skill-dir>/scripts/aiicons.py "<brand>"`.
 
 ### Required properties
 

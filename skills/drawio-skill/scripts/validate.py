@@ -35,10 +35,12 @@ containers (waypoints are stored in the edge parent's coordinate system, so a
 swimlane-parented edge's points shift by the swimlane origin).
 
 Offline gate (error E-EXTERNAL-REF, local change): any remote resource the
-diagram would load or link to — an http(s)/ftp/ws URL in a ``style`` (also
-URL-encoded, e.g. ``fontSource=``), in a ``link``/``href``/``src``/``image``
-attribute, or in an ``src=``/``href=``/``url(`` inside an HTML label. Plain URL
-text in a label is not fetched and passes; ``data:`` URIs pass.
+diagram would load or link to — an http(s)/ftp/ws or protocol-relative
+(``//host/…``) URL in a ``style`` (also URL-encoded, e.g. ``fontSource=``), in
+a ``link``/``href``/``src``/``image`` attribute, in the page's
+``backgroundImage`` or ``extFonts``, or in an ``src=``/``href=``/``url(`` inside
+an HTML label. Plain URL text in a label is not fetched and passes; ``data:``
+URIs pass.
 
 Content checks (local change): a vertex with no visible label (warning
 W-EMPTY-LABEL) unless it is a container, an edge label, a small swatch, or a
@@ -71,13 +73,14 @@ import safe_xml
 
 RESERVED = {"0", "1"}
 
-# Offline gate: URL schemes that reach the network, and the places a renderer
-# loads or links them from.
-REMOTE_URL = re.compile(r"(?i)\b(?:https?|ftp|wss?)://[^\s\"'<>;)]+")
-LINK_ATTRS = {"link", "href", "src", "image"}
+# Offline gate: URLs that reach the network, and the places a renderer loads or
+# links them from. A bare // counts only where a value starts: base64 holds // too.
+REMOTE_URL = re.compile(
+    r"(?i)(?:\b(?:https?|ftp|wss?)://|(?<![^=\"'(^])//(?=[\w\[]))[^\s\"'<>;)|]+")
+LINK_ATTRS = {"link", "href", "src", "image", "backgroundImage", "extFonts"}
 HTML_RESOURCE = re.compile(
     r"(?i)(?:\b(?:src|href)\s*=\s*[\"']?\s*|url\(\s*[\"']?\s*|@import\s+[\"']?\s*)"
-    r"((?:https?|ftp|wss?)://[^\s\"'<>;)]+)"
+    r"((?:(?:https?|ftp|wss?):)?//[^\s\"'<>;)]+)"
 )
 
 
@@ -395,6 +398,11 @@ def external_refs(diagram):
     for el in diagram.iter():
         subject = el.get("id") or el.tag
         for key, raw in el.attrib.items():
+            if key == "backgroundImage":  # JSON, where \/ and \u002f also spell a slash
+                try:
+                    raw = json.dumps(json.loads(raw))
+                except ValueError:
+                    pass
             if key == "style" or key in LINK_ATTRS:
                 urls = REMOTE_URL.findall(urllib.parse.unquote(raw))
             else:

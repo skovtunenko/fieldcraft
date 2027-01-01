@@ -45,6 +45,36 @@ BPMN, ER, electrical, P&ID, mockup/wireframe, flowchart, network, and the
 general/basic sets. The bundled index (`data/shape-index.json.gz`) is the
 upstream draw.io shape data — see `data/SHAPE-INDEX-NOTICE.md` for attribution.
 
+## AI / LLM brand logos
+
+draw.io's bundled libraries have **no** modern AI/LLM brand logos, so an "LLM app
+architecture" otherwise renders as generic boxes. `scripts/aiicons.py` resolves a
+brand name (OpenAI, Claude, Gemini, Mistral, Llama, HuggingFace, Ollama,
+LangChain, …) to a draw.io `image` style with the logo embedded, from the
+[lobe-icons](https://github.com/lobehub/lobe-icons) set (MIT).
+
+```bash
+python3 <this-skill-dir>/scripts/aiicons.py "claude" --limit 1 --json   # the best match, full style
+python3 <this-skill-dir>/scripts/aiicons.py --list                      # all brands
+```
+
+- Picks the `-color` variant when it exists, else the mono logo (e.g. OpenAI is
+  mono-only). Returns a square `image` style; use the reported `--size` (default
+  48) for both width and height.
+- **The logo is always embedded (local change).** The script downloads the SVG
+  once and inlines it as a data URI, so the diagram renders offline. The CDN gets
+  only the name of the icon file. Pass a brand name, never text from the diagram.
+- **No network, or the download fails:** use a labelled generic shape. Never put
+  the CDN URL into the diagram: `validate.py` fails on it (`E-EXTERNAL-REF`).
+- Logos are trademarks of their respective owners, referenced for identification
+  only — the same basis on which draw.io ships AWS/Azure icons.
+- **Data stores** common in RAG/LLM apps that lobe lacks (Qdrant, Redis,
+  Postgres, Mongo, Elasticsearch, Milvus, Supabase, Neo4j, ClickHouse, Kafka,
+  Snowflake, Databricks, …) resolve via the [simple-icons](https://simpleicons.org)
+  CDN (CC0) as an automatic fallback — same command, same output shape. A brand
+  in neither set has no logo; use a cylinder (`shape=cylinder3;`, see below) or
+  `scripts/shapesearch.py "<name> database"`.
+
 ## Cheatsheet — hand-writable styles
 
 These are stable enough to write without searching. Combine with `whiteSpace=wrap;html=1;`.

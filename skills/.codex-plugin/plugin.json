@@ -1,7 +1,7 @@
 {
   "name": "fieldcraft",
-  "version": "2027.101.3",
-  "description": "16 agent skills for engineering work, skill audits, interviews, and how an agent talks to you. License by folder: drawio-skill is under MITNC-1.0, not MIT (Anthropic and its products get no rights); every other folder is under MIT.",
+  "version": "2027.101.4",
+  "description": "17 agent skills for engineering work, skill audits, interviews, and how an agent talks to you. License by folder: drawio-skill is under MITNC-1.0, not MIT (Anthropic and its products get no rights); every other folder is under MIT.",
   "author": {
     "name": "skovtunenko",
     "url": "https://github.com/skovtunenko"
@@ -17,8 +17,9 @@
     "./contract-mode",
     "./drawio-skill",
     "./go-contract-mode",
-    "./interview-helper-builder",
+    "./interview-kit",
     "./mise-it",
+    "./napkin",
     "./orchestrator",
     "./python-contract-mode",
     "./reply-contract",
@@ -29,7 +30,7 @@
   ],
   "interface": {
     "displayName": "Fieldcraft",
-    "shortDescription": "16 agent skills for engineering work, skill audits and interviews.",
+    "shortDescription": "17 agent skills for engineering work, skill audits and interviews.",
     "developerName": "skovtunenko",
     "category": "Productivity",
     "websiteURL": "https://skovtunenko.github.io/fieldcraft/"

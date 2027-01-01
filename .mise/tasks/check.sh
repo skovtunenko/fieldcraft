@@ -44,7 +44,7 @@ echo "$count skills passed"
 uv run --quiet --script build/reply-contract/evals/check_reply.py --self-test
 uv run --quiet --script build/ste-docs/evals/check_ste.py --self-test
 uv run --quiet --script build/ste-docs/evals/check_cases.py --self-test
-bash build/interview-helper-builder/evals/scripts/test_generator.sh
+bash build/interview-kit/evals/scripts/test_generator.sh
 audit=build/auditing-skill-best-practices/evals/scripts
 for test in check_mechanical render_review_page render_report stale_scope source_hashes; do
   uv run --quiet --script "$audit/test_$test.py"
