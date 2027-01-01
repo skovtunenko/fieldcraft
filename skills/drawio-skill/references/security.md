@@ -9,10 +9,12 @@ publishing, or when an environment asks what the skill can access.
   have no online fallback: the diagrams.net URL encoder was removed.
 - `validate.py` fails with `E-EXTERNAL-REF` on any remote resource in a diagram
   (style URLs including `fontSource=`, `link`/`href`/`src`/`image` attributes,
-  `src=`/`href=`/`url(` in HTML labels).
-- AI/LLM vendor logos come only from the checked local set
-  (`scripts/local_aiicons.py`, `references/local-ai-icons.md`): embedded as a
-  data URI, never fetched.
+  the page's `backgroundImage` and `extFonts`, `src=`/`href=`/`url(` in HTML
+  labels), also when the address starts with `//` instead of a scheme.
+- `scripts/aiicons.py` is the only script with network access. It downloads a
+  brand logo from unpkg or the simple-icons CDN and embeds it as a data URI. The
+  CDN sees the name of the icon file, the IP address and the client name
+  `drawio-skill`, and no part of the diagram. An opened or exported diagram needs no network.
 
 ## Default behavior
 

@@ -1,10 +1,10 @@
 ---
 name: drawio-skill
-description: Creates, edits, converts, checks, and exports editable draw.io diagrams offline, with the local draw.io CLI. Use when the user asks for draw.io, diagrams.net, or an editable diagram; prefer Mermaid or PlantUML when a diagram as code is enough.
+description: Creates, edits, converts, checks, and exports editable draw.io diagrams with the local draw.io CLI. Use when the user asks for draw.io, diagrams.net, or an editable diagram; prefer Mermaid or PlantUML when a diagram as code is enough.
 license: LicenseRef-MITNC-1.0
 allowed-tools: [Bash, Read, Write]
 metadata:
-  version: "2027.101.2"
+  version: "2027.101.4"
   kind: tool
   state: stateful
   inspired-by: "https://github.com/Agents365-ai/drawio-skill"
@@ -39,13 +39,15 @@ missing CLI.
 
 ## Offline only
 
-Treat every diagram as confidential. Nothing leaves the machine:
+Treat every diagram as confidential. No part of it leaves the machine:
 
 - Render, export and inspect only with the local draw.io CLI.
 - Never put a remote resource into a diagram: no `image=https://…`, no
   `fontSource=` web fonts, no external `link=` or HTML `src=`/`href=`. Use
   built-in draw.io shapes and stencils (`mxgraph.aws4.*`, `mxgraph.azure.*`,
   `mxgraph.gcp2.*`, `mxgraph.kubernetes.*`, …) or a `data:` URI.
+- The only download is a brand logo through `scripts/aiicons.py`, which embeds it.
+  Pass it a brand name, never text from the diagram.
 - `validate.py` reports any such reference as `E-EXTERNAL-REF`, which fails
   the run. Fix it; do not work around it.
 
@@ -70,7 +72,7 @@ Treat every diagram as confidential. Nothing leaves the machine:
 | Rendered before/after/diff images as a PR review comment | Use `prdiff.py`; read `references/pr-bot.md` |
 | Existing `.drawio` to HTML/PPTX/Mermaid/Markdown/animation/runbook | Read `references/toolbox.md`; `diagramctl.py transform` exposes the existing tools |
 | Pipeline, journey, or subsystem map drawn as a metro/subway map | Use `tubemap.py`; read `references/tubemap.md` |
-| Shape or cloud/vendor icon | Read `references/shapes.md`; never guess shape names. AI/LLM vendor logos (OpenAI, Claude, Gemini, LangChain, ...): use `scripts/local_aiicons.py`, read `references/local-ai-icons.md`. Other brand logos without a built-in stencil (Databricks): use a labelled generic shape |
+| Shape, cloud/vendor, or AI icon | Read `references/shapes.md`; never guess shape names. A brand with no stencil and no logo there: use a labelled generic shape |
 | Learn/apply/manage a visual style | Read `references/style-presets.md` |
 | Extract a reusable style from an existing diagram or theme | Read `references/style-extraction.md` |
 | Existing image to editable diagram (screenshot, whiteboard photo, legacy PNG) | Read `references/derasterize.md` |

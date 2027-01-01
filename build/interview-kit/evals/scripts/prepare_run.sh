@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Build an isolated behavioral-eval run, or verify its skill copy is unchanged.
+#   prepare_run.sh <scenario> <run-dir>   -> <run-dir>/{skill/,workspace/,skill.manifest}
+#   prepare_run.sh --verify <run-dir>     -> exit 1 and list paths if skill/ changed
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+while [ ! -d "$root/skills" ]; do
+  [ "$root" = / ] && { echo "no skills/ folder above $0" >&2; exit 1; }
+  root="$(dirname "$root")"
+done
+public_skill_md="$root/skills/interview-kit/SKILL.md"
+bucket_skill_mds=("$root"/skills/*/interview-kit/SKILL.md)
+skill_root="$(cd "$(dirname "$(ls "$public_skill_md" "${bucket_skill_mds[@]}" 2>/dev/null | head -1)")" && pwd)"
+
+usage() {
+  echo "usage: $0 <scenario> <run-dir> | --verify <run-dir>" >&2
+  exit 2
+}
+
+agent_harness_write_log=.cc-writes
+sorted_sha256_manifest() {
+  (cd "$1" && find -L . \( -name .git -o -name "$agent_harness_write_log" \) -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256)
+}
+
+[[ $# -eq 2 ]] || usage
+
+if [[ $1 == --verify ]]; then
+  run_dir="$2"
+  [[ -f "$run_dir/skill.manifest" && -d "$run_dir/skill" ]] || { echo "not a prepared run: $run_dir" >&2; exit 2; }
+  current="$(sorted_sha256_manifest "$run_dir/skill")"
+  diffs="$(awk '
+    { p = substr($0, 67) }  # shasum line: 64-hex hash, two spaces, path
+    NR == FNR { old[p] = $1; next }
+    { if (!(p in old)) print "added " p; else if (old[p] != $1) print "changed " p; delete old[p] }
+    END { for (p in old) print "removed " p }
+  ' "$run_dir/skill.manifest" <(printf '%s\n' "$current") | LC_ALL=C sort)"
+  if [[ -n $diffs ]]; then
+    echo "SKILL COPY MODIFIED"
+    printf '%s\n' "$diffs"
+    exit 1
+  fi
+  echo "SKILL COPY UNCHANGED"
+  exit 0
+fi
+
+scenario="$1"
+run_dir="$2"
+fixture="$(dirname "${BASH_SOURCE[0]}")/../fixtures/$scenario"
+[[ -d $fixture ]] || { echo "no fixture: $fixture" >&2; exit 2; }
+if [[ -e $run_dir ]] && [[ -n "$(ls -A "$run_dir")" ]]; then
+  echo "run dir not empty: $run_dir" >&2
+  exit 2
+fi
+
+mkdir -p "$run_dir/skill" "$run_dir/workspace"
+rsync -a --exclude '/evals/' --exclude "$agent_harness_write_log/" "$skill_root/" "$run_dir/skill/"
+cp -R "$fixture/." "$run_dir/workspace/"
+sorted_sha256_manifest "$run_dir/skill" > "$run_dir/skill.manifest"
+echo "skill:     $(cd "$run_dir/skill" && pwd)"
+echo "workspace: $(cd "$run_dir/workspace" && pwd)"

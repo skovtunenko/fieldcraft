@@ -65,8 +65,8 @@ Fail the build on errors.
 ```
 
 Maps to a policy file + `diagramctl.py test`. Better: commit the IR JSON and
-wire the `drawio-architecture-test` GitHub Action (see
-`references/ci-gate.md`) so this runs on every PR.
+run that command in your own CI workflow (see `references/ci-gate.md`), so this
+runs on every PR.
 
 ## Multi-view projection
 

@@ -14,6 +14,6 @@ export default (skill) => ({
   does: "Creates, edits, converts, checks, and exports diagrams as editable `.drawio` files. The source can be a description, code, Terraform, Kubernetes manifests, SQL, or an API schema. A fork of [Agents365-ai/drawio-skill](https://github.com/Agents365-ai/drawio-skill) that works with the local draw.io CLI only.",
   problem: "An agent writes draw.io XML without a look at the result: labels overlap, lines cross boxes, and an image or a preview link points to an outside server.",
   why: "You get a file that you can go on editing, checked by a script and in an exported image. The check fails on a shape with a remote image, web font or external link.",
-  facts: [`${skill.files("data/local-ai-icons").length} bundled AI vendor logos`],
+  facts: ["Brand logos are downloaded by name and embedded; no part of your diagram is sent"],
   exhibit: evalCaseD3(skill),
 });
