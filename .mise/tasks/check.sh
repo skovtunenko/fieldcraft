@@ -6,13 +6,8 @@ set -euo pipefail
 node .mise/scripts/check_comments.mjs
 node .mise/scripts/check_plugins.mjs
 
-# The skills CLI and kasetto read name and description; each skill also carries a quoted metadata.version.
-status=0
-count=0
-for file in skills/*/SKILL.md; do
-  [ -e "$file" ] || break
-  count=$((count + 1))
-  awk -v file="$file" -v dir="$(basename "$(dirname "$file")")" '
+frontmatter_fits_skills_cli_and_kasetto() {
+  awk -v file="$1" -v dir="$(basename "$(dirname "$1")")" '
     NR == 1 { if ($0 != "---") exit; next }
     $0 == "---" { closed = 1; exit }
     /^[^ \t]/ { desc = 0; meta = 0 }
@@ -28,7 +23,15 @@ for file in skills/*/SKILL.md; do
       if (!version) { print file ": metadata.version is missing or not a quoted string"; bad = 1 }
       exit bad
     }
-  ' "$file" || status=1
+  ' "$1"
+}
+
+status=0
+count=0
+for file in skills/*/SKILL.md; do
+  [ -e "$file" ] || break
+  count=$((count + 1))
+  frontmatter_fits_skills_cli_and_kasetto "$file" || status=1
 done
 
 if [ "$count" -eq 0 ]; then

@@ -11,14 +11,13 @@ import {basename, join, resolve, sep} from "node:path";
 import {pathToFileURL} from "node:url";
 import {parseArgs} from "node:util";
 import {deflateRawSync} from "node:zlib";
-import {kinds, playground, repo, starts, states} from "./catalog.mjs";
+import {kindLabelsInPageOrder, playground, repo, starts, stateLabels} from "./catalog.mjs";
 import {esc, icon, inline} from "./exhibits.mjs";
 import {worksCss, worksNav} from "./works.mjs";
 
 const SITE = import.meta.dirname;
 const MAX_WORDS = {does: 60, problem: 30, why: 35};
-// characters: SkillFlow's Copy link refuses a longer link, as some browsers and chats cut it
-const LINK_LIMIT = 32_000;
+const MAX_LINK_CHARACTERS_THAT_SKILLFLOW_COPIES = 32_000;
 const COUNT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
 const fail = (message) => { console.error(`build: ${message}`); process.exit(1); };
@@ -44,10 +43,10 @@ function choice(frontmatter, key, known) {
   const value = lines.length === 1 && /^[ \t]+([a-z]+)[ \t]*$/.exec(lines[0].slice(key.length + 3))?.[1];
   return Object.hasOwn(known, value) ? value : null;
 }
-assert.equal(choice("metadata:\n  version: \"1\"\n  kind: mode\n  state: stateless", "kind", kinds), "mode");
-assert.equal(choice("metadata:\n  version: \"1\"\n  kind: mode\n  state: stateless", "state", states), "stateless");
+assert.equal(choice("metadata:\n  version: \"1\"\n  kind: mode\n  state: stateless", "kind", kindLabelsInPageOrder), "mode");
+assert.equal(choice("metadata:\n  version: \"1\"\n  kind: mode\n  state: stateless", "state", stateLabels), "stateless");
 for (const invalid of ["", "  kind: action", "  kind: tool\n  kind: rule", "  notes: |\n    kind: rule"]) {
-  assert.equal(choice("metadata:\n" + invalid, "kind", kinds), null);
+  assert.equal(choice("metadata:\n" + invalid, "kind", kindLabelsInPageOrder), null);
 }
 
 function skillAt(dir) {
@@ -55,7 +54,7 @@ function skillAt(dir) {
   const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(file("SKILL.md"))?.[1] ?? fail(`${at("SKILL.md")} has no frontmatter`);
   const version = /^metadata:\n(?:[ \t]+.*\n)*?[ \t]+version:\s*"([^"]+)"/m.exec(`${frontmatter}\n`)?.[1] ?? fail(`${at("SKILL.md")} has no metadata.version`);
   const one = (key, known) => choice(frontmatter, key, known) ?? fail(`${at("SKILL.md")} needs exactly one metadata.${key}: ${Object.keys(known).join(", ")}`);
-  const kind = one("kind", kinds), state = one("state", states);
+  const kind = one("kind", kindLabelsInPageOrder), state = one("state", stateLabels);
   const description = /^description:[ \t]*(.*(?:\n[ \t]+.*)*)/m.exec(frontmatter)?.[1] ?? fail(`${at("SKILL.md")} has no description`);
   const cut = dir.lastIndexOf(`${sep}skills${sep}`), flowInMirroredBuildFolder = cut < 0 ? null : join(dir.slice(0, cut), "build", dir.slice(cut + 8), "flow.kdl");
   return {
@@ -85,7 +84,7 @@ if (skills.size !== dirs.length) fail("two skill folders have the same name");
 const SAFE_UNESCAPED_IN_IDS_LINKS_AND_COMMANDS = /^[a-z0-9-]+$/;
 for (const name of skills.keys()) if (!SAFE_UNESCAPED_IN_IDS_LINKS_AND_COMMANDS.test(name)) fail(`skill folder "${name}": a name has only lower-case letters, digits, and hyphens`);
 
-const groups = Object.entries(kinds).map(([kind, {title}]) => ({
+const groups = Object.entries(kindLabelsInPageOrder).map(([kind, {title}]) => ({
   kind, title,
   skills: [...skills.values()].filter((skill) => skill.kind === kind).map((skill) => skill.name).sort(),
 })).filter((group) => group.skills.length);
@@ -108,13 +107,13 @@ for (const name of listed) {
 const tokens = /:root\{([^}]*)\}/.exec(skills.get("interview-helper-builder")?.read("assets/interview-helper-template.html") ?? fail("interview-helper-builder is not among the skill folders; the site takes its palette from that skill"))?.[1]
   ?? fail("the page template of interview-helper-builder has no :root block of tokens");
 const css = read(join(SITE, "site.css"));
-const dark = /:root\[data-theme=dark\]\{([^}]*)\}/.exec(css)?.[1] ?? fail("site.css has no :root[data-theme=dark] block");
+const dark = /@media screen\{:root\[data-theme=dark\]\{([^}]*)\}\}/.exec(css)?.[1] ?? fail("site.css has no :root[data-theme=dark] block in @media screen");
 const names = (text) => new Set([...text.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
 const definedInLightTheme = names(`${tokens};${css.replace(dark, "")}`);
 for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) if (!definedInLightTheme.has(name)) fail(`site.css uses ${name}, which site.css and the template do not define`);
 for (const name of names(dark)) if (!definedInLightTheme.has(name)) fail(`site.css sets ${name} for the dark theme only`);
-// the dark values apply twice: on a chosen dark theme, and on a dark system when the reader chose no theme; paper stays light
-const style = `:root{${tokens}}\n${css}\n@media screen and (prefers-color-scheme:dark){:root:not([data-theme=light]){${dark}}}`;
+const darkSystemOnScreenUnlessReaderChoseLight = `@media screen and (prefers-color-scheme:dark){:root:not([data-theme=light]){${dark}}}`;
+const style = `:root{${tokens}}\n${css}\n${darkSystemOnScreenUnlessReaderChoseLight}`;
 
 const blob = (name, path) => `https://github.com/${repo}/blob/main/skills/${name}/${path.split("/").map(encodeURIComponent).join("/")}`;
 
@@ -150,20 +149,22 @@ function ribbon(nodes) {
   return `<svg class="sf-ribbon" viewBox="0 0 ${width} 18" width="${width}" height="18" aria-hidden="true" focusable="false"><path class="sf-edge" d="M6 ${Y}H${width - 6}${ticks.join("")}"/>${marks.join("")}</svg>`;
 }
 
-/** A link that leaves the site, as a tile that names where it goes. `label` is the full accessible name; it contains the visible text. */
-const dest = ({href, cls = "", mark, name, where, label, extra = ""}) => `<a class="dest${cls}" href="${href}" target="_blank" rel="noopener" aria-label="${esc(label)}">${mark}<span class="dest-body"><span class="dest-name">${name}</span><span class="dest-where">${where}</span></span>${icon("external")}${extra}</a>`;
+const externalLinkTile = ({href, cls = "", mark, name, where, accessibleName, extra = ""}) => {
+  assert(accessibleName.startsWith(name), `the accessible name "${accessibleName}" does not start with the visible "${name}"`);
+  return `<a class="dest${cls}" href="${href}" target="_blank" rel="noopener" aria-label="${esc(accessibleName)}">${mark}<span class="dest-body"><span class="dest-name">${name}</span><span class="dest-where">${where}</span></span>${icon("external")}${extra}</a>`;
+};
 
 function flowLink(skill) {
   if (skill.flow === null) return "";
   const link = `${playground}#kdl=${deflateRawSync(skill.flow).toString("base64url")}`;
-  if (link.length > LINK_LIMIT) skill.fail(`the link to its flow has ${link.length} characters, more than ${LINK_LIMIT}`);
+  if (link.length > MAX_LINK_CHARACTERS_THAT_SKILLFLOW_COPIES) skill.fail(`the link to its flow has ${link.length} characters, more than ${MAX_LINK_CHARACTERS_THAT_SKILLFLOW_COPIES}`);
   const nodes = flowNodes(skill.flow, skill.fail);
   const mix = ["llm", "code", "human"].map((by) => [by, nodes.filter((node) => node.by === by).length]).filter(([, n]) => n);
   const host = new URL(playground);
-  return dest({
+  return externalLinkTile({
     href: link, cls: " dest-flow", name: "Flow graph", where: esc(`${host.host}${host.pathname.replace(/\/play\/$/, "")}`),
     mark: `<span class="sf-mark">${icon("skillflow")}</span>`,
-    label: `Flow graph of ${skill.name} in SkillFlow, ${nodes.length} nodes: ${mix.map(([by, n]) => `${n} ${by}`).join(", ")}. Opens ${host.host} in a new tab`,
+    accessibleName: `Flow graph of ${skill.name} in SkillFlow, ${nodes.length} nodes: ${mix.map(([by, n]) => `${n} ${by}`).join(", ")}. Opens ${host.host} in a new tab`,
     extra: `<span class="sf-strip">${ribbon(nodes)}<span class="sf-legend" title="Counted from flow.kdl when the site is built: each step, decide, and gate, by the executor that the flow names">${`<span class="sf-total">${nodes.length} nodes · who acts:</span>`}${mix.map(([by, n]) => `<span class="sf-key by-${by}"><i></i>${n} ${by}</span>`).join("")}</span></span>`,
   });
 }
@@ -171,10 +172,10 @@ function flowLink(skill) {
 function article(name, index) {
   const card = cards.get(name), skill = skills.get(name);
   const facts = (card.facts ?? []).map((fact) => `<span class="pill">${esc(fact)}</span>`).join("");
-  const github = (file, path, href) => dest({href, mark: `<span class="dest-mark">${icon(file)}</span>`, name: path, where: "github.com", label: `${path} of ${name} on github.com, opens in a new tab`});
+  const github = (file, path, href) => externalLinkTile({href, mark: `<span class="dest-mark">${icon(file)}</span>`, name: path, where: "github.com", accessibleName: `${path} of ${name} on github.com, opens in a new tab`});
   return `<article class="question" id="${name}" data-skill="${name}" data-kind="${skill.kind}" data-start="${card.start}">
-<header class="question-header"><div class="q-index">${index}</div><div><h3 class="q-title">${name}</h3><p class="q-purpose">${inline(card.does)}</p></div>
-<div class="q-tools"><span class="pill">${esc(kinds[skill.kind].label)} · ${esc(states[skill.state])} · v${esc(skill.version)}</span><button type="button" class="btn small kit-btn js-only" data-kit="${name}" aria-pressed="false">${icon("plus")}${icon("check")}Add to kit<span class="sr-only"> ${name}</span></button></div>
+<header class="question-header"><div class="q-index">${index}</div><div class="q-name-and-purpose"><h3 class="q-title">${name}</h3><p class="q-purpose">${inline(card.does)}</p></div>
+<div class="q-tools"><span class="pill">${esc(kindLabelsInPageOrder[skill.kind].label)} · ${esc(stateLabels[skill.state])} · v${esc(skill.version)}</span><button type="button" class="btn small kit-btn js-only" data-kit="${name}" aria-pressed="false">${icon("plus")}${icon("check")}Add to kit<span class="sr-only"> ${name}</span></button></div>
 <div class="dock">${github("file", "SKILL.md", blob(name, "SKILL.md"))}${github("target", "Evals", `https://github.com/${repo}/tree/main/build/${name}/evals`)}${flowLink(skill)}</div></header>
 <div class="question-body"><div class="card-top"><div class="signal-panel negative"><div class="signal-panel-title">${icon("alert")}Problem</div><p>${inline(card.problem)}</p></div><div class="signal-panel positive"><div class="signal-panel-title">${icon("star")}Why use it</div><p>${inline(card.why)}</p></div></div>
 ${ask(name, card)}

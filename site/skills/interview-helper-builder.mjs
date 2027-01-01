@@ -23,7 +23,7 @@ export default (skill) => {
 <div class="gates" role="img" aria-label="Four gates, then the page">${gates}<div class="gate gate-done"><i>Result</i><span>one HTML file</span></div></div>
 <div class="specimen">
   <div class="specimen-head"><div class="q-index">2.1</div><div><div class="q-title">An incident that the candidate owned</div><div class="q-purpose">Requirement R3, status <code>claimed</code>: deep-dive.</div></div></div>
-  <div class="ask-box"><div class="ask-label">Ask</div>Tell me about a production incident that you owned from the first alert to the fix.</div>
+  <div class="ask-box question-said-aloud"><div class="ask-label">Ask</div>Tell me about a production incident that you owned from the first alert to the fix.</div>
   <div class="signal-grid">
     <div class="signal-panel positive"><div class="signal-panel-title">Positive signals</div><div class="signal-checks">${positive("Names the first signal and how they confirmed it")}${positive("Keeps the mitigation apart from the fix of the cause")}</div></div>
     <div class="signal-panel negative"><div class="signal-panel-title">Negative signals</div><div class="signal-checks">${negative("Says “we” for each action; their own part stays unclear")}${negative("Nothing changed after the incident: no test, alert, or runbook")}</div></div>

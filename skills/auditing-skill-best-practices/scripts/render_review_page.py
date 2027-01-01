@@ -30,6 +30,7 @@ with its JSON path (such as "failures[2].why: ...").
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import itertools
 import json
@@ -283,18 +284,25 @@ def new_findings_path(target: str) -> Path:
 
 
 def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("findings", nargs="?")
+    parser.add_argument("output", nargs="?")
+    parser.add_argument("--new", metavar="TARGET")
+    args = parser.parse_args(argv[1:])
     try:
-        if len(argv) == 3 and argv[1] == "--new":
-            print(new_findings_path(argv[2]))
+        if args.new is not None:
+            if args.findings:
+                raise Invalid("--new cannot be combined with findings or output")
+            print(new_findings_path(args.new))
             return 0
-        if len(argv) not in (2, 3):
+        if not args.findings:
             raise Invalid("expected <findings.json> and an optional <out.html>")
         try:
-            data = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
+            data = json.loads(Path(args.findings).read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError) as error:
-            raise Invalid(f"cannot read {argv[1]}: {error}") from error
+            raise Invalid(f"cannot read {args.findings}: {error}") from error
         except json.JSONDecodeError as error:
-            raise Invalid(f"{argv[1]} is not valid JSON: {error}") from error
+            raise Invalid(f"{args.findings} is not valid JSON: {error}") from error
         known = catalogue()
         errors = validate(data, known)
         if errors:
@@ -304,10 +312,10 @@ def main(argv: list[str]) -> int:
             rule.update(title=entry["title"], level=entry["level"], type=entry["type"],
                         source=rule.get("source", entry["sources"][0]))
         target = Path(data["target"]).expanduser().resolve()
-        if len(argv) == 3:
-            out = Path(argv[2]).expanduser()
+        if args.output:
+            out = Path(args.output).expanduser()
         else:
-            out = temp_dir() / (Path(argv[1]).stem + ".html")
+            out = temp_dir() / (Path(args.findings).stem + ".html")
         out = out.resolve()
         for root, what in ((target, "the audited skill"), (SKILL_DIR, "the auditing-skill-best-practices skill directory")):
             if inside(out, root):

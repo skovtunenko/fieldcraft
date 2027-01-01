@@ -24,6 +24,7 @@ the reason on stderr.
 
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from html.parser import HTMLParser
@@ -64,19 +65,18 @@ def headings(text: str) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    ids = len(argv) == 3 and argv[1] == "--ids"
-    if len(argv) != 2 and not ids:
-        print("usage: python3 headings.py <md-file> | --ids <html-file>", file=sys.stderr)
-        return 2
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--ids", action="store_true")
+    parser.add_argument("file", type=Path)
+    args = parser.parse_args(argv[1:])
     try:
-        text = Path(argv[-1]).read_text(encoding="utf-8")
+        text = args.file.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:
-        print(f"headings: cannot read {argv[-1]}: {error}", file=sys.stderr)
-        return 2
-    if ids:
-        parser = HeadingIds()
-        parser.feed(text)
-        print("\n".join(parser.found))
+        parser.error(f"cannot read {args.file}: {error}")
+    if args.ids:
+        page = HeadingIds()
+        page.feed(text)
+        print("\n".join(page.found))
     else:
         print("\n".join(headings(text)))
     return 0

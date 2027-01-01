@@ -35,6 +35,7 @@ on stderr.
 
 from __future__ import annotations
 
+import argparse
 import codecs
 import itertools
 import json
@@ -854,18 +855,17 @@ def audit(root: Path) -> tuple[dict, list[dict], dict[str, str]]:
 
 
 def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("root", metavar="<skill-dir>", type=Path)
+    root = parser.parse_args(argv[1:]).root
     try:
-        if len(argv) != 2:
-            raise UsageError("expected exactly one argument: the path to a skill directory")
-        root = Path(argv[1])
         if not root.is_dir():
             raise UsageError(f"not a directory: {root}")
         if not (root / "SKILL.md").is_file():
             raise UsageError(f"no SKILL.md in {root}; pass the directory that holds the skill's SKILL.md")
         rules, unreadable, skipped = audit(root)
     except UsageError as error:
-        print(f"check_mechanical: {error}\nusage: python3 check_mechanical.py <skill-dir>", file=sys.stderr)
-        return 2
+        parser.error(str(error))
     print(json.dumps({"target": str(root), "rules": rules, "unreadable": unreadable, "not_applicable": skipped}, indent=2, ensure_ascii=False))
     return 0
 

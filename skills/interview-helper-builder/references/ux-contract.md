@@ -107,7 +107,7 @@ A skipped question that keeps marks or a note appears with the status `skipped b
 
 Requirement coverage stays on the page, in the coverage panel and the `Still open` list. The prompt carries no coverage block: requirements without marks would add unmarked content, and the coverage status follows Mark done rather than the evidence.
 
-`scripts/validate_interview_helper.py` checks the mechanically detectable part of this contract; rerun it after any template change.
+`scripts/validate_interview_helper.mjs` checks the mechanically detectable part of this contract; rerun it after any template change. `__SHARED_RULES__` in both templates stands for `scripts/rules.mjs`, the rules that the pages share with the scripts: change a rule there, not in a page.
 
 When professional sources are available, `Candidate background` must show the spec's factual portrait and available career data. An empty profile container or out-of-scope topics alone do not satisfy this requirement. The validator checks embedded-spec completeness; browser inspection checks the visible rendering. Report either level separately when browser inspection is unavailable.
 

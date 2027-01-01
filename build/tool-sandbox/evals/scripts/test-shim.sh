@@ -96,6 +96,8 @@ out="$(cd "$proj" && TMPDIR="$work/my tmp" TOOL_MOUNTS="$work/a secret" "$tool/b
 [ "$out" = "top secret" ] && pass "TOOL_MOUNTS widens one call" || fail "TOOL_MOUNTS" "$out"
 out="$(call_from_project sh -c 'id -u; grep -E "Cap(Eff|Bnd)" /proc/self/status | tr -d "[:space:]"')"
 [ "$out" = "$(printf '%s\nCapEff:0000000000000000CapBnd:0000000000000000' "$(id -u)")" ] && pass "the tool runs as the caller and can have no capabilities" || fail "rights inside" "$out"
+out="$(call_from_project sh -c 'getent passwd "$(id -u)"')"
+case "$out" in *":$(id -u):"*) pass "the caller has a name in the image, which LibreOffice needs for its profile" ;; *) fail "no name for the caller" "$out" ;; esac
 out="$(call_from_project sh -c 'stat -c %u out.txt')"
 [ "$out" = "$(id -u)" ] && [ -n "$(find "$proj/out.txt" -user "$(id -u)")" ] \
   && pass "a file that the tool writes belongs to the caller, inside and on the host" || fail "owner of a written file" "$out $(ls -ln "$proj/out.txt")"

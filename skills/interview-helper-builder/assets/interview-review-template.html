@@ -448,6 +448,7 @@ h1{font:500 clamp(30px,3.5vw,45px)/1.12 var(--serif);letter-spacing:-.045em;marg
 <script type="application/json" id="reviewData">__REVIEW_DATA_JSON__</script>
 <script>
 'use strict';
+__SHARED_RULES__
 const BASE=JSON.parse(document.getElementById('reviewData').textContent);
 const MARKS=BASE.changes||{sections:{},questions:{},removed:[]};
 const MARK_LABEL={added:'Added',edited:'Edited',moved:'Moved',time:'Time changed'};
@@ -467,7 +468,7 @@ function addedSections(){const ids=items(BASE.spec).section;return draft.section
 function addedQuestions(){const ids=items(BASE.spec).question;return draft.sections.flatMap(s=>s.questions).filter(q=>!ids.has(q.id)).map(q=>({id:q.id,text:q.request||''}));}
 function appendQuestions(p,asks=[]){
   if(!Array.isArray(asks))throw Error('Invalid added questions');const ids=items(p).question;
-  for(const a of asks){if(!a||Object.keys(a).sort().join()!=='id,text'||typeof a.id!=='string'||!a.id.trim()||ids.has(a.id)||typeof a.text!=='string')throw Error('Invalid added question');const q={id:a.id,origin:'new',request:a.text};p.sections[p.sections.length-1].questions.push(q);ids.set(a.id,q);}
+  for(const a of asks){if(addedQuestionProblem(a,ids))throw Error('Invalid added question');const q={id:a.id,origin:'new',request:a.text};p.sections[p.sections.length-1].questions.push(q);ids.set(a.id,q);}
 }
 function addQuestion(sectionId){const section=draft.sections.find(s=>s.id===sectionId),all=items(draft).question;if(!section)return false;let n=1;while(all.has(`review-question-${n}`))n++;lastCancelledRequest=null;const id=`review-question-${n}`;section.questions.push({id,origin:'new',request:''});persist();render();$('request-'+id)?.focus();return true;}
 let lastCancelledRequest=null;
@@ -482,16 +483,15 @@ function cancelQuestion(id){if(items(BASE.spec).question.has(id))return false;ke
 function emptyNote(s){return items(BASE.spec).section.get(s.id)?.questions.length?'No questions left. The agent drops this section when it applies your review, unless you add or move a question here.':'No questions yet. Add or move one here, or the agent drafts them from your notes.';}
 function appendSections(p,additions=[]){
   if(!Array.isArray(additions))throw Error('Invalid added sections');const ids=items(p).section;
-  for(const s of additions){if(!s||Object.keys(s).sort().join()!=='id,minutes,title'||typeof s.id!=='string'||!s.id.trim()||ids.has(s.id)||typeof s.title!=='string'||!s.title.trim()||typeof s.minutes!=='string')throw Error('Invalid added section');const section={...s,questions:[],requirementIds:[]};p.sections.push(section);ids.set(s.id,section);}
+  for(const s of additions){if(addedSectionProblem(s,ids))throw Error('Invalid added section');const section={...s,questions:[],requirementIds:[]};p.sections.push(section);ids.set(s.id,section);}
 }
-function minutesOf(m){const n=String(m??'').trim().match(/^(\d+(?:\.\d+)?)\s*m?$/);return n?Number(n[1]):undefined;}
-function proposedMinutes(kind,it){return kind==='section'?minutesOf(it.minutes):it.estimatedMinutes;}
+function proposedMinutes(kind,it){return kind==='section'?timeboxMinutes(it.minutes):it.estimatedMinutes;}
 const est=q=>timing.question[q.id]??q.estimatedMinutes,box=s=>timing.section[s.id]!==undefined?`${timing.section[s.id]}m`:s.minutes;
 function stepTime(kind,id,dir){const it=items(draft)[kind]?.get(id);if(!it||!['up','down'].includes(dir))return false;const b=proposedMinutes(kind,it),cur=timing[kind][id]??b;if(!cur&&dir==='down')return false;let next=dir==='up'?(cur?Math.floor(cur/5)*5+5:5):Math.ceil(cur/5)*5-5;if(b&&(b-cur)*(b-next)<0)next=b;if(next<5&&next!==b&&(b||timing[kind][id]===undefined))return false;if(next===b||next<5)delete timing[kind][id];else timing[kind][id]=next;persist();render();const own=$(`time-${dir}-${kind}-${id}`),other=$(`time-${dir==='up'?'down':'up'}-${kind}-${id}`);(own?.disabled?other:own)?.focus();return true;}
 function timeChip(kind,id,it){const b=proposedMinutes(kind,it),mine=timing[kind][id]!==undefined,cur=mine?timing[kind][id]:b,proposed=b?`${b}m`:(kind==='section'?it.minutes||'not set':'none'),label=cur?`${cur}m${kind==='question'?' estimated':''}`:(kind==='section'?it.minutes||'Timebox not set':'No estimate');
   return `<span class="time-chip${mine?' mine':''}"><button type="button" class="time-step" id="time-down-${kind}-${esc(id)}" data-time="down" data-kind="${kind}" data-id="${esc(id)}" aria-label="${mine&&!b&&cur<=5?'Clear your time and restore the proposal':'Shorten by 5 minutes'}" ${!cur||(cur<=5&&!(b<cur)&&!(mine&&!b))?'disabled':''}>−</button><span class="time-value">${esc(label)}${mine?`<small>proposed ${esc(proposed)}</small>`:''}</span><button type="button" class="time-step" id="time-up-${kind}-${esc(id)}" data-time="up" data-kind="${kind}" data-id="${esc(id)}" aria-label="Lengthen by 5 minutes">+</button></span>`;}
 function collect(){
-  const out={format:'interview-review-v1',base:BASE.base,approved:false};
+  const out={format:REVIEW_FORMAT,base:BASE.base,approved:false};
   const added=addedSections();if(added.length)out.addedSections=added;
   const asks=addedQuestions();if(asks.length)out.addedQuestions=asks;
   if(JSON.stringify(layout(draft))!==JSON.stringify(layout(BASE.spec)))out.layout=layout(draft);
@@ -506,7 +506,7 @@ function collect(){
 function commentText(kind,id){return [...(intents[kind][id]||[]).map(t=>`[${t}]`),(comments[kind][id]||'').trim()].filter(Boolean).join(' ');}
 function fieldEdits(){const out=[],fields={section:['title'],question:['title','ask','purpose']},base=items(BASE.spec);for(const kind of ['section','question'])for(const [id,it] of items(draft)[kind]){const orig=base[kind].get(id);if(!orig)continue;for(const field of fields[kind])if((it[field]??'')!==(orig[field]??''))out.push({kind,id,field,value:it[field]??''});}return out;}
 function fieldBox(kind,id,field,value,cls,aria){const orig=items(BASE.spec)[kind].get(id),mine=orig&&(value??'')!==(orig[field]??'');return `<label class="field ${cls}${mine?' mine':''}"><textarea class="${cls}" data-edit="${field}" data-kind="${kind}" data-id="${esc(id)}" rows="1" aria-label="${aria}">${esc(value||'')}</textarea><button type="button" class="revert" data-revert="${field}" data-kind="${kind}" data-id="${esc(id)}" aria-label="Restore original ${field}" ${mine?'':'hidden'}>Revert</button></label>`;}
-function requestedPlan(){const p=clone(draft),keepEmpty=new Set([...addedSections(),...BASE.spec.sections.filter(s=>!s.questions.length)].map(s=>s.id));p.sections=p.sections.filter(s=>!excludedSections.has(s.id)).map(s=>({...s,minutes:box(s),questions:s.questions.filter(q=>!excluded.has(q.id)).map(q=>({...q,estimatedMinutes:est(q)}))})).filter(s=>s.questions.length||keepEmpty.has(s.id));p.sections.forEach((s,si)=>{s.index=String(si+1);s.questions.forEach((q,qi)=>q.index=`${si+1}.${qi+1}`);});return p;}
+function requestedPlan(){const p=clone(draft),mayBeEmpty=new Set([...addedSections(),...BASE.spec.sections.filter(s=>!s.questions.length)].map(s=>s.id));p.sections=keptSections(p.sections,{excludedSections,excludedQuestions:excluded,mayBeEmpty}).map(s=>({...s,minutes:box(s),questions:s.questions.map(q=>({...q,estimatedMinutes:est(q)}))}));return p;}
 function requirementList(){const listed=Array.isArray(BASE.spec.requirements)?BASE.spec.requirements:[],ids=new Map(listed.map(r=>[r.id,r.text]));BASE.spec.sections.forEach(s=>(s.requirementIds||[]).forEach(id=>{if(!ids.has(id))ids.set(id,'');}));return [...ids].map(([id,text])=>({id,text}));}
 const pageIndex=id=>draft.sections.findIndex(s=>s.id===id)+1;
 function coverageOf(p){const at=new Map();p.sections.forEach(s=>(s.requirementIds||[]).forEach(id=>at.set(id,[...(at.get(id)||[]),pageIndex(s.id)])));return at;}
@@ -517,11 +517,11 @@ function renderCoverage(){
   const kept=rows.filter(r=>r.sections.length).length,gap=rows.length-kept;
   $('coverage').innerHTML=`<section class="context-card coverage${gap?' gap':''}" aria-label="Role coverage"><h2 class="context-title">${icon('focus')}Role coverage<span class="coverage-score">${kept} / ${rows.length} tested</span></h2><p>${gap?'Some role requirements have no section testing them.':'Every role requirement is tested by a kept section.'}</p><ul>${rows.map(r=>`<li class="${r.sections.length?'covered':r.lost?'lost':'never'}"><span class="requirement">${esc(r.id)}</span><span class="coverage-text">${esc(r.text||'Requirement')}<small class="coverage-where">${r.sections.length?`Section${r.sections.length>1?'s':''} ${r.sections.join(', ')}`:r.lost?'No longer tested':'Not tested in the draft'}</small></span></li>`).join('')}</ul></section>`;
 }
-function setSectionMinutes(id,m){const s=items(draft).section.get(id);if(!s)return;if(m===minutesOf(s.minutes))delete timing.section[id];else timing.section[id]=m;}
+function setSectionMinutes(id,m){const s=items(draft).section.get(id);if(!s)return;if(m===timeboxMinutes(s.minutes))delete timing.section[id];else timing.section[id]=m;}
 function renderTimeline(){
-  const p=requestedPlan(),dur=Number.isInteger(draft.durationMinutes)?draft.durationMinutes:0,blocks=p.sections.map(s=>({id:s.id,index:pageIndex(s.id),title:s.title||'Untitled section',m:minutesOf(s.minutes)})).filter(b=>b.m>0),planned=blocks.reduce((n,b)=>n+b.m,0),scale=Math.max(dur,planned),el=$('timeline');
+  const p=requestedPlan(),dur=Number.isInteger(draft.durationMinutes)?draft.durationMinutes:0,blocks=p.sections.map(s=>({id:s.id,index:pageIndex(s.id),title:s.title||'Untitled section',m:timeboxMinutes(s.minutes)})).filter(b=>b.m>0),planned=blocks.reduce((n,b)=>n+b.m,0),scale=Math.max(dur,planned),el=$('timeline');
   el.hidden=!scale;if(!scale){el.innerHTML='';return;}
-  const pct=m=>`${(m/scale*100).toFixed(3)}%`,flex=p.sections.filter(s=>!(minutesOf(s.minutes)>0)).map(s=>s.title||'Untitled section');
+  const pct=m=>`${(m/scale*100).toFixed(3)}%`,flex=p.sections.filter(s=>!(timeboxMinutes(s.minutes)>0)).map(s=>s.title||'Untitled section');
   el.innerHTML=`<div class="tl-head"><h2 class="tl-title">Timeline</h2><p class="hint">Drag a block's right edge, or focus it and press ← →, to change its timebox in 5-minute steps.</p></div>
     <div class="tl-bar">${blocks.map(b=>`<div class="tl-block${timing.section[b.id]!==undefined?' mine':''}" style="width:${pct(b.m)}"><button type="button" class="tl-label" data-tl-jump="${esc(b.id)}" title="${esc(b.title)} · ${b.m}m"><b>${b.index}</b><span>${esc(b.title)}</span><em>${b.m}m</em></button><button type="button" class="tl-grip" id="tl-grip-${esc(b.id)}" data-resize="${esc(b.id)}" aria-label="Resize ${esc(b.title)}, ${b.m} minutes. Arrow Left or Right changes it by 5 minutes"></button></div>`).join('')}${dur&&planned<dur?`<div class="tl-free" style="width:${pct(dur-planned)}">${dur-planned}m free</div>`:''}${dur&&planned>dur?`<div class="tl-over" style="left:${pct(dur)}"></div>`:''}</div>
     <div class="tl-scale"><span>0</span>${dur?`<span class="tl-limit" style="left:${pct(dur)}">${dur}m${planned>dur?` · ${planned-dur}m over`:''}</span>`:''}</div>${flex.length?`<p class="hint">If time: ${flex.map(esc).join(', ')}</p>`:''}`;
@@ -529,25 +529,19 @@ function renderTimeline(){
 function bindTimeline(root){
   let drag=null;
   const finish=commit=>{if(!drag)return;const d=drag;drag=null;document.body.classList.remove('tl-resizing');if(root.hasPointerCapture?.(d.pointerId))root.releasePointerCapture(d.pointerId);if(commit&&d.moved){persist();render();$('status').textContent=`${d.title} timebox set to ${box(items(draft).section.get(d.id))}.`;}else{if(d.orig===undefined)delete timing.section[d.id];else timing.section[d.id]=d.orig;updateSummary();}$('tl-grip-'+d.id)?.focus({preventScroll:true});};
-  root.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-resize]');if(drag||!g||e.button!==0||!e.isPrimary)return;const s=items(draft).section.get(g.dataset.resize),bar=root.querySelector('.tl-bar');if(!s||!bar)return;e.preventDefault();const p=requestedPlan(),scale=Math.max(draft.durationMinutes||0,timeboxTotal(p));drag={id:s.id,title:s.title||'Section',pointerId:e.pointerId,x:e.clientX,start:minutesOf(box(s)),orig:timing.section[s.id],perMin:bar.getBoundingClientRect().width/scale,moved:false};root.setPointerCapture?.(e.pointerId);document.body.classList.add('tl-resizing');});
-  document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pointerId)return;e.preventDefault();const next=Math.max(5,Math.round((drag.start+(e.clientX-drag.x)/drag.perMin)/5)*5);if(next!==minutesOf(box(items(draft).section.get(drag.id)))){setSectionMinutes(drag.id,next);drag.moved=true;updateSummary();}},{passive:false});
+  root.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-resize]');if(drag||!g||e.button!==0||!e.isPrimary)return;const s=items(draft).section.get(g.dataset.resize),bar=root.querySelector('.tl-bar');if(!s||!bar)return;e.preventDefault();const p=requestedPlan(),scale=Math.max(draft.durationMinutes||0,timeboxTotal(p));drag={id:s.id,title:s.title||'Section',pointerId:e.pointerId,x:e.clientX,start:timeboxMinutes(box(s)),orig:timing.section[s.id],perMin:bar.getBoundingClientRect().width/scale,moved:false};root.setPointerCapture?.(e.pointerId);document.body.classList.add('tl-resizing');});
+  document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pointerId)return;e.preventDefault();const next=Math.max(5,Math.round((drag.start+(e.clientX-drag.x)/drag.perMin)/5)*5);if(next!==timeboxMinutes(box(items(draft).section.get(drag.id)))){setSectionMinutes(drag.id,next);drag.moved=true;updateSummary();}},{passive:false});
   document.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.pointerId)finish(true);});
   document.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.pointerId)finish(false);});
   document.addEventListener('keydown',e=>{if(drag&&e.key==='Escape'){e.preventDefault();finish(false);}});
   window.addEventListener('blur',()=>finish(false));
   document.addEventListener('reviewreset',()=>{if(drag){drag=null;document.body.classList.remove('tl-resizing');}});
-  root.addEventListener('keydown',e=>{const g=e.target.closest('[data-resize]');if(!g||drag)return;const dir={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(!dir)return;e.preventDefault();const s=items(draft).section.get(g.dataset.resize),cur=minutesOf(box(s))||0,next=Math.max(5,cur+dir);if(next===cur)return;setSectionMinutes(s.id,next);persist();render();$('status').textContent=`${s.title||'Section'} timebox set to ${box(s)}.`;$('tl-grip-'+s.id)?.focus({preventScroll:true});});
+  root.addEventListener('keydown',e=>{const g=e.target.closest('[data-resize]');if(!g||drag)return;const dir={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(!dir)return;e.preventDefault();const s=items(draft).section.get(g.dataset.resize),cur=timeboxMinutes(box(s))||0,next=Math.max(5,cur+dir);if(next===cur)return;setSectionMinutes(s.id,next);persist();render();$('status').textContent=`${s.title||'Section'} timebox set to ${box(s)}.`;$('tl-grip-'+s.id)?.focus({preventScroll:true});});
   root.addEventListener('click',e=>{const j=e.target.closest('[data-tl-jump]');if(j)$('section-'+j.dataset.tlJump)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});
 }
-function timeboxTotal(p){return p.sections.reduce((sum,s)=>sum+(minutesOf(s.minutes)>0?minutesOf(s.minutes):0),0);}
-function planIssues(){
-  const p=requestedPlan(),errors=[];if(!p.candidate||!p.role)errors.push('Candidate and role are missing.');
-  if(!Number.isInteger(p.durationMinutes)||p.durationMinutes<=0)errors.push('A confirmed duration is missing.');
-  const sum=timeboxTotal(p);for(const s of p.sections){if(!s.title?.trim())errors.push('A section title is missing.');if(!s.questions.length)errors.push('A new section needs questions from the agent.');const m=(s.minutes||'').trim();if(!(minutesOf(m)>0)&&m!=='if time')errors.push('A section needs a positive timebox or “if time”.');for(const q of s.questions)if(!q.title?.trim()||!q.ask?.trim())errors.push('A question needs a title or wording.');}
-  if(Number.isInteger(p.durationMinutes)&&Math.abs(sum-p.durationMinutes)>.01)errors.push(`Requested timeboxes total ${sum}m; expected ${p.durationMinutes}m.`);
-  if(!p.sections.length)errors.push('The requested plan has no questions.');
-  return [...new Set(errors)];
-}
+function timeboxTotal(p){return p.sections.reduce((sum,s)=>sum+(timeboxMinutes(s.minutes)>0?timeboxMinutes(s.minutes):0),0);}
+const PLAN_ISSUES={identity:()=>'Candidate and role are missing.',duration:()=>'A confirmed duration is missing.',title:()=>'A section title is missing.',questions:()=>'A new section needs questions from the agent.',timebox:()=>'A section needs a positive timebox or “if time”.',wording:()=>'A question needs a title or wording.',total:(p,total)=>`Requested timeboxes total ${total}m; expected ${p.durationMinutes}m.`,empty:()=>'The requested plan has no questions.'};
+function planIssues(){const p=requestedPlan(),{problems,total}=planProblems(p);return problems.filter(problem=>PLAN_ISSUES[problem]).map(problem=>PLAN_ISSUES[problem](p,total));}
 function icon(name){
   const paths={up:'<path d="m5 10 5-5 5 5M10 5v11"/>',down:'<path d="m5 10 5 5 5-5M10 4v11"/>',grip:'<g fill="currentColor" stroke="none"><circle cx="7" cy="5" r="1.3"/><circle cx="13" cy="5" r="1.3"/><circle cx="7" cy="10" r="1.3"/><circle cx="13" cy="10" r="1.3"/><circle cx="7" cy="15" r="1.3"/><circle cx="13" cy="15" r="1.3"/></g>',chevron:'<path d="m6 8 4 4 4-4"/>',first:'<path d="M5 4h10M6 11l4-4 4 4M10 7v10"/>',last:'<path d="M5 16h10M6 9l4 4 4-4M10 3v10"/>',focus:'<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3"/>',omit:'<circle cx="10" cy="10" r="7"/><path d="M6 10h8"/>',note:'<path d="m12 4 4 4M4 16l4-1L17 6a2.1 2.1 0 0 0-3-3l-9 9-1 4Z"/>'};
   return `<svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
@@ -630,8 +624,8 @@ function resetReview(){
   render();$('status').textContent='Original plan restored.';$('resetReview').focus();return true;
 }
 function restore(){
-  try{const raw=localStorage.getItem(storageKey);if(!raw)return;const data=JSON.parse(raw);if(data.base!==BASE.base||data.format!=='interview-review-v1')return;const p=clone(BASE.spec);appendSections(p,data.addedSections);appendQuestions(p,data.addedQuestions);const all=items(p);
-    if(data.layout){if(!Array.isArray(data.layout))throw Error('Invalid stored layout');const ss=data.layout.map(s=>s.id),qs=data.layout.flatMap(s=>s.questions);if(new Set(ss).size!==all.section.size||ss.length!==all.section.size||!ss.every(id=>all.section.has(id))||qs.length!==all.question.size||new Set(qs).size!==all.question.size||!qs.every(id=>all.question.has(id)))throw Error('Incomplete stored layout');p.sections=data.layout.map(row=>({...all.section.get(row.id),questions:row.questions.map(id=>all.question.get(id))}));}
+  try{const raw=localStorage.getItem(storageKey);if(!raw)return;const data=JSON.parse(raw);if(data.base!==BASE.base||data.format!==REVIEW_FORMAT)return;const p=clone(BASE.spec);appendSections(p,data.addedSections);appendQuestions(p,data.addedQuestions);const all=items(p);
+    if(data.layout){if(layoutProblem(data.layout,all.section,all.question))throw Error('Invalid stored layout');p.sections=data.layout.map(row=>({...all.section.get(row.id),questions:row.questions.map(id=>all.question.get(id))}));}
     const dropped=data.excluded||[];if(!Array.isArray(dropped)||!dropped.every(id=>all.question.has(id)))throw Error('Invalid stored exclusion');const droppedSections=data.excludedSections||[],baseSections=items(BASE.spec).section;if(!Array.isArray(droppedSections)||!droppedSections.every(id=>baseSections.has(id)))throw Error('Invalid stored section exclusion');    const notes=emptyComments(),chips=emptyComments();
     for(const c of data.comments||[]){if(!all[c.kind]?.has(c.id)||typeof c.text!=='string')throw Error('Invalid stored comment');const found=[],body=c.text.replace(/^(\[(?:Harder|Easier|More concrete|Replace|Shorter)\]\s*)+/,m=>{for(const t of m.match(/\[.*?\]/g)||[])found.push(t.slice(1,-1));return '';}).trim();notes[c.kind][c.id]=body;if(found.length)chips[c.kind][c.id]=found;}
     for(const e of data.edits||[]){const it=all[e.kind]?.get(e.id);if(!it||typeof e.field!=='string'||typeof e.value!=='string')throw Error('Invalid stored edit');it[e.field]=e.value;}

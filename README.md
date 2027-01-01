@@ -92,7 +92,8 @@ By hand: copy `skills/<name>` into the skills folder of your agent.
 `build/<name>/evals/` holds the eval cases of each skill: the prompts and the
 checklist that a pass needs. Some skills also have grader prompts, fixtures, or
 checker and test scripts; the scripts need [uv](https://docs.astral.sh/uv/), and some
-also need Node.js. The scripts of `tool-sandbox` are shell scripts, and three of
+also need Node.js. The scripts of `interview-helper-builder` need only
+[Bun](https://bun.sh/) or Node.js 22 or newer. The scripts of `tool-sandbox` are shell scripts, and three of
 the four need Docker. Run a script from its `evals/` folder:
 
 ```bash

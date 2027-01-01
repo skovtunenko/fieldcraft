@@ -38,7 +38,7 @@ must be available. The command prints one compact JSON card: `changed`, `added`,
 paths to open). It compares the audited working-tree snapshot saved by the
 renderer with current Git inventory, including uncommitted and untracked files.
 Exit 0 returns a scope or `{"fallback":"full","reason":"..."}`; exit 2
-returns a compact usage card.
+prints a usage error to stderr.
 
 - Use `read` paths as explicit file arguments for target reading and content
   searches; read those text files in full, note binary metadata as a full

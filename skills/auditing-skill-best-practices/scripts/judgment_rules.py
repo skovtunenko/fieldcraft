@@ -18,6 +18,7 @@ Exit 0 on success; 2 on a usage error, with the reason on stderr.
 
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -32,17 +33,16 @@ RULE = re.compile(r"^### ((?:BP|OS)-\d\d) ")
 
 
 def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("root", metavar="<skill-dir>", type=Path)
+    root = parser.parse_args(argv[1:]).root
     try:
-        if len(argv) != 2:
-            raise checker.UsageError("expected exactly one argument: the path to a skill directory")
-        root = Path(argv[1])
         if not (root / "SKILL.md").is_file():
             raise checker.UsageError(f"no SKILL.md in {root}; pass the directory that holds the skill's SKILL.md")
         mechanical, _, skipped = checker.audit(root)
         texts = [path.read_text(encoding="utf-8") for path in CATALOGUES]
     except (checker.UsageError, OSError, UnicodeDecodeError) as error:
-        print(f"judgment_rules: {error}\nusage: judgment_rules.py <skill-dir>", file=sys.stderr)
-        return 2
+        parser.error(str(error))
     out: list[str] = []
     for path, text in zip(CATALOGUES, texts):
         out.append(f"# {path.name}\n")

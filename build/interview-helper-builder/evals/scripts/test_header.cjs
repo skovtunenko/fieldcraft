@@ -203,7 +203,8 @@ assert.equal(vm.runInContext(`qState(${questionId}).completed`, ctx), false);
 assert.equal(questionTargets[0].folded(), false, 'Undo lost its expand action');
 console.log('Nested question headers: independent fold state and preserved Done/Undo actions pass');
 
-ctx.updateProgress = realUpdateProgress;
+ctx.realUpdateProgress = realUpdateProgress;
+vm.runInContext("updateProgress = realUpdateProgress", ctx);
 const qid = questions[0].id, qid2 = questions[1].id;
 const readQ = () => JSON.parse(vm.runInContext(`JSON.stringify(qState(${questionId}))`, ctx));
 const skip = node('#' + qid + ' .skip-question');
@@ -298,7 +299,7 @@ assert.equal(nav.classList.contains('nav-resolved'), true);
 assert.equal(nav.classList.contains('nav-done'), false);
 assert.equal(nav.classList.contains('nav-progress'), false);
 vm.runInContext('CONFIG.sections.flatMap(s=>s.questions).forEach(q=>Object.assign(qState(q.id),{completed:false,skipped:true,collapsed:true}))', ctx);
-ctx.updateProgress();
+vm.runInContext("updateProgress()", ctx);
 assert.equal(node('#progressCount').textContent, `0/0 completed · ${questions.length} skipped`);
 assert.equal(node('#progressPct').textContent, '0%');
 
@@ -323,7 +324,7 @@ assert.equal(!!readQ().skipped, false, 'older LocalStorage did not override the 
 assert.equal(skip.attrs['aria-pressed'], 'false');
 
 ctx.localStorage.removeItem = () => {};
-for (const fn of ['checkStorage', 'loadState', 'renderStatic', 'renderSections', 'renderScores', 'renderTimer', 'bindHeaderSize', 'renderFlags']) ctx[fn] = () => {};
+vm.runInContext('checkStorage = loadState = renderStatic = renderSections = renderScores = renderTimer = bindHeaderSize = renderFlags = () => {}', ctx);
 ctx.init();
 skip.click();
 const other = node('#' + qid2 + ' .q-toggle');

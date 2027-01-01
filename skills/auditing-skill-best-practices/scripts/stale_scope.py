@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import argparse
 import base64
 import hashlib
 import json
@@ -144,11 +145,12 @@ def card(target: Path, findings: Path) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 3:
-        print(json.dumps({"fallback": "full", "reason": "expected <target> <previous.json>"}))
-        return 2
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("target", type=Path)
+    parser.add_argument("previous", metavar="previous.json", type=Path)
+    args = parser.parse_args(argv[1:])
     try:
-        result = card(Path(argv[1]).expanduser().resolve(), Path(argv[2]).expanduser().resolve())
+        result = card(args.target.expanduser().resolve(), args.previous.expanduser().resolve())
     except (OSError, ValueError, KeyError, TypeError, StopIteration) as error:
         result = {"fallback": "full", "reason": str(error)}
     print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
