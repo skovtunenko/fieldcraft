@@ -4,12 +4,12 @@
     "name": "skovtunenko",
     "url": "https://github.com/skovtunenko"
   },
-  "description": "Fieldcraft: 16 agent skills for engineering work, skill audits, interviews, and how an agent talks to you.",
+  "description": "Fieldcraft: 15 agent skills for engineering work, skill audits, interviews, and how an agent talks to you.",
   "plugins": [
     {
       "name": "fieldcraft",
       "source": "./skills",
-      "description": "16 agent skills for engineering work, skill audits, interviews, and how an agent talks to you.",
+      "description": "15 agent skills for engineering work, skill audits, interviews, and how an agent talks to you.",
       "category": "productivity"
     }
   ]
