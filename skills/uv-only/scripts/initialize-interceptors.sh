@@ -7,7 +7,11 @@ SOURCE_DIR="$SCRIPT_DIR/intercepted-commands"
 COMMANDS=(python python3 pip pip3 poetry)
 
 usage() {
-  echo "Usage: $0 check | install ABSOLUTE_TARGET" >&2
+  echo "Usage: $0 check | install ABSOLUTE_TARGET"
+}
+
+misused() {
+  usage >&2
   exit 2
 }
 
@@ -111,15 +115,18 @@ install_interceptors() {
 }
 
 case ${1:-} in
+  -h | --help)
+    usage
+    ;;
   check)
-    [[ $# -eq 1 ]] || usage
+    [[ $# -eq 1 ]] || misused
     check_environment
     ;;
   install)
-    [[ $# -eq 2 ]] || usage
+    [[ $# -eq 2 ]] || misused
     install_interceptors "$2"
     ;;
   *)
-    usage
+    misused
     ;;
 esac

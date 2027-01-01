@@ -33,6 +33,7 @@ malformed table, with the reason on stderr.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
@@ -163,31 +164,23 @@ def fetch(url: str) -> bytes:
 
 
 def main(argv: list[str]) -> int:
-    flags = {"--offline": False, "--print-table": False}
-    table, positional = DEFAULT_TABLE, []
-    arguments = iter(argv)
-    for argument in arguments:
-        if argument in flags:
-            flags[argument] = True
-        elif argument == "--table":
-            table = Path(next(arguments, "") or fail("--table needs a file"))
-        elif argument.startswith("-"):
-            fail(f"unknown option {argument}; see the usage in refresh.md")
-        else:
-            positional.append(argument)
-    if len(positional) != 1:
-        fail("usage: source_hashes.py <download-dir> [--offline] [--print-table] [--table <file>]")
-    directory = Path(positional[0])
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("directory", metavar="<download-dir>", type=Path)
+    parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--print-table", action="store_true")
+    parser.add_argument("--table", metavar="<file>", type=Path, default=DEFAULT_TABLE)
+    args = parser.parse_args(argv)
+    directory = args.directory
     try:
         directory.mkdir(parents=True, exist_ok=True)
     except OSError as error:
         fail(f"cannot create {directory}: {error}")
 
-    lines, rows = read_table(table)
+    lines, rows = read_table(args.table)
     for row in rows:
         target = directory / row["file"]
         try:
-            if flags["--offline"]:
+            if args.offline:
                 data = target.read_bytes()
                 if not data.strip():
                     raise ValueError("empty file")
@@ -203,7 +196,7 @@ def main(argv: list[str]) -> int:
         live = digest(data, row["mode"])
         row.update(status="unchanged" if live == row["stored"] else "changed", sha256=live, error=None)
 
-    if flags["--print-table"]:
+    if args.print_table:
         start = lines.index(HEADER)
         print("\n".join(lines[start:start + 2]))
         for row in rows:

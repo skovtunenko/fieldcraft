@@ -3,7 +3,7 @@ name: tool-sandbox
 description: Sets up a disposable Docker sandbox for software that must stay off the host, as a one-off run, a tool the project keeps, or an environment for a whole project. Use when the user says "use tool sandbox".
 argument-hint: "[run|create|update|check|remove|adopt|env] [name] [details]"
 metadata:
-  version: "2026.1231.1"
+  version: "2027.101.1"
   kind: tool
   state: stateful
   author: skovtunenko
@@ -54,6 +54,8 @@ The software serves this task only. The project gets the task's output and no ot
 
    Mount the working directory, or only the folders the task needs, each with its own `-v`. What the command writes there is the task's output on the host.
 
+   Some programs fail because the caller has no name in the image. LibreOffice then says `User installation could not be completed`. Build a throwaway image from the same base whose Dockerfile ends with `RUN echo "tool:x:<uid>:<gid>::/tmp:/bin/sh" >>/etc/passwd`, with the numbers of `id -u` and `id -g`.
+
    `--entrypoint` makes the call the same for an image with and without its own entrypoint. Drop `--network none` only for a command that must download, and say so in one line.
 4. When the task is done, remove every image that step 2 found absent: `docker image rm <image>`. Verify with `docker image ls <image>`.
 
@@ -65,7 +67,7 @@ Each **managed** tool is a directory `tools/<name>/`. Its `shim.sh` starts with 
 
 - mise runs only at image build time and to write `mise.lock`. When mise is missing, report it and stop, as for the engine.
 - Unmanaged tools (a `tools/*/` without the marker) are only listed. Change one only through adopt, and only when the user asked for adopt.
-- A tool is created or updated only when `mise run <name>-build` prints ✅ for every step and every command. Otherwise report the failing step with its output.
+- A tool is created, updated, or adopted only when `mise run <name>-build` prints ✅ for every step and every command, and each command then does one real task on a small file with the right result. A smoke call such as `--version` also passes for a program that cannot work. Otherwise report the failing step with its output.
 
 ### Inventory
 

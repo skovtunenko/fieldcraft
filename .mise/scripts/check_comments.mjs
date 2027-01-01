@@ -1,7 +1,7 @@
 // Keep comments out of the body of the code that this repository runs.
 //
 // A comment may stand only in the file header, before the first line of code. A test file has no header either.
-// .mise/comment-debt.json holds hashes of the older comments; that debt only shrinks.
+// The file comment-debt.json of the one skill that has older comments holds their hashes; that debt only shrinks.
 // .mise/comment-exempt.json holds, by reason, the path parts of the code that the rule leaves out.
 // The scanners read just enough of each language to tell a comment from a string, a template, a regular expression or a heredoc.
 //
@@ -14,7 +14,7 @@ import {existsSync, lstatSync, readFileSync, writeFileSync} from "node:fs";
 import path from "node:path";
 import {parseArgs} from "node:util";
 
-const DEBT = ".mise/comment-debt.json";
+const DEBT = "comment-debt.json";
 const EXEMPT_PATH_PARTS_BY_REASON = ".mise/comment-exempt.json";
 export const TEST_FILE = /(?:^|\/)test[_-][^/]*$|\.(?:test|suite)\.[^/.]+$/;
 const SCRIPT_METADATA = /^# \/\/\/ script\n(?:#.*\n)*?# \/\/\/$/gm;
@@ -129,7 +129,7 @@ const scriptComments = (beforeValue) => function* (source) {
   let previousWord;
   for (const {at, text, blank, comment, value, regex, element, word} of tokens(source, () => SCRIPT_MODES[stack.at(-1)] ?? (afterValue ? AFTER_VALUE : beforeValue))) {
     if (blank) continue;
-    yield [at, comment];
+    yield [at, comment, stack.length];
     if (comment) continue;
     const top = stack.at(-1);
     if (SCRIPT_MODES[top]) {
@@ -235,6 +235,8 @@ const SCANNERS = {
   ...Object.fromEntries([".js", ".mjs", ".cjs", ".ts"].map((suffix) => [suffix, scriptComments(BEFORE_VALUE)])),
 };
 
+export const startsAtTopLevel = (source) => [...SCANNERS[".js"](source)].filter(([, comment, depth]) => !comment && !depth).map(([at]) => at);
+
 const byCodePoint = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
 export const readCode = (file) => readFileSync(file, "utf8").replace(/\r\n?/g, "\n");
 export const splitLines = (text) => text.split(/\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/);
@@ -262,11 +264,16 @@ export function suffixOf(file) {
   return /python|uv run/.test(shebang) ? ".py" : /node|\bbun\b/.test(shebang) ? ".js" : ".sh";
 }
 
+const filesOfRepository = () => {
+  const listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {encoding: "utf8", maxBuffer: 2 ** 30});
+  return [...new Set(listed.split("\0").filter(Boolean))].sort(byCodePoint).filter((name) => lstatSync(name, {throwIfNoEntry: false})?.isFile());
+};
+
+export const debtFiles = () => filesOfRepository().filter((name) => path.basename(name) === DEBT);
+
 export function filesOutside(exemptPathPartsByReason) {
   const exempt = Object.values(JSON.parse(readFileSync(exemptPathPartsByReason, "utf8"))).flat();
-  const listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {encoding: "utf8", maxBuffer: 2 ** 30});
-  return [...new Set(listed.split("\0").filter(Boolean))].sort(byCodePoint)
-    .filter((name) => !exempt.some((part) => `/${name}`.includes(part)) && lstatSync(name, {throwIfNoEntry: false})?.isFile());
+  return filesOfRepository().filter((name) => !exempt.some((part) => `/${name}`.includes(part)));
 }
 
 export const codeFiles = () => filesOutside(EXEMPT_PATH_PARTS_BY_REASON).map((name) => [name, suffixOf(name)]).filter(([, suffix]) => suffix);
@@ -302,10 +309,12 @@ export function commandLine(file, args, options, synopsis) {
 const asciiJson = (text) => JSON.stringify(text).replace(/[^\x00-\x7e]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
 export function settleDebt({current, debtFile, lower, newTitle, paidTitle, passed, width = Infinity}) {
-  const debt = new Map(Object.entries(JSON.parse(readFileSync(debtFile, "utf8"))).map(([name, keys]) => [name, keys.split(/\s+/).filter(Boolean)]));
+  const recorded = existsSync(debtFile) ? JSON.parse(readFileSync(debtFile, "utf8")) : {};
+  const debt = new Map(Object.entries(recorded).map(([name, keys]) => [name, keys.split(/\s+/).filter(Boolean)]));
   const results = [...new Set([...current.keys(), ...debt.keys()])].sort(byCodePoint)
     .map((name) => [name, ...compare(current.get(name) ?? [], debt.get(name) ?? [])]);
 
+  if (lower && !debt.size) return 0;
   if (lower) {
     const added = new Map(results);
     const kept = [...debt.keys()].flatMap((name) => {
@@ -318,7 +327,7 @@ export function settleDebt({current, debtFile, lower, newTitle, paidTitle, passe
 
   const found = results.flatMap(([name, added]) => added.map(([number, line]) => `- ${name}:${number}: ${[...line].slice(0, width).join("")}`));
   const paid = results.filter(([, , gone]) => gone.length).map(([name, , gone]) => `- ${name}: ${gone.length}`);
-  if (found.length) console.error([newTitle, ...found, `A moved file keeps its debt: rename its key in ${debtFile}.`].join("\n"));
+  if (found.length) console.error([newTitle, ...found, ...(debt.size ? [`A moved file keeps its debt: rename its key in ${debtFile}.`] : [])].join("\n"));
   if (paid.length) {
     const command = `${existsSync("shared/js.sh") ? "shared/js.sh" : "node"} ${path.relative("", process.argv[1])} --lower`;
     console.error([`${paidTitle} are gone but still in ${debtFile}. Run \`${command}\`:`, ...paid].join("\n"));
@@ -343,7 +352,7 @@ function main(args) {
 
   return settleDebt({
     current,
-    debtFile: DEBT,
+    debtFile: debtFiles()[0] ?? DEBT,
     lower: options.lower,
     newTitle: "New comments in code bodies or in test files. Fix the cause, or let names, types and tests say it (AGENTS.md):",
     paidTitle: "Comments",

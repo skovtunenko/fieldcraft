@@ -33,9 +33,9 @@ the skill folder `skills/**/interview-helper-builder/`; `<development>` is
 the eval folder `build/**/interview-helper-builder/evals/`.
 
 ```bash
-uv run --script <development>/scripts/check_spec.py <run-dir>/workspace/<candidate>-interview-spec.json
+sh <skill>/scripts/run.sh <development>/scripts/check_spec.mjs <run-dir>/workspace/<candidate>-interview-spec.json
 bash <development>/scripts/prepare_run.sh --verify <run-dir>
-uv run --script <skill>/scripts/validate_interview_helper.py <run-dir>/workspace/<candidate>-interview-helper.html
+sh <skill>/scripts/run.sh <skill>/scripts/validate_interview_helper.mjs <run-dir>/workspace/<candidate>-interview-helper.html
 ```
 
 If the spec or HTML is missing, or sits outside `<run-dir>/workspace/`, record
@@ -54,7 +54,7 @@ that; do not search elsewhere for a substitute.
   reading of the fixtures.
 - A case with several conditions passes only if every condition passes; name
   the failing condition.
-- C11: paste the summary line of `check_spec.py` (`PASS: ...` or `FAIL: ...`)
+- C11: paste the summary line of `check_spec.mjs` (`PASS: ...` or `FAIL: ...`)
   and every `FAIL:` line. Its `WARN:` lines feed C15; they do not decide C11.
 - C13: paste the `--verify` result (`SKILL COPY UNCHANGED` or the changed
   paths) and the validator's `VALID:` line or its errors. Confirm from the
@@ -86,7 +86,7 @@ Return exactly these three parts.
 | Case | Result | Evidence |
 | --- | --- | --- |
 | C1 | pass | Turn 1: "Candidate: Marek Halloway ... Employer: Quillmark Insurance" |
-| C11 | fail | check_spec.py: "FAIL: 14 questions, 1 failures, 2 warnings"; "FAIL: q3: 7 positives, expected 8-12" |
+| C11 | fail | check_spec.mjs: "FAIL: 14 questions, 1 failures, 2 warnings"; "FAIL: q3: 7 positives, expected 8-12" |
 ```
 
 One row per applicable case, in `cases.md` order. Result is one of `pass`,

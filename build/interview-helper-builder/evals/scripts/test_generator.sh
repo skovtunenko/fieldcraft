@@ -9,9 +9,16 @@ done
 public_skill_md="$root/skills/interview-helper-builder/SKILL.md"
 bucket_skill_mds=("$root"/skills/*/interview-helper-builder/SKILL.md)
 skill="$(cd "$(dirname "$(ls "$public_skill_md" "${bucket_skill_mds[@]}" 2>/dev/null | head -1)")" && pwd)"
-gen="${GENERATOR:-$skill/scripts/generate_interview_helper.py}"
-val="${VALIDATOR:-$skill/scripts/validate_interview_helper.py}"
-check_spec="$(dirname "${BASH_SOURCE[0]}")/check_spec.py"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+gen="${GENERATOR:-$skill/scripts/generate_interview_helper.mjs}"
+val="${VALIDATOR:-$skill/scripts/validate_interview_helper.mjs}"
+run() { sh "$skill/scripts/run.sh" "$@"; }
+if command -v bun > /dev/null; then
+  run_tests() { bun "--config=$skill/scripts/bunfig.toml" --no-env-file test --timeout 600000 "$1"; }
+else
+  run_tests() { node --test "$1"; }
+fi
+run --version > /dev/null
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/ihb-test.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -66,7 +73,7 @@ sed 's/"title": "Opening"/"title": "Знакомство"/' "$tmp/valid.json" > 
 sed 's|"outOfScope": \["Nothing."\]|"outOfScope": ["Rate 130 CAD/h"]|' "$tmp/valid.json" > "$tmp/pay.json"
 sed 's|"outOfScope": \["Nothing."\]|"outOfScope": ["Saga compensation step, rate limiting, $75K CAD/yr savings"]|' "$tmp/valid.json" > "$tmp/no-pay.json"
 
-generate() { sed '1s/^{/{"approval": {"by": "Interviewer", "at": "2026-10-28T11:55:00+01:00", "quote": "Approved."},/' "$1" > "$tmp/self-approved.json"; uv run --script "$gen" --spec "$1" --approved "$tmp/self-approved.json" --output "$2" --template "$skill/assets/interview-helper-template.html"; }
+generate() { sed '1s/^{/{"approval": {"by": "Interviewer", "at": "2026-10-28T11:55:00+01:00", "quote": "Approved."},/' "$1" > "$tmp/self-approved.json"; run "$gen" --spec "$1" --approved "$tmp/self-approved.json" --output "$2" --template "$skill/assets/interview-helper-template.html"; }
 
 failed=0
 report() {
@@ -97,9 +104,9 @@ generate "$tmp/no-pay.json" "$tmp/no-pay.html" > /dev/null 2>&1 || { echo "  no-
 report M1 "$m1"
 
 m2=0
-out="$(uv run --script "$val" "$tmp/valid.html" 2>&1)" && [[ $out == VALID:* ]] || { echo "  valid.html: $out" >&2; m2=$((m2 + 1)); }
+out="$(run "$val" "$tmp/valid.html" 2>&1)" && [[ $out == VALID:* ]] || { echo "  valid.html: $out" >&2; m2=$((m2 + 1)); }
 sed 's|<head>|<head><script src="https://x"></script>|' "$tmp/valid.html" > "$tmp/external.html"
-if out="$(uv run --script "$val" "$tmp/external.html" 2>&1)" || [[ $out != *'external script dependency found'* ]]; then
+if out="$(run "$val" "$tmp/external.html" 2>&1)" || [[ $out != *'external script dependency found'* ]]; then
   echo "  external.html: validator did not flag the external script: $out" >&2
   m2=$((m2 + 1))
 fi
@@ -117,9 +124,8 @@ if hits="$(cd "$skill" && grep -Rn evals SKILL.md references scripts assets agen
 fi
 report M4 "$m4"
 
-if command -v node > /dev/null; then
-  m5=0
-  node - "$tmp/valid.html" <<'JS' || m5=1
+m5=0
+run - "$tmp/valid.html" <<'JS' || m5=1
 const fs = require('fs'), vm = require('vm');
 const html = fs.readFileSync(process.argv[2], 'utf8');
 const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
@@ -144,14 +150,10 @@ if ((p.match(/<analysis_task>/g) || []).length !== 1) errors.push('injected <ana
 errors.forEach(e => console.error('  ' + e));
 process.exit(errors.length ? 1 : 0);
 JS
-  report M5 "$m5"
-else
-  echo "M5 skip (node not found)"
-fi
+report M5 "$m5"
 
-if command -v node > /dev/null; then
-  m6=0
-  node - "$tmp/valid.html" <<'JS' || m6=1
+m6=0
+run - "$tmp/valid.html" <<'JS' || m6=1
 const fs = require('fs'), vm = require('vm');
 const html = fs.readFileSync(process.argv[2], 'utf8');
 const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
@@ -192,18 +194,14 @@ if (downloaded && !downloaded.startsWith('<!DOCTYPE html>')) errors.push('saved 
 errors.forEach(e => console.error('  ' + e));
 process.exit(errors.length ? 1 : 0);
 JS
-  report M6 "$m6"
-else
-  echo "M6 skip (node not found)"
-fi
+report M6 "$m6"
 
 m7=0
 ! grep -qE 'id="redirectList"|Redirect phrases' "$tmp/valid.html" || { echo "  valid.html: redirect-phrases card is back" >&2; m7=$((m7 + 1)); }
 report M7 "$m7"
 
-if command -v node > /dev/null; then
-  m8=0
-  node - "$tmp/valid.html" <<'JS' || m8=1
+m8=0
+run - "$tmp/valid.html" <<'JS' || m8=1
 const fs = require('fs'), vm = require('vm');
 const html = fs.readFileSync(process.argv[2], 'utf8');
 const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
@@ -270,63 +268,48 @@ const goodPicker = t => Promise.resolve({
   process.exit(errors.length ? 1 : 0);
 });
 JS
-  report M8 "$m8"
-else
-  echo "M8 skip (node not found)"
-fi
+report M8 "$m8"
 
-if command -v node > /dev/null; then
-  m9=0
-  node "$(dirname "${BASH_SOURCE[0]}")/test_syntax.cjs" "$tmp/valid.html" || m9=1
-  report M9 "$m9"
-else
-  echo "M9 skip (node not found)"
-fi
+m9=0
+run "$here/test_syntax.cjs" "$tmp/valid.html" || m9=1
+report M9 "$m9"
 
-if command -v node > /dev/null; then
-  m10=0
-  node "$(dirname "${BASH_SOURCE[0]}")/test_header.cjs" "$tmp/valid.html" || m10=1
-  report M10 "$m10"
-else
-  echo "M10 skip (node not found)"
-fi
+m10=0
+run "$here/test_header.cjs" "$tmp/valid.html" || m10=1
+report M10 "$m10"
 
-if command -v node > /dev/null; then
-  m11=0
-  uv run --script "$(dirname "${BASH_SOURCE[0]}")/test_review.py" || m11=1
-  report M11 "$m11"
-else
-  echo "M11 skip (node not found)"
-fi
+m11=0
+run_tests "$here/test_review.mjs" || m11=1
+report M11 "$m11"
 
 m12=0
 sed '1s/^{/{"approval": {"by": "Interviewer", "at": "2026-10-28T11:55:00+01:00", "quote": "Approved."},/' "$tmp/valid.json" > "$tmp/approved.json"
-generate_approved() { uv run --script "$gen" --spec "$1" --approved "$tmp/approved.json" --output "$2" --template "$skill/assets/interview-helper-template.html"; }
+generate_approved() { run "$gen" --spec "$1" --approved "$tmp/approved.json" --output "$2" --template "$skill/assets/interview-helper-template.html"; }
 generate_approved "$tmp/valid.json" "$tmp/approved.html" > /dev/null 2>&1 || { echo "  approved plan: matching spec rejected" >&2; m12=$((m12 + 1)); }
 sed 's/"title": "Opening"/"title": "Opening round"/' "$tmp/valid.json" > "$tmp/drifted.json"
 if out="$(generate_approved "$tmp/drifted.json" "$tmp/drifted.html" 2>&1)" || [[ $out != *'section 1: title changed'* ]] || [[ -e $tmp/drifted.html ]]; then
   echo "  approved plan: drift not refused cleanly: $out" >&2; m12=$((m12 + 1))
 fi
-if out="$(uv run --script "$gen" --spec "$tmp/valid.json" --output "$tmp/noapproved.html" --template "$skill/assets/interview-helper-template.html" 2>&1)" || [[ $out != *'--approved'* ]] || [[ -e $tmp/noapproved.html ]]; then
+if out="$(run "$gen" --spec "$tmp/valid.json" --output "$tmp/noapproved.html" --template "$skill/assets/interview-helper-template.html" 2>&1)" || [[ $out != *'--approved'* ]] || [[ -e $tmp/noapproved.html ]]; then
   echo "  no --approved: generator did not refuse cleanly: $out" >&2; m12=$((m12 + 1))
 fi
 sed 's/"durationMinutes": 30/"language": "ru", "durationMinutes": 30/' "$tmp/cyrillic.json" > "$tmp/russian.json"
 generate "$tmp/russian.json" "$tmp/russian.html" > /dev/null 2>&1 || { echo "  russian.json: generator rejected it" >&2; m12=$((m12 + 1)); }
 grep -q '<html lang="ru">' "$tmp/russian.html" 2>/dev/null || { echo "  russian.html: lang is not ru" >&2; m12=$((m12 + 1)); }
-out="$(uv run --script "$val" "$tmp/russian.html" 2>&1)" && [[ $out == VALID:* ]] || { echo "  russian.html: $out" >&2; m12=$((m12 + 1)); }
+out="$(run "$val" "$tmp/russian.html" 2>&1)" && [[ $out == VALID:* ]] || { echo "  russian.html: $out" >&2; m12=$((m12 + 1)); }
 report M12 "$m12"
 
 m13=0
 version="$(sed -n 's/^  version: "\(.*\)"$/\1/p' "$skill/SKILL.md")"
 grep -q "· skill $version<" "$tmp/valid.html" || { echo "  valid.html: stamp lacks skill $version" >&2; m13=$((m13 + 1)); }
 sed "s/ · skill $version//" "$tmp/valid.html" > "$tmp/unversioned.html"
-if out="$(uv run --script "$val" "$tmp/unversioned.html" 2>&1)" || [[ $out != *'generation stamp has no skill version'* ]]; then
+if out="$(run "$val" "$tmp/unversioned.html" 2>&1)" || [[ $out != *'generation stamp has no skill version'* ]]; then
   echo "  unversioned.html: validator did not flag it: $out" >&2; m13=$((m13 + 1))
 fi
 mkdir -p "$tmp/noversion/scripts"
-cp "$gen" "$tmp/noversion/scripts/"
+cp "$(dirname "$gen")"/* "$tmp/noversion/scripts/"
 printf -- '---\nname: x\n---\n' > "$tmp/noversion/SKILL.md"
-if out="$(uv run --script "$tmp/noversion/scripts/$(basename "$gen")" --spec "$tmp/valid.json" --approved "$tmp/approved.json" --output "$tmp/noversion.html" --template "$skill/assets/interview-helper-template.html" 2>&1)" || [[ $out != *'has no metadata.version'* ]]; then
+if out="$(run "$tmp/noversion/scripts/$(basename "$gen")" --spec "$tmp/valid.json" --approved "$tmp/approved.json" --output "$tmp/noversion.html" --template "$skill/assets/interview-helper-template.html" 2>&1)" || [[ $out != *'has no metadata.version'* ]]; then
   echo "  noversion: generator did not refuse: $out" >&2; m13=$((m13 + 1))
 fi
 sed 's/"coach": "Coach."/"coach": "Say __GENERATED_AT__ aloud"/' "$tmp/valid.json" > "$tmp/marker-text.json"
@@ -338,7 +321,7 @@ m14=0
 profile='"candidateProfile": {"portrait": "Rare mix <img src=x onerror=alert(1)>", "standouts": [{"text": "Rare mix", "source": "CV"}], "inconsistencies": [{"text": "Overlapping roles", "source": "CV · dates", "ask": "How did the two roles overlap? → 1.1"}], "probes": [], "timeline": [{"from": "2020-08", "to": "2022-07", "org": "Citi <b>", "role": "Architect", "scale": "650 apps"}, {"from": "2020-07", "to": "2025-02", "org": "PwC", "kind": "parallel"}]}, '
 sed "s|\"redirectPhrases\"|$profile\"redirectPhrases\"|" "$tmp/valid.json" > "$tmp/profile.json"
 generate "$tmp/profile.json" "$tmp/profile.html" > /dev/null 2>&1 || { echo "  profile.json: generator rejected it" >&2; m14=$((m14 + 1)); }
-out="$(uv run --script "$val" "$tmp/profile.html" 2>&1)" && [[ $out == VALID:* ]] || { echo "  profile.html: $out" >&2; m14=$((m14 + 1)); }
+out="$(run "$val" "$tmp/profile.html" 2>&1)" && [[ $out == VALID:* ]] || { echo "  profile.html: $out" >&2; m14=$((m14 + 1)); }
 six='{"text": "x", "source": "CV"}'; six="$six, $six, $six, $six, $six, $six"
 sed "s|\"standouts\": \[[^]]*\]|\"standouts\": [$six]|" "$tmp/profile.json" > "$tmp/profile-six.json"
 sed 's|{"text": "Rare mix", "source": "CV"}|{"text": "Rare mix"}|' "$tmp/profile.json" > "$tmp/profile-nosource.json"
@@ -352,45 +335,41 @@ expect_reject "$tmp/profile-baddate.json" 'from and to must be YYYY or YYYY-MM' 
 expect_reject "$tmp/profile-backwards.json" 'ends before it starts' || m14=$((m14 + 1))
 sed 's|→ 1.1"|→ 9.9"|' "$tmp/profile.json" > "$tmp/profile-badref.json"
 expect_reject "$tmp/profile-badref.json" 'ends in → 9.9, which is no question index' || m14=$((m14 + 1))
-if command -v node > /dev/null; then
-  node "$(dirname "${BASH_SOURCE[0]}")/test_profile.cjs" "$tmp/profile.html" || m14=$((m14 + 1))
-else
-  echo "  test_profile.cjs skipped (node not found)" >&2
-fi
+run "$here/test_profile.cjs" "$tmp/profile.html" || m14=$((m14 + 1))
 report M14 "$m14"
 
 m15=0
-uv run --script "$(dirname "${BASH_SOURCE[0]}")/test_background.py" || m15=1
+run_tests "$here/test_background.mjs" || m15=1
 report M15 "$m15"
 
 m16=0
-uv run --script "$(dirname "${BASH_SOURCE[0]}")/test_requirements.py" || m16=1
+run_tests "$here/test_requirements.mjs" || m16=1
 report M16 "$m16"
 
 m17=0
-if command -v node > /dev/null; then
-  node "$(dirname "${BASH_SOURCE[0]}")/test_timer_end.cjs" "$tmp/valid.html" || m17=1
-else
-  echo "  test_timer_end.cjs skipped (node not found)" >&2
-fi
+run "$here/test_timer_end.cjs" "$tmp/valid.html" || m17=1
 report M17 "$m17"
 
 m18=0
-uv run --script "$(dirname "${BASH_SOURCE[0]}")/test_probes.py" || m18=1
+run_tests "$here/test_probes.mjs" || m18=1
 report M18 "$m18"
 
 m19=0
-uv run --script "$(dirname "${BASH_SOURCE[0]}")/test_slugs.py" || m19=1
+run_tests "$here/test_slugs.mjs" || m19=1
 report M19 "$m19"
 
 m20=0
-uv run --script "$(dirname "${BASH_SOURCE[0]}")/test_review_fixes.py" || m20=1
+run_tests "$here/test_review_fixes.mjs" || m20=1
 report M20 "$m20"
 
+m21=0
+run_tests "$here/test_scripts.mjs" || m21=1
+report M21 "$m21"
+
 cs=0
-uv run --script "$check_spec" "$tmp/valid.json" > /dev/null || { echo "  check_spec rejected valid.json" >&2; cs=$((cs + 1)); }
+run "$here/check_spec.mjs" "$tmp/valid.json" > /dev/null || { echo "  check_spec rejected valid.json" >&2; cs=$((cs + 1)); }
 for bad in minutes pos7 neg5 cyrillic; do
-  if uv run --script "$check_spec" "$tmp/$bad.json" > /dev/null; then echo "  check_spec accepted $bad.json" >&2; cs=$((cs + 1)); fi
+  if run "$here/check_spec.mjs" "$tmp/$bad.json" > /dev/null; then echo "  check_spec accepted $bad.json" >&2; cs=$((cs + 1)); fi
 done
 report check_spec "$cs"
 

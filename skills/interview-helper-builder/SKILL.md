@@ -2,7 +2,7 @@
 name: interview-helper-builder
 description: Builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback. Use when the user says "use interview helper builder".
 metadata:
-  version: "2026.1231.1"
+  version: "2027.101.1"
   kind: workflow
   state: stateless
   author: skovtunenko
@@ -34,7 +34,7 @@ Prefer user-provided text and files. Use connected Calendar, Slack, Drive, or ot
 
 The CV, prior feedback, and interviewer remarks arrive in any form: pasted text, images or screenshots, PDF, DOCX, or other files. Tell the form from the content itself, extract its text (read images visually; render a scanned PDF's pages and read them), and pull out the facts the workflow needs. Ask only about a specific unreadable part, material contradiction, or decision the sources cannot resolve. Omit an optional unknown detail and continue with supported material.
 
-The bundled scripts need only Python 3.9 or newer and its standard library. Run `uv --version` before the first script call: when uv works, run every script with `uv run --script` as written; otherwise run the same commands with `python3` in place of `uv run --script` after `python3 --version` shows 3.9 or newer. Install no Python packages: the scripts need none. With neither available, ask the user to install uv or Python 3.9+.
+The bundled scripts need Bun, or Node.js 22 or newer, and no packages: install none. `scripts/run.sh` starts them in Bun, else in Node.js. Where `sh` is missing, put `bun --config=<skill-dir>/scripts/bunfig.toml --no-env-file` or `node` in place of `sh <skill-dir>/scripts/run.sh`. With neither runtime available, ask the user to install Bun or Node.js.
 
 Material about a different candidate, such as another person's brief or plan for the same role, is not evidence for this one. Use it only as far as the interviewer explicitly asks, or as an inferred guess for shared facts (duration, employer) that gate 1 confirms.
 
@@ -127,10 +127,10 @@ Done when each question has targeted follow-ups, 8-12 positive and 6-10 negative
 
 ### 7. Generate the HTML deterministically
 
-Resolve `scripts/` and `assets/` against this skill's directory (the folder containing this `SKILL.md`), not the current working directory. Run with the script runner picked under Workflow:
+Resolve `scripts/` and `assets/` against this skill's directory (the folder containing this `SKILL.md`), not the current working directory. Run:
 
 ```bash
-uv run --script <skill-dir>/scripts/generate_interview_helper.py --spec <output-dir>/<candidate>-interview-spec.json --approved <output-dir>/<candidate>-approved-plan.json --output <output-dir>/<candidate>-interview-helper.html
+sh <skill-dir>/scripts/run.sh <skill-dir>/scripts/generate_interview_helper.mjs --spec <output-dir>/<candidate>-interview-spec.json --approved <output-dir>/<candidate>-approved-plan.json --output <output-dir>/<candidate>-interview-helper.html
 ```
 
 The generator refuses an approved copy without a complete `approval` record, and a spec whose candidate, role, duration, sections, questions, wording, order, or timing drift from the approved copy, listing each difference. Fix the spec, never the copy; a missing record means step 5 is unfinished. Without `--approved` it exits with a usage error and writes no page.
@@ -144,7 +144,7 @@ Use the bundled `assets/interview-helper-template.html`. Keep the template's UI 
 Run:
 
 ```bash
-uv run --script <skill-dir>/scripts/validate_interview_helper.py <output-dir>/<candidate>-interview-helper.html
+sh <skill-dir>/scripts/run.sh <skill-dir>/scripts/validate_interview_helper.mjs <output-dir>/<candidate>-interview-helper.html
 ```
 
 Fix all validation errors before returning the artifact.

@@ -18,7 +18,7 @@ Do not create separate previous-draft or approved-plan backup files. One-off scr
 Before an agent first writes a draft, pasted prompt, or other temporary file, run this command with its exact paths (quote real paths for the shell):
 
 ```bash
-uv run --script <skill-dir>/scripts/review_plan.py ignore --output-dir <output-dir> -- <draft.json>
+sh <skill-dir>/scripts/run.sh <skill-dir>/scripts/review_plan.mjs ignore --output-dir <output-dir> -- <draft.json>
 ```
 
 Paths follow the shell's cwd as in the other commands; use absolute paths when cwd differs from output-dir. The command creates output-dir if needed and, inside a Git working tree, appends escaped, root-anchored exact relative paths to `<output-dir>/.gitignore` before any temporary file is written. It preserves existing bytes and adds no duplicate rules on repeat or resume. Reuse registered paths; nested paths and user-chosen names are supported. Names with line breaks or NUL cannot be registered and fail before writing. No extension-wide patterns or whole-directory ignores are added; `.gitignore` itself stays available for commit. The command itself removes or relaxes no existing user rule. Git must be available for repository detection and checks. Outside Git no `.gitignore` is needed or created, including scripts in a non-repository temp dir. Tool-wide caches are outside this interview-file policy.
@@ -48,13 +48,13 @@ Plan text uses the confirmed content language, English by default. Comments may 
 Resolve the script against the skill directory. Save artifacts in the user's output location, never inside the installed skill:
 
 ```bash
-uv run --script <skill-dir>/scripts/review_plan.py render --output-dir <output-dir> --spec <draft.json> --output <review.html>
+sh <skill-dir>/scripts/run.sh <skill-dir>/scripts/review_plan.mjs render --output-dir <output-dir> --spec <draft.json> --output <review.html>
 ```
 
 After applying feedback and resolving comments in the same draft, pass the existing review HTML as `--previous` and overwrite that same page:
 
 ```bash
-uv run --script <skill-dir>/scripts/review_plan.py render --output-dir <output-dir> --spec <draft.json> --previous <review.html> --output <review.html>
+sh <skill-dir>/scripts/run.sh <skill-dir>/scripts/review_plan.mjs render --output-dir <output-dir> --spec <draft.json> --previous <review.html> --output <review.html>
 ```
 
 The renderer reads the previous plan embedded in the page before replacing it; no separate snapshot is needed. Legacy previous-draft JSON inputs remain accepted. The page then marks Added, Edited, Moved, and Time changed by stable ID. A missing or unreadable previous draft still builds the page and prints a short Note on stderr; it does not fail the render.
@@ -76,7 +76,7 @@ Ask the reviewer to press **Copy review prompt** and paste it in chat. If timebo
 Register `<review-prompt.txt>` with `ignore` before saving the pasted prompt there; the interviewer need not create or download that file. Apply its structural requests with:
 
 ```bash
-uv run --script <skill-dir>/scripts/review_plan.py apply --output-dir <output-dir> --spec <draft.json> --feedback <review-prompt.txt> --output <draft.json> --report <review-report.json>
+sh <skill-dir>/scripts/run.sh <skill-dir>/scripts/review_plan.mjs apply --output-dir <output-dir> --spec <draft.json> --feedback <review-prompt.txt> --output <draft.json> --report <review-report.json>
 ```
 
 Use the same path for base and output; keep prompt and report separate from each other and from the draft. Keep the existing review HTML until the next render has read its embedded plan for comparison. The command reads exactly one `interview_review` JSON block and rejects stale revisions, unknown IDs, and incomplete/duplicate layouts before writing output. Failed checks print one sentence that names the problem and the next step, not a traceback. Source fields and IDs survive; requested exclusions remove questions, requested sections, and sections the exclusions empty, and display indices follow the requested order. Newly added and already empty draft sections remain so the agent can complete them; a draft section emptied by moves is dropped. Added questions land where `layout` places them, as `origin: "new"` with empty title and ask, and their request text is listed under `addedQuestions` in the report. Comments stay in the separate report for the agent to fix. Raw JSON from earlier review pages remains accepted by the apply command.

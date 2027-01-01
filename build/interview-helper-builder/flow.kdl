@@ -1,4 +1,4 @@
-skillflow 1.0 skill-version="2026.1231.1" skillflow-version="2026.1215.2"
+skillflow 1.0 skill-version="2027.101.1" skillflow-version="2026.1215.2"
 
 context "The skill builds a candidate-specific interview plan with the interviewer and renders the approved plan into one offline HTML helper." {
 	input sources "Role description, CV, prior feedback, remarks, and prepared questions in any file form; connected sources only on request."
@@ -20,7 +20,7 @@ context "The skill builds a candidate-specific interview plan with the interview
 	invariant "Every review round reuses the same paths. The agent makes no numbered revisions and no backup copies."
 	invariant "Only explicit chat approval approves the structure; review feedback never does. The final HTML is made only after approval."
 	invariant "After approval, a plan change needs a new approval record. A Background correction updates the same spec and page and keeps the questions."
-	invariant "The agent writes nothing into the skill folder and installs no Python packages."
+	invariant "The agent writes nothing into the skill folder and installs no packages."
 	invariant "The agent reads no template or generated HTML, and edits the template only on an explicit request."
 	invariant "No artifact carries compensation data; the scripts refuse a draft or spec with rates, salary, or pay ranges."
 }
@@ -90,13 +90,13 @@ phase strategy ref="Build the interview strategy" "Step 4 builds the interview s
 		output strategy "Priorities, question placement, and score dimensions."
 	}
 
-	step check-runtime by=code "Before the first script call, check for uv, else for Python 3.9 or newer." {
+	step check-runtime by=code file="scripts/run.sh" "Start each script in Bun, else in Node.js 22 or newer." {
 		catch "Neither runtime works." {
-			end "Ask the user to install uv or Python 3.9 or newer."
+			end "Ask the user to install Bun, or Node.js 22 or newer."
 		}
 	}
 
-	step register-draft by=code file="scripts/review_plan.py" ref="Temporary files" "Register the draft path with `ignore` before its first write." {
+	step register-draft by=code file="scripts/review_plan.mjs" ref="Temporary files" "Register the draft path with `ignore` before its first write." {
 		output gitignore
 
 		catch """
@@ -123,7 +123,7 @@ phase structure-gate ref="Gate: visual interview structure" "Step 5 gets the int
 			step fill-structure by=llm "Place every question in timeboxed sections and link each section to its requirements."
 
 			phase review-rounds "Render the same page again after each revision. Repeat until the interviewer approves. Save the approval record once, after review." {
-				step render-review by=code file="scripts/review_plan.py" ref="Render and collect comments" "Render the draft into the review page, open it, and ask the interviewer to paste its review prompt into chat." {
+				step render-review by=code file="scripts/review_plan.mjs" ref="Render and collect comments" "Render the draft into the review page, open it, and ask the interviewer to paste its review prompt into chat." {
 					output review-html "The visual review page of the draft."
 					catch "Fix the draft or the output path, then render again. On a damaged template, ask the user to reinstall the skill, then render again."
 				}
@@ -146,7 +146,7 @@ phase enrichment ref="Create the interview spec" "Step 6 enriches the approved d
 
 phase generate-validate "Steps 7 and 8 generate the page from the spec and check it." {
 	phase generation-rounds "Repeat generation and validation after each correction. A change to the approved copy first requires fresh approval." {
-		step generate by=code file="scripts/generate_interview_helper.py" ref="Generate the HTML deterministically" "Validate timeboxes and the approved candidate, role, and plan; render the page and print its approval record." {
+		step generate by=code file="scripts/generate_interview_helper.mjs" ref="Generate the HTML deterministically" "Validate timeboxes and the approved candidate, role, and plan; render the page and print its approval record." {
 			output helper-html
 			output check-results "The lines that the generator and the validator print."
 
@@ -160,7 +160,7 @@ phase generate-validate "Steps 7 and 8 generate the page from the spec and check
 			}
 		}
 
-		step validate-html by=code file="scripts/validate_interview_helper.py" ref="Validate before sharing" "Check the embedded spec, Background, career coverage, the static HTML, and the JavaScript." {
+		step validate-html by=code file="scripts/validate_interview_helper.mjs" ref="Validate before sharing" "Check the embedded spec, Background, career coverage, the static HTML, and the JavaScript." {
 			catch "Fix every listed error, generate the page again, and validate again."
 		}
 	}

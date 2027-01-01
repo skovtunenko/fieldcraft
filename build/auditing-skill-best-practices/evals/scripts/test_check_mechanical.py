@@ -536,7 +536,7 @@ def main() -> int:
         result = run(tmp / "empty")
         check(result.returncode == 2 and "no SKILL.md" in result.stderr, "dir without SKILL.md: exit 2, names the problem")
         result = subprocess.run(["uv", "run", "--quiet", "--script", str(SCRIPT)], capture_output=True, text=True, check=False)
-        check(result.returncode == 2 and "expected exactly one argument" in result.stderr, "no argument: exit 2")
+        check(result.returncode == 2 and "required: <skill-dir>" in result.stderr, "no argument: exit 2")
 
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)

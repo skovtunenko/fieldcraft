@@ -1,10 +1,9 @@
 import {esc, rewrite} from "../exhibits.mjs";
 
 export default (skill) => {
-  // the list of forms comes from the skill, so the count cannot go stale
-  const forms = skill.excerpt("SKILL.md", "Named forms:", "").text.trim()
+  const formsNamedInSkill = skill.excerpt("SKILL.md", "Named forms:", "").text.trim()
     .replace(/\s+/g, " ").replace(/^Named forms: /, "").replace(/\.$/, "").split(", ").map((form) => form.replace(/^and /, ""));
-  const chips = forms.map((form) => `<span class="form${form === "setup-reversal" ? " hit" : ""}">${esc(form)}</span>`).join("");
+  const chips = formsNamedInSkill.map((form) => `<span class="form${form === "setup-reversal" ? " hit" : ""}">${esc(form)}</span>`).join("");
   return {
     start: "phrase",
     say: "use blunt tone",
@@ -15,7 +14,7 @@ export default (skill) => {
     exhibit: rewrite({
       before: "Ten integrations. One click. Everything about our billing changed. Your invoice didn't. Migration runs in the background and finishes within 24 hours.",
       after: "Ten integrations, one click. Our billing changed, but your invoice did not. Migration runs in the background and finishes within 24 hours.",
-      extra: `<div class="forms"><div class="forms-title">${forms.length} named forms that it scans for, from <code>SKILL.md</code>. The example above is a setup-reversal.</div>${chips}</div>`,
+      extra: `<div class="forms"><div class="forms-title">${formsNamedInSkill.length} named forms that it scans for, from <code>SKILL.md</code>. The example above is a setup-reversal.</div>${chips}</div>`,
     }),
   };
 };

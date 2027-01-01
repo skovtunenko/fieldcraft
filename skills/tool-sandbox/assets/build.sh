@@ -84,8 +84,14 @@ copy_inputs_to_context() {
   for input in $(existing_inputs_in "$tool_dir"); do cp -p "$tool_dir/$input" "$context/"; done
 }
 
+dockerfile_that_names_the_caller() {
+  cat "$context/Dockerfile"
+  printf '\nUSER 0\nRUN grep -q "^[^:]*:[^:]*:%s:" /etc/passwd || echo "tool:x:%s:%s::/home/tool:/bin/sh" >>/etc/passwd\n' \
+    "$(id -u)" "$(id -u)" "$(id -g)"
+}
+
 build_context() {
-  docker build --label "tool-sandbox.directory=$tool_dir" "$@" "$context"
+  dockerfile_that_names_the_caller | docker build --label "tool-sandbox.directory=$tool_dir" -f - "$@" "$context"
 }
 
 smoke_args() {

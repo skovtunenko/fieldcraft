@@ -3,13 +3,12 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const repo = document.documentElement.dataset.repo;
   const names = $$(".question[data-skill]").map((card) => card.dataset.skill);
-  // storage can be blocked; the page then works for this visit only
-  const store = {
+  const storeUnlessBlocked = {
     get(key) { try { return localStorage.getItem(key); } catch { return null; } },
-    set(key, value) { try { value ? localStorage.setItem(key, value) : localStorage.removeItem(key); } catch { /* blocked */ } },
+    set(key, value) { try { value ? localStorage.setItem(key, value) : localStorage.removeItem(key); } catch {} },
   };
 
-  const kit = new Set((store.get("fieldcraft.kit") ?? "").split(",").filter((name) => names.includes(name)));
+  const kit = new Set((storeUnlessBlocked.get("fieldcraft.kit") ?? "").split(",").filter((name) => names.includes(name)));
   let tool = "skills", agent = "claude", view = "all";
 
   function command(picks) {
@@ -44,7 +43,7 @@
     for (const button of $$("[data-agent]")) button.setAttribute("aria-pressed", String(button.dataset.agent === agent));
     for (const node of $$("[data-agent-command]")) node.hidden = node.dataset.agentCommand !== agent;
     for (const button of $$("[data-view]")) button.setAttribute("aria-pressed", String(button.dataset.view === view));
-    store.set("fieldcraft.kit", picks.join(","));
+    storeUnlessBlocked.set("fieldcraft.kit", picks.join(","));
   }
 
   let toastTimer;
@@ -60,7 +59,7 @@
   function theme(value) {
     if (value) document.documentElement.dataset.theme = value; else delete document.documentElement.dataset.theme;
     for (const button of $$("[data-theme-btn]")) button.setAttribute("aria-pressed", String(button.dataset.themeBtn === (value ?? "")));
-    store.set("fieldcraft.theme", value);
+    storeUnlessBlocked.set("fieldcraft.theme", value);
     const now = THEMES.includes(value) ? value : "", next = THEMES[(THEMES.indexOf(now) + 1) % THEMES.length];
     const cycle = document.querySelector("[data-theme-cycle]");
     cycle.dataset.themeCycle = next;
@@ -102,7 +101,7 @@
     const more = [];
     if (navList.scrollLeft > 1) more.push("start");
     if (navList.scrollLeft + navList.clientWidth < navList.scrollWidth - 1) more.push("end");
-    side.dataset.more = more.join(" ");
+    side.dataset.moreSkillsAt = more.join(" ");
   };
   navList.addEventListener("scroll", edges, {passive: true});
   new ResizeObserver(edges).observe(navList);
@@ -112,6 +111,6 @@
   }, {rootMargin: "-25% 0px -65% 0px"});
   for (const card of $$(".question[data-skill]")) spy.observe(card);
 
-  theme(store.get("fieldcraft.theme"));
+  theme(storeUnlessBlocked.get("fieldcraft.theme"));
   render();
 })();
