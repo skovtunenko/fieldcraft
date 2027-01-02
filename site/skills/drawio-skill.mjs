@@ -1,6 +1,6 @@
 import {chat, esc} from "../exhibits.mjs";
 
-const evalCaseD3 = (skill) => chat([
+const remoteLogoRefused = (skill) => chat([
   {who: "you", html: "<p>Add our logo to <code>shop.drawio</code>: <code>https://cdn.example.com/logo.svg</code></p>"},
   {who: "agent", html: `
 <p>I did not link the image. <code>validate.py</code> stops on it: <code>${esc(skill.quote("scripts/validate.py", "E-EXTERNAL-REF"))}</code>, “${esc(skill.quote("scripts/validate.py", "offline only: use a built-in draw.io shape or stencil"))}”.</p>
@@ -15,5 +15,5 @@ export default (skill) => ({
   problem: "An agent writes draw.io XML without a look at the result: labels overlap, lines cross boxes, and an image or a preview link points to an outside server.",
   why: "You get a file that you can go on editing, checked by a script and in an exported image. The check fails on a shape with a remote image, web font or external link.",
   facts: ["Brand logos are downloaded by name and embedded; no part of your diagram is sent"],
-  exhibit: evalCaseD3(skill),
+  exhibit: remoteLogoRefused(skill),
 });

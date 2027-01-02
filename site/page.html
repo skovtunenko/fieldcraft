@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fieldcraft: agent skills with their evals</title>
-<meta name="description" content="{{Count}} agent skills for Claude Code and Codex: engineering work, skill audits, interviews, and how an agent talks to you. Each skill has its eval cases.">
+<meta name="description" content="{{Count}} agent skills for Claude Code and Codex: engineering work, skill audits, interviews, and how an agent talks to you. Each skill except the fork drawio-skill has its eval cases.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%235d7048'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-style='italic' font-size='21' fill='%23fffdf5'%3Ef%3C/text%3E%3C/svg%3E">
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fieldcraft.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
@@ -104,7 +104,7 @@ codex plugin add fieldcraft@fieldcraft</pre>
     <p class="next-step"><svg class="ico" aria-hidden="true"><use href="#i-terminal"/></svg><span>Run the command in the root of your project. The tools: the <a href="https://skills.sh/">skills CLI</a> and <a href="https://kasetto.dev/">kasetto</a>. kasetto needs your agent in <code>kasetto.yaml</code>, <code>claude-code</code> or <code>codex</code>, and <code>--project</code>, because its default scope is global.</span></p>
     <div class="context-panel">
       <h3>Evals</h3>
-      <p><code>build/&lt;name&gt;/evals/</code> holds the eval cases of each skill: the prompts and the checklist that a pass needs. Some skills also have a grader prompt or a checker script. A checker needs <a href="https://docs.astral.sh/uv/">uv</a>. Run it from its <code>evals/</code> folder:</p>
+      <p><code>build/&lt;name&gt;/evals/</code> holds the eval cases of each skill except <code>drawio-skill</code>, a fork: the prompts and the checklist that a pass needs. Some skills also have a grader prompt or a checker script. A checker needs <a href="https://docs.astral.sh/uv/">uv</a>. Run it from its <code>evals/</code> folder:</p>
       <pre class="term" tabindex="0"><span class="t-cmd"><span class="t-ps">$</span> cd build/reply-contract/evals</span>
 <span class="t-cmd"><span class="t-ps">$</span> uv run check_reply.py --self-test</span></pre>
     </div>
