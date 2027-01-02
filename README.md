@@ -11,7 +11,8 @@
 Agent skills for engineering work, skill audits, interviews, and how an agent
 talks to you.
 Each skill is one folder with a `SKILL.md` in the Agent Skills format, which
-Claude Code and Codex read. Each skill ships with its eval cases.
+Claude Code and Codex read. Each skill except the fork `drawio-skill` ships with
+its eval cases.
 
 The [website](https://skovtunenko.github.io/fieldcraft/) shows the problem
 that each skill solves, the reason to use it, and an example. It writes the
@@ -90,11 +91,11 @@ By hand: copy `skills/<name>` into the skills folder of your agent.
 
 ## Evals
 
-`build/<name>/evals/` holds the eval cases of each skill: the prompts and the
-checklist that a pass needs. Some skills also have grader prompts, fixtures, or
-checker and test scripts; the scripts need [uv](https://docs.astral.sh/uv/), and some
+`build/<name>/evals/` holds the eval cases of each skill except `drawio-skill`, a
+fork: the prompts and the checklist that a pass needs. Some skills also have
+grader prompts, fixtures, or checker and test scripts; the scripts need [uv](https://docs.astral.sh/uv/), and some
 also need Node.js. The scripts of `interview-kit` need only
-[Bun](https://bun.sh/) or Node.js 22 or newer. The scripts of `tool-sandbox` are shell scripts, and three of
+[Bun](https://bun.sh/) 1.3.3 or newer, or Node.js 22 or newer. The scripts of `tool-sandbox` are shell scripts, and three of
 the four need Docker. Run a script from its `evals/` folder:
 
 ```bash
@@ -152,7 +153,7 @@ for everything except `drawio-skill`:
 
 | Folder | License |
 | --- | --- |
-| `skills/drawio-skill/`, `build/drawio-skill/` | [MITNC-1.0](https://github.com/skovtunenko/fieldcraft/blob/main/skills/drawio-skill/LICENSE), not MIT: Anthropic and its products get no rights |
+| `skills/drawio-skill/` | [MITNC-1.0](https://github.com/skovtunenko/fieldcraft/blob/main/skills/drawio-skill/LICENSE), not MIT: Anthropic and its products get no rights |
 | every other folder | MIT |
 
 `drawio-skill` is a fork and keeps the license of its author, which is not an

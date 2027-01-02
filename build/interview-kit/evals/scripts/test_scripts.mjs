@@ -69,6 +69,20 @@ test("the launcher takes Bun first, and the current folder cannot add code", () 
   });
 });
 
+test("a Bun that reads the .env file of the current folder gives way to Node.js", () => {
+  inFolder((folder) => {
+    const taken = (version) => {
+      for (const [name, body] of [["bun", `[ "$1" = --version ] && echo ${version} || echo bun`], ["node", "echo node"]]) {
+        writeFileSync(path.join(folder, name), `#!/bin/sh\n${body}\n`, {mode: 0o755});
+      }
+      const done = spawnSync("/bin/sh", [path.join(SCRIPTS, "run.sh"), "x.mjs"], {env: {PATH: `${folder}:/usr/bin:/bin`}, encoding: "utf8"});
+      return done.stdout.trim();
+    };
+    for (const old of ["0.8.1", "1.0.0", "1.2.23", "1.3.0", "1.3.2"]) assert.equal(taken(old), "node", old);
+    for (const good of ["1.3.3", "1.3.10", "1.3.20", "1.4.0", "1.10.1", "2.0.0", "10.0.0"]) assert.equal(taken(good), "bun", good);
+  });
+});
+
 test("without Bun and Node.js 22 the launcher says what to install", () => {
   inFolder((folder) => {
     const bin = path.join(folder, "bin");
@@ -77,7 +91,7 @@ test("without Bun and Node.js 22 the launcher says what to install", () => {
     const run = () => spawnSync("/bin/sh", [path.join(SCRIPTS, "run.sh"), "x.mjs"], {env: {PATH: bin}, encoding: "utf8"});
     const refused = (done) => {
       assert.equal(done.status, 1);
-      assert.match(done.stderr, /install Bun, or Node\.js 22 or newer/);
+      assert.match(done.stderr, /install Bun 1\.3\.3 or newer, or Node\.js 22 or newer/);
     };
     refused(run());
     writeFileSync(path.join(bin, "node"), "#!/bin/sh\nexit 1\n", {mode: 0o755});

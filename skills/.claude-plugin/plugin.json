@@ -1,6 +1,6 @@
 {
   "name": "fieldcraft",
-  "version": "2027.101.4",
+  "version": "2027.102.1",
   "description": "17 agent skills for engineering work, skill audits, interviews, and how an agent talks to you. License by folder: drawio-skill is under MITNC-1.0, not MIT (Anthropic and its products get no rights); every other folder is under MIT.",
   "author": {
     "name": "skovtunenko",

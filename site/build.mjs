@@ -56,11 +56,13 @@ function skillAt(dir) {
   const one = (key, known) => choice(frontmatter, key, known) ?? fail(`${at("SKILL.md")} needs exactly one metadata.${key}: ${Object.keys(known).join(", ")}`);
   const kind = one("kind", kindLabelsInPageOrder), state = one("state", stateLabels);
   const description = /^description:[ \t]*(.*(?:\n[ \t]+.*)*)/m.exec(frontmatter)?.[1] ?? fail(`${at("SKILL.md")} has no description`);
-  const cut = dir.lastIndexOf(`${sep}skills${sep}`), flowInMirroredBuildFolder = cut < 0 ? null : join(dir.slice(0, cut), "build", dir.slice(cut + 8), "flow.kdl");
+  const cut = dir.lastIndexOf(`${sep}skills${sep}`), mirroredBuildFolder = cut < 0 ? null : join(dir.slice(0, cut), "build", dir.slice(cut + 8));
+  const inBuildFolder = (entry) => mirroredBuildFolder !== null && existsSync(join(mirroredBuildFolder, entry));
   return {
     name, version, kind, state, frontmatter, description, read: file,
     license: /^license:[ \t]*(\S+)/m.exec(frontmatter)?.[1] ?? "MIT",
-    flow: flowInMirroredBuildFolder && existsSync(flowInMirroredBuildFolder) ? read(flowInMirroredBuildFolder) : null,
+    flow: inBuildFolder("flow.kdl") ? read(join(mirroredBuildFolder, "flow.kdl")) : null,
+    hasEvals: inBuildFolder("evals"),
     fail: (message) => fail(`${name}: ${message}`),
     quote(path, text) {
       if (!file(path).includes(text)) fail(`${at(path)} no longer contains the quote: ${text}`);
@@ -178,7 +180,7 @@ function article(name, index) {
   return `<article class="question" id="${name}" data-skill="${name}" data-kind="${skill.kind}" data-start="${card.start}">
 <header class="question-header"><div class="q-index">${index}</div><div class="q-name-and-purpose"><h3 class="q-title">${name}</h3><p class="q-purpose">${inline(card.does)}</p>${card.license ? `<p class="q-license">${icon("alert")}<span>${inline(card.license)}</span></p>` : ""}</div>
 <div class="q-tools"><span class="pill">${esc(kindLabelsInPageOrder[skill.kind].label)} · ${esc(stateLabels[skill.state])} · v${esc(skill.version)}</span><button type="button" class="btn small kit-btn js-only" data-kit="${name}" aria-pressed="false">${icon("plus")}${icon("check")}Add to kit<span class="sr-only"> ${name}</span></button></div>
-<div class="dock">${github("file", "SKILL.md", blob(name, "SKILL.md"))}${github("target", "Evals", `https://github.com/${repo}/tree/main/build/${name}/evals`)}${flowLink(skill)}</div></header>
+<div class="dock">${github("file", "SKILL.md", blob(name, "SKILL.md"))}${skill.hasEvals ? github("target", "Evals", `https://github.com/${repo}/tree/main/build/${name}/evals`) : ""}${flowLink(skill)}</div></header>
 <div class="question-body"><div class="card-top"><div class="signal-panel negative"><div class="signal-panel-title">${icon("alert")}Problem</div><p>${inline(card.problem)}</p></div><div class="signal-panel positive"><div class="signal-panel-title">${icon("star")}Why use it</div><p>${inline(card.why)}</p></div></div>
 ${ask(name, card)}
 <div class="exhibit">${card.exhibit.html}</div>

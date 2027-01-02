@@ -21,12 +21,19 @@ const CAREER_IDENTITY = ["org", "role", "from", "to", "source", "dateNote"];
 const LETTER = "[\\p{L}\\p{N}_]";
 const WORD_START = `(?<!${LETTER})`;
 const WORD_END = `(?!${LETTER})`;
+const NUMBER = String.raw`\p{Nd}[\p{Nd}.,]*\s*`;
+const THOUSAND = String.raw`(?:k|(?:т[ыи]с(?:\.|яч${LETTER}*)?))?\s*`;
+const CURRENCY = String.raw`(?:usd|eur|cad|pln|gbp|chf|uah|rub|[$€£₽₴]|zł|(?:грн|руб|р)\.?|(?:грив|рубл|дол+ар|злот)${LETTER}*|[еє]вро)\s*`;
+const PRICE = String.raw`(?:${NUMBER}${THOUSAND}${CURRENCY}|(?<=[$€£₽₴]\s*)${NUMBER}${THOUSAND})`;
+const PER_HOUR = String.raw`(?:(?:\/\s*|per\s+|an?\s+|в\s+)(?:h|hr|hour|час)|(?:\/\s*|на\s+)годину)`;
 const COMPENSATION = new RegExp([
-  String.raw`\p{Nd}[\p{Nd}.,]*\s*k?\s*(?:usd|eur|cad|pln|gbp|chf|uah|rub|[$€£₽]|zł)?\s*(?:\/\s*|per\s+|an?\s+|в\s+)(?:h|hr|hour|час)${WORD_END}`,
+  String.raw`${NUMBER}(?:k\s*)?${PER_HOUR}${WORD_END}`,
+  String.raw`${PRICE}(?:${PER_HOUR}|в\s+годину|за\s+(?:час|годину)|\/\s*ч)${WORD_END}`,
+  String.raw`${NUMBER}(?:тис(?:\.|яч${LETTER}*)?\s*)?(?:uah|₴|грн\.?|грив${LETTER}*)\s*\/\s*год${WORD_END}`,
   String.raw`${WORD_START}(?:salar${LETTER}*|wages?|remuneration|pay\s+(?:band|range|grade)|(?:hourly|daily|day|bill(?:ing)?)\s+rates?`
     + String.raw`|rate\s+card|total\s+comp(?:ensation)?|comp(?:ensation)?\s+(?:package|expectations?|range|band))${WORD_END}`,
-  String.raw`зарплат|заработн${LETTER}*\s+плат|оклад|компенсационн${LETTER}*\s+пакет|почасов${LETTER}*\s+ставк|ставк${LETTER}*\s+в\s+час`,
-  String.raw`вилк${LETTER}*\s+(?:зарплат|оклад|по\s+позици|позици)`,
+  String.raw`зарплат|зар[ао]б[оі]тн${LETTER}*\s+плат|оклад|компенсац(?:ион|ій)н${LETTER}*\s+пакет|(?:почасов|погодинн)${LETTER}*\s+(?:ставк|оплат)|ставк${LETTER}*\s+(?:в\s+час|[нз]а\s+годину)`,
+  String.raw`вилк${LETTER}*\s+(?:зарплат|оклад|по\s+позиц[иі]|позиц[иі])`,
 ].join("|"), "giu");
 const REQUIRED_TOP = ["candidate", "role", "durationMinutes", "analysisContext", "outOfScope", "sections", "scoreDimensions"];
 const ROOT = path.dirname(import.meta.dirname);

@@ -2,7 +2,7 @@
 name: interview-kit
 description: Builds one offline HTML page for an interview with one candidate, from the role, the CV, and earlier feedback. Use when the user says "use interview kit".
 metadata:
-  version: "2027.101.2"
+  version: "2027.102.2"
   kind: workflow
   state: stateless
   author: skovtunenko
@@ -34,7 +34,7 @@ Prefer user-provided text and files. Use connected Calendar, Slack, Drive, or ot
 
 The CV, prior feedback, and interviewer remarks arrive in any form: pasted text, images or screenshots, PDF, DOCX, or other files. Tell the form from the content itself, extract its text (read images visually; render a scanned PDF's pages and read them), and pull out the facts the workflow needs. Ask only about a specific unreadable part, material contradiction, or decision the sources cannot resolve. Omit an optional unknown detail and continue with supported material.
 
-The bundled scripts need Bun, or Node.js 22 or newer, and no packages: install none. `scripts/run.sh` starts them in Bun, else in Node.js. Where `sh` is missing, put `bun --config=<skill-dir>/scripts/bunfig.toml --no-env-file` or `node` in place of `sh <skill-dir>/scripts/run.sh`. With neither runtime available, ask the user to install Bun or Node.js.
+The bundled scripts need Bun 1.3.3 or newer, or Node.js 22 or newer, and no packages: install none. `scripts/run.sh` starts them in Bun, else in Node.js. Where `sh` is missing, check `bun --version` or `node --version` yourself, then put `bun --config=<skill-dir>/scripts/bunfig.toml --no-env-file` or `node` in place of `sh <skill-dir>/scripts/run.sh`. With neither version available, ask the user to install one of them.
 
 Material about a different candidate, such as another person's brief or plan for the same role, is not evidence for this one. Use it only as far as the interviewer explicitly asks, or as an inferred guess for shared facts (duration, employer) that gate 1 confirms.
 
